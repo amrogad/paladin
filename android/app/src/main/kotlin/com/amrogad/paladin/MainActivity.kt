@@ -9,18 +9,38 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(engine)
         MethodChannel(engine.dartExecutor.binaryMessenger, "paladin").setMethodCallHandler { call, result ->
             val c = applicationContext
-            when (call.method) {
-                "status" -> result.success(Guard.status(c))
-                "ask" -> {
-                    val r = Guard.ask(c, call.arguments as String)
-                    result.success(r.getLong("ready"))
+            val pin = call.argument<String>("pin")
+            try {
+                when (call.method) {
+                    "state" -> result.success(Rules.state(c))
+                    "apps" -> result.success(Guard.launchable(c))
+                    "change" -> result.success(Rules.change(c, call.argument<String>("key")!!, call.argument<String>("value")!!, pin))
+                    "pass" -> result.success(Rules.startPass(c, pin))
+                    "resume" -> result.success(Rules.resume(c))
+                    "pause" -> result.success(Rules.pause(c, pin))
+                    "remove" -> result.success(Rules.remove(c, pin))
+                    "ask" -> result.success(Rules.askApp(c, call.argument<String>("pkg")!!, pin))
+                    "go" -> result.success(Rules.go(c, call.argument<Int>("id")!!))
+                    "cancel" -> {
+                        Rules.cancel(c, call.argument<Int>("id")!!)
+                        result.success("Cancelled.")
+                    }
+                    "finishSetup" -> {
+                        val chosen = Rules(
+                            mode = call.argument<String>("mode") ?: "self",
+                            blockInstalls = call.argument<Boolean>("blockInstalls") ?: true,
+                            dnsFilter = call.argument<Boolean>("dnsFilter") ?: true,
+                            passesPerWeek = call.argument<Int>("passesPerWeek") ?: 4,
+                            passMinutes = call.argument<Int>("passMinutes") ?: 60,
+                            delayHours = call.argument<Int>("delayHours") ?: 24,
+                            protectedApps = call.argument<List<String>>("protectedApps") ?: emptyList(),
+                        )
+                        result.success(Rules.finishSetup(c, chosen, pin))
+                    }
+                    else -> result.notImplemented()
                 }
-                "go" -> result.success(Guard.go(c, call.arguments as Int))
-                "cancel" -> {
-                    Guard.cancel(c, call.arguments as Int)
-                    result.success(null)
-                }
-                else -> result.notImplemented()
+            } catch (e: Exception) {
+                result.error("paladin", e.message ?: "Something went wrong.", null)
             }
         }
     }

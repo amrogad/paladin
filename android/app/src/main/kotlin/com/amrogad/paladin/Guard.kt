@@ -12,29 +12,20 @@ import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.os.UserManager
 import android.util.Log
-import org.json.JSONArray
-import org.json.JSONObject
 
-/** Everything Paladin enforces on the phone. It only works while Paladin is the device owner. */
+/** Applies the rules to the phone. It only works while Paladin is the device owner. */
 object Guard {
     const val TAG = "Paladin"
     private val WORK = listOf("com.amrogad.", "com.example.")
     const val DNS = "family.dns.mullvad.net"
     const val BACKUP_DNS = "family.adguard-dns.com"
-    val LOCKED = listOf("com.brave.browser", "org.cygnusx1.continuum")
-
-    private const val DAY = 24 * 60 * 60 * 1000L
-    private val WEEK_APPS = listOf(
-        "reddit", "snapchat", "com.laurencedawson", "free.reddit.news", "ml.docilealligator", "org.quantumbadger",
-        "me.ccrama", "com.onelouder.baconreader", "com.andrewshu.android", "com.rubenmayayo",
-    )
 
     fun admin(c: Context) = ComponentName(c, Admin::class.java)
     fun dpm(c: Context): DevicePolicyManager = c.getSystemService(DevicePolicyManager::class.java)
     fun prefs(c: Context): SharedPreferences = c.getSharedPreferences("guard", Context.MODE_PRIVATE)
     fun owner(c: Context) = dpm(c).isDeviceOwnerApp(c.packageName)
 
-    private fun set(c: Context, key: String): MutableSet<String> = HashSet(prefs(c).getStringSet(key, emptySet()) ?: emptySet())
+    fun set(c: Context, key: String): MutableSet<String> = HashSet(prefs(c).getStringSet(key, emptySet()) ?: emptySet())
 
     @Synchronized
     fun setup(c: Context) {
@@ -45,24 +36,48 @@ object Guard {
             prefs(c).edit().putStringSet("allowed", all).putBoolean("baseline", true).commit()
         }
         val d = dpm(c)
-        d.setUserControlDisabledPackages(admin(c), LOCKED + c.packageName)
-        LOCKED.forEach { d.setUninstallBlocked(admin(c), it, true) }
         d.setShortSupportMessage(admin(c), "Paladin blocked this.")
         d.setApplicationRestrictions(admin(c), "com.brave.browser", Bundle().apply { putString("DnsOverHttpsMode", "off") })
         d.addUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
-        val app = c.applicationContext
-        Thread {
-            val r = dpm(app).setGlobalPrivateDnsModeSpecifiedHost(admin(app), DNS)
-            Log.i(TAG, "private dns $DNS result $r")
-        }.start()
-        scan(c)
+        apply(c)
         c.startForegroundService(Intent(c, Watch::class.java))
+    }
+
+    /** Puts the phone in line with the current rules: everything on, or everything off during a pass or pause. */
+    @Synchronized
+    fun apply(c: Context) {
+        if (!owner(c)) return
+        val r = Rules.load(c)
+        val on = Rules.protectionOn(c)
+        val d = dpm(c)
+        val protectedApps = if (on) r.protectedApps else emptyList()
+        d.setUserControlDisabledPackages(admin(c), protectedApps + c.packageName)
+        val wasProtected = set(c, "uninstall_blocked")
+        (wasProtected - protectedApps.toSet()).forEach { d.setUninstallBlocked(admin(c), it, false) }
+        protectedApps.forEach { d.setUninstallBlocked(admin(c), it, true) }
+        prefs(c).edit().putStringSet("uninstall_blocked", protectedApps.toSet()).commit()
+        val wantDns = on && r.dnsFilter
+        val host = d.getGlobalPrivateDnsHost(admin(c))
+        val app = c.applicationContext
+        if (wantDns && host != DNS && host != BACKUP_DNS) {
+            Thread {
+                val res = dpm(app).setGlobalPrivateDnsModeSpecifiedHost(admin(app), DNS)
+                Log.i(TAG, "private dns $DNS result $res")
+            }.start()
+        } else if (!wantDns && host != null) {
+            d.setGlobalPrivateDnsModeOpportunistic(admin(c))
+        }
+        if (on && r.blockInstalls) {
+            scan(c)
+        } else {
+            set(c, "blocked").forEach { d.setApplicationHidden(admin(c), it, false) }
+        }
     }
 
     /** Falls back to the second filter when the first stops answering, and tries the first again every 15 minutes. */
     @Synchronized
     fun dnsTick(c: Context) {
-        if (!owner(c)) return
+        if (!owner(c) || !Rules.protectionOn(c) || !Rules.load(c).dnsFilter) return
         val cm = c.getSystemService(ConnectivityManager::class.java)
         val n = cm.activeNetwork ?: return
         cm.getLinkProperties(n) ?: return
@@ -94,6 +109,7 @@ object Guard {
     @Synchronized
     fun check(c: Context, pkg: String) {
         if (!owner(c) || allowed(c, pkg)) return
+        if (!Rules.protectionOn(c) || !Rules.load(c).blockInstalls) return
         val ai = try {
             c.packageManager.getApplicationInfo(pkg, PackageManager.MATCH_UNINSTALLED_PACKAGES)
         } catch (e: PackageManager.NameNotFoundException) {
@@ -106,15 +122,33 @@ object Guard {
         Log.i(TAG, "blocked $pkg")
     }
 
-    fun scan(c: Context) = c.packageManager.getInstalledPackages(0).forEach { check(c, it.packageName) }
+    fun scan(c: Context) {
+        c.packageManager.getInstalledPackages(0).forEach { check(c, it.packageName) }
+        set(c, "blocked").forEach { dpm(c).setApplicationHidden(admin(c), it, true) }
+    }
 
     @Synchronized
     fun allow(c: Context, pkg: String): String {
         val allowed = set(c, "allowed").apply { add(pkg) }
         val blocked = set(c, "blocked").apply { remove(pkg) }
         prefs(c).edit().putStringSet("allowed", allowed).putStringSet("blocked", blocked).commit()
-        val shown = owner(c) && dpm(c).setApplicationHidden(admin(c), pkg, false)
-        return "allowed $pkg" + if (shown) ", unhidden" else ""
+        if (owner(c)) dpm(c).setApplicationHidden(admin(c), pkg, false)
+        return "${label(c, pkg)} is allowed."
+    }
+
+    /** Takes every rule off and gives up device owner, so Paladin can be uninstalled like any app. */
+    @Synchronized
+    fun remove(c: Context) {
+        if (!owner(c)) return
+        val d = dpm(c)
+        d.setUserControlDisabledPackages(admin(c), emptyList())
+        set(c, "uninstall_blocked").forEach { d.setUninstallBlocked(admin(c), it, false) }
+        set(c, "blocked").forEach { d.setApplicationHidden(admin(c), it, false) }
+        d.setGlobalPrivateDnsModeOpportunistic(admin(c))
+        d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
+        d.setApplicationRestrictions(admin(c), "com.brave.browser", Bundle())
+        c.stopService(Intent(c, Watch::class.java))
+        d.clearDeviceOwnerApp(c.packageName)
     }
 
     fun label(c: Context, pkg: String): String = try {
@@ -124,70 +158,19 @@ object Guard {
         pkg
     }
 
-    // ---- the time lock for letting a blocked app back in ----
-
-    fun waitFor(pkg: String): Long = if (WEEK_APPS.any { pkg.contains(it) } && pkg != "org.cygnusx1.continuum") 7 * DAY else DAY
-
-    private fun requests(c: Context): JSONArray = JSONArray(prefs(c).getString("requests", "[]"))
-
-    private fun saveRequests(c: Context, a: JSONArray) = prefs(c).edit().putString("requests", a.toString()).commit()
-
-    /** Asking again never resets the clock. */
-    @Synchronized
-    fun ask(c: Context, pkg: String): JSONObject {
-        val all = requests(c)
-        for (i in 0 until all.length()) {
-            val r = all.getJSONObject(i)
-            if (r.getString("pkg") == pkg) return r
-        }
-        val now = System.currentTimeMillis()
-        val id = prefs(c).getInt("next_id", 1)
-        val r = JSONObject().put("id", id).put("pkg", pkg).put("created", now).put("ready", now + waitFor(pkg))
-        all.put(r)
-        saveRequests(c, all)
-        prefs(c).edit().putInt("next_id", id + 1).commit()
-        return r
-    }
-
-    @Synchronized
-    fun cancel(c: Context, id: Int) {
-        val all = requests(c)
-        val keep = JSONArray()
-        for (i in 0 until all.length()) if (all.getJSONObject(i).getInt("id") != id) keep.put(all.getJSONObject(i))
-        saveRequests(c, keep)
-    }
-
-    /** Lets the app back in only once its wait is over. */
-    @Synchronized
-    fun go(c: Context, id: Int): String {
-        val all = requests(c)
-        for (i in 0 until all.length()) {
-            val r = all.getJSONObject(i)
-            if (r.getInt("id") != id) continue
-            if (r.getLong("ready") > System.currentTimeMillis()) return "Not yet."
-            cancel(c, id)
-            return allow(c, r.getString("pkg"))
-        }
-        return "No such request."
-    }
-
-    fun status(c: Context): Map<String, Any?> {
-        val reqs = requests(c)
-        val waiting = (0 until reqs.length()).map { i ->
-            val r = reqs.getJSONObject(i)
-            mapOf("id" to r.getInt("id"), "pkg" to r.getString("pkg"), "label" to label(c, r.getString("pkg")), "ready" to r.getLong("ready"))
-        }
-        val blocked = set(c, "blocked").sorted().map { mapOf("pkg" to it, "label" to label(c, it)) }
-        return mapOf(
-            "owner" to owner(c),
-            "dns" to if (owner(c)) dpm(c).getGlobalPrivateDnsHost(admin(c)) else null,
-            "locked" to LOCKED.map { label(c, it) },
-            "blocked" to blocked,
-            "requests" to waiting,
-        )
+    /** Apps someone could pick to protect: everything with a launcher icon, except Paladin. */
+    fun launchable(c: Context): List<Map<String, String>> {
+        val pm = c.packageManager
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        return pm.queryIntentActivities(intent, 0)
+            .map { it.activityInfo.packageName }
+            .distinct()
+            .filter { it != c.packageName }
+            .map { mapOf("pkg" to it, "label" to label(c, it)) }
+            .sortedBy { it["label"]!!.lowercase() }
     }
 
     fun statusText(c: Context): String =
-        "owner=${owner(c)} dns=${dpm(c).getGlobalPrivateDnsHost(admin(c))} baseline=${prefs(c).getBoolean("baseline", false)} " +
+        "owner=${owner(c)} dns=${dpm(c).getGlobalPrivateDnsHost(admin(c))} on=${Rules.protectionOn(c)} " +
             "allowed=${set(c, "allowed").size} blocked=${set(c, "blocked").sorted()}"
 }

@@ -1,0 +1,71 @@
+import 'package:flutter/services.dart';
+
+/// Talks to the Kotlin side, which holds the rules and enforces them as device owner.
+class Paladin {
+  static const _channel = MethodChannel('paladin');
+
+  static Future<PaladinState> state() async =>
+      PaladinState(Map<String, dynamic>.from(await _channel.invokeMethod('state') as Map));
+
+  static Future<List<App>> apps() async {
+    final list = await _channel.invokeListMethod<Map>('apps') ?? [];
+    return [for (final a in list) App(a['pkg'] as String, a['label'] as String)];
+  }
+
+  static Future<String> call(String method, [Map<String, Object?> args = const {}]) async {
+    final reply = await _channel.invokeMethod<String>(method, args);
+    return reply ?? '';
+  }
+}
+
+class App {
+  const App(this.pkg, this.label);
+  final String pkg;
+  final String label;
+}
+
+class Request {
+  const Request(this.id, this.what, this.ready);
+  final int id;
+  final String what;
+  final int ready;
+  bool get isReady => ready <= DateTime.now().millisecondsSinceEpoch;
+}
+
+class PaladinState {
+  PaladinState(this._m);
+  final Map<String, dynamic> _m;
+
+  bool get owner => _m['owner'] == true;
+  bool get setupDone => _m['setupDone'] == true;
+  bool get child => _m['mode'] == 'child';
+  bool get on => _m['on'] == true;
+  bool get paused => _m['paused'] == true;
+  int get passUntil => _m['passUntil'] as int? ?? 0;
+  int get passesLeft => _m['passesLeft'] as int? ?? 0;
+  Map get rules => _m['rules'] as Map;
+  bool get blockInstalls => rules['blockInstalls'] == true;
+  bool get dnsFilter => rules['dnsFilter'] == true;
+  int get passesPerWeek => rules['passesPerWeek'] as int;
+  int get passMinutes => rules['passMinutes'] as int;
+  int get delayHours => rules['delayHours'] as int;
+  List<App> get protectedApps => [for (final a in _m['protected'] as List) App(a['pkg'] as String, a['label'] as String)];
+  List<App> get blocked => [for (final a in _m['blocked'] as List) App(a['pkg'] as String, a['label'] as String)];
+  List<Request> get requests => [for (final r in _m['requests'] as List) Request(r['id'] as int, r['what'] as String, r['ready'] as int)];
+}
+
+String waitText(int readyMs) {
+  final left = Duration(milliseconds: readyMs - DateTime.now().millisecondsSinceEpoch);
+  if (left.isNegative) return 'now';
+  if (left.inDays > 0) return 'in ${left.inDays}d ${left.inHours % 24}h';
+  if (left.inHours > 0) return 'in ${left.inHours}h ${left.inMinutes % 60}m';
+  return 'in ${left.inMinutes + 1}m';
+}
+
+String delayText(int hours) => switch (hours) {
+      1 => '1 hour',
+      < 24 => '$hours hours',
+      24 => '24 hours',
+      _ when hours % 24 == 0 => '${hours ~/ 24} days',
+      _ => '$hours hours',
+    };

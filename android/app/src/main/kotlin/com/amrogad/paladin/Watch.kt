@@ -26,6 +26,7 @@ class Watch : Service() {
     private val tick = object : Runnable {
         override fun run() {
             try {
+                Rules.tick(this@Watch)
                 Guard.dnsTick(this@Watch)
             } catch (e: RuntimeException) {
                 Log.w(Guard.TAG, "dns tick", e)
@@ -54,7 +55,7 @@ class Watch : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        Guard.scan(this)
+        Guard.apply(this)
         return START_STICKY
     }
 
