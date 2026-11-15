@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-const night = Color(0xFF141B2D);
-const card = Color(0xFF1C253B);
-const light = Color(0xFFF5D78E);
-const soft = Color(0xFFC9C2B0);
+const night = Color(0xFFF5D78E);
+const card = Color(0xFFF9E6B8);
+const light = Color(0xFF141B2D);
+const soft = Color(0xFF4A5470);
 const blue = Color(0xFF3B82F6);
 
 const channel = MethodChannel('paladin');
@@ -18,7 +18,7 @@ class PaladinApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = ThemeData.dark(useMaterial3: true);
+    final base = ThemeData.light(useMaterial3: true);
     return MaterialApp(
       title: 'Paladin',
       debugShowCheckedModeBanner: false,
