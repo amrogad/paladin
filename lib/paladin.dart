@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 
 /// Talks to the Kotlin side, which holds the rules and enforces them as device owner.
@@ -12,10 +14,23 @@ class Paladin {
     return [for (final a in list) App(a['pkg'] as String, a['label'] as String)];
   }
 
+  static Future<List<Offer>> offers() async {
+    final text = await _channel.invokeMethod<String>('pairOffers') ?? '[]';
+    final list = jsonDecode(text) as List;
+    return [for (final o in list) Offer(o['name'] as String, o['ip'] as String, o['port'] as int)];
+  }
+
   static Future<String> call(String method, [Map<String, Object?> args = const {}]) async {
     final reply = await _channel.invokeMethod<String>(method, args);
     return reply ?? '';
   }
+}
+
+class Offer {
+  const Offer(this.name, this.ip, this.port);
+  final String name;
+  final String ip;
+  final int port;
 }
 
 class App {
@@ -25,8 +40,9 @@ class App {
 }
 
 class Request {
-  const Request(this.id, this.what, this.ready);
-  final int id;
+  const Request(this.id, this.what, this.ready, this.auto);
+  final String id;
+  final bool auto;
   final String what;
   final int ready;
   bool get isReady => ready <= DateTime.now().millisecondsSinceEpoch;
@@ -51,7 +67,10 @@ class PaladinState {
   int get delayHours => rules['delayHours'] as int;
   List<App> get protectedApps => [for (final a in _m['protected'] as List) App(a['pkg'] as String, a['label'] as String)];
   List<App> get blocked => [for (final a in _m['blocked'] as List) App(a['pkg'] as String, a['label'] as String)];
-  List<Request> get requests => [for (final r in _m['requests'] as List) Request(r['id'] as int, r['what'] as String, r['ready'] as int)];
+  List<Request> get requests =>
+      [for (final r in _m['requests'] as List) Request('${r['id']}', r['what'] as String, r['ready'] as int, r['auto'] == true)];
+  bool get paired => _m['paired'] == true;
+  int get peers => _m['peers'] as int? ?? 0;
 }
 
 String waitText(int readyMs) {

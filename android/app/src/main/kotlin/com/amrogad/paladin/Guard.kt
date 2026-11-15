@@ -39,6 +39,10 @@ object Guard {
         d.setShortSupportMessage(admin(c), "Paladin blocked this.")
         d.setApplicationRestrictions(admin(c), "com.brave.browser", Bundle().apply { putString("DnsOverHttpsMode", "off") })
         d.addUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
+        // The time lock counts on the clock, so the date and time can't be changed by hand.
+        d.addUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_DATE_TIME)
+        d.setAutoTimeEnabled(admin(c), true)
+        Core.ensureOpen(c)
         apply(c)
         c.startForegroundService(Intent(c, Watch::class.java))
     }
@@ -56,7 +60,7 @@ object Guard {
         (wasProtected - protectedApps.toSet()).forEach { d.setUninstallBlocked(admin(c), it, false) }
         protectedApps.forEach { d.setUninstallBlocked(admin(c), it, true) }
         prefs(c).edit().putStringSet("uninstall_blocked", protectedApps.toSet()).commit()
-        val wantDns = on && r.dnsFilter
+        val wantDns = on && Rules.siteFilterOn(c)
         val host = d.getGlobalPrivateDnsHost(admin(c))
         val app = c.applicationContext
         if (wantDns && host != DNS && host != BACKUP_DNS) {
@@ -77,7 +81,7 @@ object Guard {
     /** Falls back to the second filter when the first stops answering, and tries the first again every 15 minutes. */
     @Synchronized
     fun dnsTick(c: Context) {
-        if (!owner(c) || !Rules.protectionOn(c) || !Rules.load(c).dnsFilter) return
+        if (!owner(c) || !Rules.protectionOn(c) || !Rules.siteFilterOn(c)) return
         val cm = c.getSystemService(ConnectivityManager::class.java)
         val n = cm.activeNetwork ?: return
         cm.getLinkProperties(n) ?: return
@@ -146,6 +150,7 @@ object Guard {
         set(c, "blocked").forEach { d.setApplicationHidden(admin(c), it, false) }
         d.setGlobalPrivateDnsModeOpportunistic(admin(c))
         d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
+        d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_DATE_TIME)
         d.setApplicationRestrictions(admin(c), "com.brave.browser", Bundle())
         c.stopService(Intent(c, Watch::class.java))
         d.clearDeviceOwnerApp(c.packageName)

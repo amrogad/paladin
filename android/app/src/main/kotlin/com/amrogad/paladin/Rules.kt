@@ -5,15 +5,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
 import java.security.SecureRandom
-import java.time.DayOfWeek
-import java.time.Instant
-import java.time.ZoneId
-import java.time.temporal.TemporalAdjusters
 
 /**
- * What the owner chose, and the time lock around it.
- * Making Paladin stricter applies at once. Loosening waits the lock delay (for myself),
- * or needs the parent PIN (for a child's phone).
+ * The phone's own rules (who the phone is for, blocking new apps, protected apps) plus the bridge to the
+ * shared rules in the core (passes, time lock, site filter, pause), which sync with paired devices.
+ * Making Paladin stricter applies at once. Loosening waits the time lock (for myself) or needs the parent PIN.
  */
 data class Rules(
     val mode: String = "self",
@@ -36,14 +32,18 @@ data class Rules(
             "reddit", "snapchat", "com.laurencedawson", "free.reddit.news", "ml.docilealligator", "org.quantumbadger",
             "me.ccrama", "com.onelouder.baconreader", "com.andrewshu.android", "com.rubenmayayo",
         )
+        /** Settings the core keeps, by the names the app uses. */
+        private val SHARED = mapOf(
+            "passesPerWeek" to "passes-per-week",
+            "passMinutes" to "pass-minutes",
+            "delayHours" to "delay-hours",
+            "dnsFilter" to "site-filter",
+        )
 
+        /** The phone's own part, as saved. The shared numbers here are only a starting point for the core. */
         fun load(c: Context): Rules {
             val p = Guard.prefs(c)
-            val text = p.getString("rules", null)
-            if (text == null) {
-                // A phone set up before the settings existed keeps its rules and skips the tour.
-                return Rules(setupDone = p.getBoolean("baseline", false))
-            }
+            val text = p.getString("rules", null) ?: return Rules(setupDone = p.getBoolean("baseline", false))
             val o = JSONObject(text)
             val apps = o.optJSONArray("protectedApps") ?: JSONArray()
             return Rules(
@@ -62,10 +62,11 @@ data class Rules(
 
         fun now() = System.currentTimeMillis()
 
-        fun protectionOn(c: Context): Boolean {
-            val p = Guard.prefs(c)
-            return !p.getBoolean("paused", false) && p.getLong("pass_until", 0) <= now()
-        }
+        fun protectionOn(c: Context): Boolean = !Core.view(c).optBoolean("off", false)
+
+        fun siteFilterOn(c: Context): Boolean = Core.view(c).getJSONObject("settings").optBoolean("site_filter", true)
+
+        fun delayHours(c: Context): Int = Core.view(c).getJSONObject("settings").optInt("delay_hours", 24)
 
         // ---- the first-run tour ----
 
@@ -76,6 +77,17 @@ data class Rules(
                 setPin(c, pin)
             }
             save(c, chosen.copy(setupDone = true))
+            Core.ensureOpen(c)
+            // The tour's choices go straight in: a parent has just set them, so they apply as chosen.
+            for ((app, core) in SHARED) {
+                val v = when (app) {
+                    "passesPerWeek" -> chosen.passesPerWeek
+                    "passMinutes" -> chosen.passMinutes
+                    "delayHours" -> chosen.delayHours
+                    else -> if (chosen.dnsFilter) 1 else 0
+                }
+                Core.run(c, "set", "$core $v", parentOk = true)
+            }
             Guard.apply(c)
             return "Paladin is on."
         }
@@ -94,18 +106,17 @@ data class Rules(
             return pin != null && hash(pin, salt) == p.getString("pin_hash", null)
         }
 
-        // ---- loosening goes through here ----
+        private fun child(c: Context) = load(c).mode == "child"
 
-        /**
-         * For a child's phone a correct PIN lets it through now. For myself it becomes a request that waits.
-         * Returns null when it may happen now, or the message to show.
-         */
+        /** On a child's phone a loosening needs the PIN. Returns the message to show, or null to go ahead. */
+        private fun needPin(c: Context, pin: String?): String? =
+            if (child(c) && !pinOk(c, pin)) "That needs the parent PIN." else null
+
+        // ---- the phone's own time lock, for app and remove requests ----
+
         private fun gate(c: Context, kind: String, arg: String, pin: String?, wait: Long? = null): String? {
-            val r = load(c)
-            if (r.mode == "child") {
-                return if (pinOk(c, pin)) null else "That needs the parent PIN."
-            }
-            val (req, fresh) = request(c, kind, arg, wait ?: (r.delayHours * HOUR))
+            if (child(c)) return if (pinOk(c, pin)) null else "That needs the parent PIN."
+            val (req, fresh) = request(c, kind, arg, wait ?: (delayHours(c) * HOUR))
             val whenText = waitText(req.getLong("ready") - now())
             return if (fresh) "Waiting: this happens $whenText. You can cancel it until then." else "Already waiting, $whenText. Asking again doesn't reset the clock."
         }
@@ -123,92 +134,76 @@ data class Rules(
             }
         }
 
-        /** Changes one rule. Tightening applies now; loosening goes through the gate. */
+        /** Changes one rule. Shared ones go to the core; the phone's own ones are handled here. */
         fun change(c: Context, key: String, value: String, pin: String?): String {
+            SHARED[key]?.let { core ->
+                val v = if (key == "dnsFilter") (if (value.toBoolean()) "on" else "off") else value
+                val parentOk = child(c) && pinOk(c, pin)
+                if (child(c) && !parentOk && sharedLoosens(c, key, value)) {
+                    // A child's phone doesn't wait: without the PIN a looser value doesn't go through at all.
+                    return "That needs the parent PIN."
+                }
+                val reply = Core.run(c, "set", "$core $v", parentOk)
+                Guard.apply(c)
+                return reply
+            }
             val r = load(c)
             val next = when (key) {
                 "blockInstalls" -> r.copy(blockInstalls = value.toBoolean())
-                "dnsFilter" -> r.copy(dnsFilter = value.toBoolean())
-                "passesPerWeek" -> r.copy(passesPerWeek = value.toInt().coerceIn(0, 14))
-                "passMinutes" -> r.copy(passMinutes = value.toInt().coerceIn(10, 240))
-                "delayHours" -> r.copy(delayHours = value.toInt().coerceIn(1, 24 * 14))
                 "protect" -> r.copy(protectedApps = (r.protectedApps + value).distinct())
                 "unprotect" -> r.copy(protectedApps = r.protectedApps - value)
                 else -> return "Unknown setting."
             }
             if (next == r) return "Nothing to change."
-            if (loosens(r, next)) {
-                gate(c, "setting", "$key=$value", pin)?.let { return it }
-            }
+            val loosens = (r.blockInstalls && !next.blockInstalls) || r.protectedApps.any { it !in next.protectedApps }
+            if (loosens) gate(c, "setting", "$key=$value", pin)?.let { return it }
             save(c, next)
             Guard.apply(c)
             return "Done."
         }
 
-        fun loosens(a: Rules, b: Rules): Boolean =
-            (a.blockInstalls && !b.blockInstalls) ||
-                (a.dnsFilter && !b.dnsFilter) ||
-                b.passesPerWeek > a.passesPerWeek ||
-                b.passMinutes > a.passMinutes ||
-                b.delayHours < a.delayHours ||
-                a.protectedApps.any { it !in b.protectedApps }
+        private fun sharedLoosens(c: Context, key: String, value: String): Boolean {
+            val s = Core.view(c).getJSONObject("settings")
+            return when (key) {
+                "passesPerWeek" -> value.toInt() > s.optInt("passes_per_week")
+                "passMinutes" -> value.toInt() > s.optInt("pass_minutes")
+                "delayHours" -> value.toInt() < s.optInt("delay_hours")
+                "dnsFilter" -> !value.toBoolean() && s.optBoolean("site_filter", true)
+                else -> false
+            }
+        }
 
         private fun applySetting(c: Context, arg: String) {
             val (key, value) = arg.split("=", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
             val r = load(c)
             val next = when (key) {
                 "blockInstalls" -> r.copy(blockInstalls = value.toBoolean())
-                "dnsFilter" -> r.copy(dnsFilter = value.toBoolean())
-                "passesPerWeek" -> r.copy(passesPerWeek = value.toInt())
-                "passMinutes" -> r.copy(passMinutes = value.toInt())
-                "delayHours" -> r.copy(delayHours = value.toInt())
                 "unprotect" -> r.copy(protectedApps = r.protectedApps - value)
                 else -> r
             }
             save(c, next)
         }
 
-        // ---- passes ----
-
-        /** Weeks start on Saturday at 08:00, phone time. */
-        fun weekId(ms: Long): String {
-            val local = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).minusHours(8)
-            return local.toLocalDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.SATURDAY)).toString()
-        }
-
-        fun passesLeft(c: Context): Int {
-            val p = Guard.prefs(c)
-            val used = if (p.getString("pass_week", "") == weekId(now())) p.getInt("pass_used", 0) else 0
-            return (load(c).passesPerWeek - used).coerceAtLeast(0)
-        }
+        // ---- passes and pause live in the core ----
 
         fun startPass(c: Context, pin: String?): String {
-            val r = load(c)
-            val p = Guard.prefs(c)
-            if (p.getBoolean("paused", false)) return "Paladin is paused, so everything is already off."
-            if (p.getLong("pass_until", 0) > now()) return "A pass is already running."
-            if (r.mode == "child" && !pinOk(c, pin)) return "A pass needs the parent PIN."
-            val week = weekId(now())
-            val used = if (p.getString("pass_week", "") == week) p.getInt("pass_used", 0) else 0
-            if (r.mode == "self" && used >= r.passesPerWeek) return "No passes left this week. They come back Saturday at 08:00."
-            val until = now() + r.passMinutes * 60_000L
-            p.edit().putString("pass_week", week).putInt("pass_used", used + 1).putLong("pass_until", until).commit()
+            if (child(c) && !pinOk(c, pin)) return "A pass needs the parent PIN."
+            val reply = Core.run(c, "pass", "", parentOk = child(c))
             Guard.apply(c)
-            return "Pass started: everything is off for ${r.passMinutes} minutes."
+            return reply
         }
 
-        /** Ending a pass or a pause is tightening, so it's always instant. */
         fun resume(c: Context): String {
-            Guard.prefs(c).edit().putBoolean("paused", false).putLong("pass_until", 0).commit()
+            val reply = Core.run(c, "resume")
             Guard.apply(c)
-            return "Everything is back on."
+            return reply
         }
 
         fun pause(c: Context, pin: String?): String {
-            gate(c, "pause", "", pin)?.let { return it }
-            Guard.prefs(c).edit().putBoolean("paused", true).commit()
+            needPin(c, pin)?.let { return it }
+            val reply = Core.run(c, "pause", "", parentOk = child(c))
             Guard.apply(c)
-            return "Paused: everything is off until you turn it back on."
+            return reply.replace("Then run it with 'go ", "Then tap Do it (").replace("'.", ").")
         }
 
         fun remove(c: Context, pin: String?): String {
@@ -223,7 +218,7 @@ data class Rules(
             return Guard.allow(c, pkg)
         }
 
-        // ---- requests ----
+        // ---- the phone's own requests ----
 
         private fun requests(c: Context): JSONArray = JSONArray(Guard.prefs(c).getString("requests", "[]"))
 
@@ -245,21 +240,33 @@ data class Rules(
         }
 
         @Synchronized
-        fun cancel(c: Context, id: Int) {
+        private fun cancelLocal(c: Context, id: Int) {
             val all = requests(c)
             val keep = JSONArray()
             for (i in 0 until all.length()) if (all.getJSONObject(i).getInt("id") != id) keep.put(all.getJSONObject(i))
             saveRequests(c, keep)
         }
 
-        /** Runs a request whose wait is over. Setting changes also apply by themselves from the background. */
-        fun go(c: Context, id: Int): String {
+        /** Number ids are the phone's own requests; short hex ids belong to the shared rules. */
+        fun cancel(c: Context, id: String): String {
+            val n = id.toIntOrNull() ?: return Core.run(c, "cancel", id)
+            cancelLocal(c, n)
+            return "Cancelled."
+        }
+
+        fun go(c: Context, id: String): String {
+            val n = id.toIntOrNull()
+            if (n == null) {
+                val reply = Core.run(c, "go", id)
+                Guard.apply(c)
+                return reply
+            }
             val all = requests(c)
             for (i in 0 until all.length()) {
                 val r = all.getJSONObject(i)
-                if (r.getInt("id") != id) continue
+                if (r.getInt("id") != n) continue
                 if (r.getLong("ready") > now()) return "Not yet: ${waitText(r.getLong("ready") - now())}."
-                cancel(c, id)
+                cancelLocal(c, n)
                 val arg = r.optString("arg", r.optString("pkg"))
                 return when (r.optString("kind", "app")) {
                     "app" -> Guard.allow(c, arg)
@@ -267,11 +274,6 @@ data class Rules(
                         applySetting(c, arg)
                         Guard.apply(c)
                         "Done."
-                    }
-                    "pause" -> {
-                        Guard.prefs(c).edit().putBoolean("paused", true).commit()
-                        Guard.apply(c)
-                        "Paused: everything is off until you turn it back on."
                     }
                     "remove" -> {
                         Guard.remove(c)
@@ -283,73 +285,73 @@ data class Rules(
             return "No such request."
         }
 
-        /** From the background: matured setting changes apply on their own, and a finished pass ends. */
+        /** From the background: the phone's own matured setting changes apply on their own. */
         fun tick(c: Context) {
             val all = requests(c)
             var changed = false
             for (i in 0 until all.length()) {
                 val r = all.getJSONObject(i)
                 if (r.optString("kind") == "setting" && r.getLong("ready") <= now()) {
-                    cancel(c, r.getInt("id"))
+                    cancelLocal(c, r.getInt("id"))
                     applySetting(c, r.getString("arg"))
                     changed = true
                 }
             }
+            val on = protectionOn(c)
             val p = Guard.prefs(c)
-            val until = p.getLong("pass_until", 0)
-            if (until in 1..now()) {
-                p.edit().putLong("pass_until", 0).commit()
-                changed = true
-            }
+            if (Core.changed() || on != p.getBoolean("last_on", true)) changed = true
+            p.edit().putBoolean("last_on", on).apply()
             if (changed) Guard.apply(c)
         }
 
-        fun describe(c: Context, r: JSONObject): String {
+        private fun describe(c: Context, r: JSONObject): String {
             val arg = r.optString("arg", r.optString("pkg"))
             return when (r.optString("kind", "app")) {
                 "app" -> "Allow ${Guard.label(c, arg)}"
-                "pause" -> "Pause Paladin"
                 "remove" -> "Remove Paladin"
-                "setting" -> settingText(c, arg)
-                else -> arg
-            }
-        }
-
-        private fun settingText(c: Context, arg: String): String {
-            val (key, value) = arg.split("=", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
-            return when (key) {
-                "blockInstalls" -> if (value == "false") "Stop blocking new apps" else "Block new apps"
-                "dnsFilter" -> if (value == "false") "Turn off the site filter" else "Turn on the site filter"
-                "passesPerWeek" -> "$value passes a week"
-                "passMinutes" -> "Passes of $value minutes"
-                "delayHours" -> "Wait $value hours for changes"
-                "unprotect" -> "Stop protecting ${Guard.label(c, value)}"
+                "setting" -> {
+                    val (key, value) = arg.split("=", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+                    when (key) {
+                        "blockInstalls" -> if (value == "false") "Stop blocking new apps" else "Block new apps"
+                        "unprotect" -> "Stop protecting ${Guard.label(c, value)}"
+                        else -> arg
+                    }
+                }
                 else -> arg
             }
         }
 
         fun state(c: Context): Map<String, Any?> {
             val r = load(c)
-            val p = Guard.prefs(c)
+            val v = Core.view(c)
+            val s = v.getJSONObject("settings")
             val reqs = requests(c)
             val waiting = (0 until reqs.length()).map { i ->
                 val q = reqs.getJSONObject(i)
-                mapOf("id" to q.getInt("id"), "what" to describe(c, q), "ready" to q.getLong("ready"))
+                mapOf("id" to q.getInt("id").toString(), "what" to describe(c, q), "ready" to q.getLong("ready"), "auto" to false)
+            }.toMutableList()
+            val shared = v.getJSONArray("requests")
+            for (i in 0 until shared.length()) {
+                val q = shared.getJSONObject(i)
+                val what = q.getString("what").replaceFirstChar { it.uppercase() }
+                waiting.add(mapOf("id" to q.getString("id"), "what" to what, "ready" to q.getLong("ready") * 1000, "auto" to q.getBoolean("auto")))
             }
             return mapOf(
                 "owner" to Guard.owner(c),
                 "setupDone" to r.setupDone,
                 "mode" to r.mode,
-                "on" to protectionOn(c),
-                "paused" to p.getBoolean("paused", false),
-                "passUntil" to p.getLong("pass_until", 0),
-                "passesLeft" to passesLeft(c),
+                "on" to !v.optBoolean("off", false),
+                "paused" to v.optBoolean("paused", false),
+                "passUntil" to v.optLong("passUntil", 0) * 1000,
+                "passesLeft" to v.optInt("passesLeft", 0),
+                "paired" to v.optBoolean("paired", false),
+                "peers" to v.optInt("peers", 0),
                 "rules" to mapOf(
                     "blockInstalls" to r.blockInstalls,
-                    "dnsFilter" to r.dnsFilter,
-                    "passesPerWeek" to r.passesPerWeek,
-                    "passMinutes" to r.passMinutes,
-                    "delayHours" to r.delayHours,
+                    "dnsFilter" to s.optBoolean("site_filter", true),
+                    "passesPerWeek" to s.optInt("passes_per_week", 4),
+                    "passMinutes" to s.optInt("pass_minutes", 60),
+                    "delayHours" to s.optInt("delay_hours", 24),
                 ),
                 "protected" to r.protectedApps.map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
                 "blocked" to Guard.set(c, "blocked").sorted().map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },

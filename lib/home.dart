@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'pair.dart';
 import 'paladin.dart';
 import 'widgets.dart';
 
@@ -141,10 +142,25 @@ class _HomeState extends State<Home> {
         for (final r in st.requests)
           Row(children: [
             Expanded(child: Text('${r.what}  ·  ${r.isReady ? 'ready' : waitText(r.ready)}')),
-            if (r.isReady) FilledButton(onPressed: () => act('go', {'id': r.id}), child: const Text('Do it')),
+            if (r.isReady && !r.auto) FilledButton(onPressed: () => act('go', {'id': r.id}), child: const Text('Do it')),
             TextButton(onPressed: () => act('cancel', {'id': r.id}), child: const Text('Cancel')),
           ]),
       ]),
+      Section(
+        title: 'Other devices',
+        note: st.paired
+            ? (st.peers > 0 ? 'Synced over Wi-Fi with ${st.peers} other device${st.peers == 1 ? '' : 's'}: passes and rules are shared.' : 'Ready to sync. Pair a device to share passes and rules.')
+            : 'Pair your computer or another phone to share passes and rules over your home Wi-Fi.',
+        children: [
+          TextButton(
+            onPressed: () async {
+              await Navigator.push(context, MaterialPageRoute(builder: (_) => const PairScreen()));
+              refresh();
+            },
+            child: const Text('Pair a device'),
+          ),
+        ],
+      ),
       Section(title: 'More', children: [
         TextButton(onPressed: () => act('pause'), child: const Text('Pause Paladin')),
         TextButton(onPressed: () => act('remove'), child: const Text('Remove Paladin from this phone')),

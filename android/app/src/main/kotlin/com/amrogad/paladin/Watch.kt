@@ -22,6 +22,7 @@ class Watch : Service() {
         }
     }
     private val ticker = HandlerThread("dns")
+    private var multicast: android.net.wifi.WifiManager.MulticastLock? = null
     private lateinit var handler: Handler
     private val tick = object : Runnable {
         override fun run() {
@@ -49,6 +50,13 @@ class Watch : Service() {
             addDataScheme("package")
         }
         registerReceiver(packages, f, Context.RECEIVER_NOT_EXPORTED)
+        // Wi-Fi sync listens for other devices' broadcasts; Android drops those without this lock.
+        multicast = (applicationContext.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager)
+            .createMulticastLock("paladin").apply {
+                setReferenceCounted(false)
+                acquire()
+            }
+        Core.ensureOpen(this)
         ticker.start()
         handler = Handler(ticker.looper)
         handler.post(tick)
@@ -61,6 +69,7 @@ class Watch : Service() {
 
     override fun onDestroy() {
         unregisterReceiver(packages)
+        multicast?.release()
         ticker.quitSafely()
         super.onDestroy()
     }

@@ -20,11 +20,18 @@ class MainActivity : FlutterActivity() {
                     "pause" -> result.success(Rules.pause(c, pin))
                     "remove" -> result.success(Rules.remove(c, pin))
                     "ask" -> result.success(Rules.askApp(c, call.argument<String>("pkg")!!, pin))
-                    "go" -> result.success(Rules.go(c, call.argument<Int>("id")!!))
-                    "cancel" -> {
-                        Rules.cancel(c, call.argument<Int>("id")!!)
-                        result.success("Cancelled.")
+                    "go" -> result.success(Rules.go(c, call.argument<Any>("id").toString()))
+                    "cancel" -> result.success(Rules.cancel(c, call.argument<Any>("id").toString()))
+                    "pairShow" -> result.success(Core.run(c, "pair"))
+                    "pairOffers" -> result.success(Core.run(c, "offers"))
+                    "pairJoin" -> {
+                        val ip = call.argument<String>("ip")!!
+                        val port = call.argument<Int>("port")!!
+                        val code = call.argument<String>("code")!!.filter { it.isDigit() }
+                        result.success(Core.run(c, "join", "$ip $port $code"))
+                        Guard.apply(c)
                     }
+                    "unpair" -> result.success(Core.run(c, "unpair"))
                     "finishSetup" -> {
                         val chosen = Rules(
                             mode = call.argument<String>("mode") ?: "self",
