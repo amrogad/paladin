@@ -20,8 +20,23 @@ object Guard {
     const val DNS = "family.dns.mullvad.net"
     const val BACKUP_DNS = "family.adguard-dns.com"
     const val BROWSER = "net.quetta.browser"
+    const val EDGE = "com.microsoft.emmx"
     /** enhanced-h264ify and SponsorBlock. */
     private val BROWSER_EXTENSIONS = listOf("omkfmpieigblcllmkgbflkikinpkodlk", "mnjggcdmjocbbbhaepdhchncahnbgone")
+
+    /** What each browser is told: no secure DNS of its own, and no extensions beyond the ones picked here,
+     *  since an extension could carry a proxy past the DNS filter. */
+    private fun browserConfig(): Map<String, Bundle> = mapOf(
+        BROWSER to Bundle().apply {
+            putString("DnsOverHttpsMode", "off")
+            putString("ExtensionInstallBlocklist", """["*"]""")
+            putString("ExtensionInstallAllowlist", BROWSER_EXTENSIONS.joinToString(",", "[", "]") { "\"$it\"" })
+        },
+        EDGE to Bundle().apply {
+            putString("DnsOverHttpsMode", "off")
+            putString("ExtensionSettings", """{"*":{"installation_mode":"blocked"}}""")
+        },
+    )
 
     fun admin(c: Context) = ComponentName(c, Admin::class.java)
     fun dpm(c: Context): DevicePolicyManager = c.getSystemService(DevicePolicyManager::class.java)
@@ -40,12 +55,7 @@ object Guard {
         }
         val d = dpm(c)
         d.setShortSupportMessage(admin(c), "Paladin blocked this.")
-        d.setApplicationRestrictions(admin(c), BROWSER, Bundle().apply {
-            putString("DnsOverHttpsMode", "off")
-            // Extensions could carry a proxy past the DNS filter, so only the ones listed here are allowed.
-            putString("ExtensionInstallBlocklist", """["*"]""")
-            putString("ExtensionInstallAllowlist", BROWSER_EXTENSIONS.joinToString(",", "[", "]") { "\"$it\"" })
-        })
+        browserConfig().forEach { (pkg, config) -> d.setApplicationRestrictions(admin(c), pkg, config) }
         d.addUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
         // The time lock counts on the clock, so the date and time can't be changed by hand.
         d.addUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_DATE_TIME)
@@ -139,6 +149,14 @@ object Guard {
         set(c, "blocked").forEach { dpm(c).setApplicationHidden(admin(c), it, true) }
     }
 
+    /** Takes an app back off the allowed list, so it's hidden again like any new app. */
+    @Synchronized
+    fun disallow(c: Context, pkg: String): String {
+        prefs(c).edit().putStringSet("allowed", set(c, "allowed").apply { remove(pkg) }).commit()
+        check(c, pkg)
+        return "${label(c, pkg)} is blocked again."
+    }
+
     @Synchronized
     fun allow(c: Context, pkg: String): String {
         val allowed = set(c, "allowed").apply { add(pkg) }
@@ -159,7 +177,7 @@ object Guard {
         d.setGlobalPrivateDnsModeOpportunistic(admin(c))
         d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
         d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_DATE_TIME)
-        d.setApplicationRestrictions(admin(c), BROWSER, Bundle())
+        browserConfig().keys.forEach { d.setApplicationRestrictions(admin(c), it, Bundle()) }
         c.stopService(Intent(c, Watch::class.java))
         d.clearDeviceOwnerApp(c.packageName)
     }
