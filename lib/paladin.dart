@@ -40,12 +40,19 @@ class App {
 }
 
 class Request {
-  const Request(this.id, this.what, this.ready, this.auto);
+  const Request(this.id, this.what, this.ready, this.auto, [this.created = 0]);
   final String id;
   final bool auto;
   final String what;
   final int ready;
+  final int created;
   bool get isReady => ready <= DateTime.now().millisecondsSinceEpoch;
+
+  /// How much of the wait has passed, or null when the start isn't known (requests from another device).
+  double? get progress {
+    if (created <= 0 || ready <= created) return null;
+    return ((DateTime.now().millisecondsSinceEpoch - created) / (ready - created)).clamp(0.0, 1.0);
+  }
 }
 
 class PaladinState {
@@ -68,7 +75,7 @@ class PaladinState {
   List<App> get protectedApps => [for (final a in _m['protected'] as List) App(a['pkg'] as String, a['label'] as String)];
   List<App> get blocked => [for (final a in _m['blocked'] as List) App(a['pkg'] as String, a['label'] as String)];
   List<Request> get requests =>
-      [for (final r in _m['requests'] as List) Request('${r['id']}', r['what'] as String, r['ready'] as int, r['auto'] == true)];
+      [for (final r in _m['requests'] as List) Request('${r['id']}', r['what'] as String, r['ready'] as int, r['auto'] == true, r['created'] as int? ?? 0)];
   bool get paired => _m['paired'] == true;
   int get peers => _m['peers'] as int? ?? 0;
 }

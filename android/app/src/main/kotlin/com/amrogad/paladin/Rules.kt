@@ -336,7 +336,7 @@ data class Rules(
             val reqs = requests(c)
             val waiting = (0 until reqs.length()).map { i ->
                 val q = reqs.getJSONObject(i)
-                mapOf("id" to q.getInt("id").toString(), "what" to describe(c, q), "ready" to q.getLong("ready"), "auto" to false)
+                mapOf("id" to q.getInt("id").toString(), "what" to describe(c, q), "ready" to q.getLong("ready"), "created" to q.optLong("created", 0), "auto" to false)
             }.toMutableList()
             val shared = v.getJSONArray("requests")
             for (i in 0 until shared.length()) {

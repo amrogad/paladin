@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'home.dart' show appIcon;
 import 'paladin.dart';
 import 'widgets.dart';
 
@@ -23,19 +24,20 @@ class _TourState extends State<Tour> {
   bool blockInstalls = true;
   bool dnsFilter = true;
   final protectedApps = <App>[];
-  final pin = TextEditingController();
-  final pin2 = TextEditingController();
+  String? firstPin;
+  String? pin;
+  String? pinError;
   String? error;
 
-  void next() => setState(() {
+  void go(int to) => setState(() {
         error = null;
-        page++;
+        page = to;
       });
 
   Future<void> finish() async {
     final reply = await Paladin.call('finishSetup', {
       'mode': mode,
-      'pin': mode == 'child' ? pin.text : null,
+      'pin': mode == 'child' ? pin : null,
       'delayHours': delayHours,
       'passesPerWeek': mode == 'child' ? 0 : passesPerWeek,
       'passMinutes': passMinutes,
@@ -52,167 +54,241 @@ class _TourState extends State<Tour> {
 
   @override
   Widget build(BuildContext context) {
-    final pages = [welcome, guard, blocks, ready];
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            const Header(),
+    if (!widget.owner) return notOwner();
+    final (body, button) = switch (page) {
+      0 => (welcome(), null),
+      1 when mode == 'child' => (pinPage(), null),
+      1 => (guard(), ('Continue', () => go(2))),
+      2 => (blocks(), ('Continue', () => go(3))),
+      _ => (ready(), ('Turn Paladin on', finish)),
+    };
+    return PopScope(
+      canPop: page == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) back();
+      },
+      child: Backdrop(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            StepHeader(step: page + 1, onBack: page == 0 ? null : back),
             const SizedBox(height: 24),
-            pages[page](),
-            if (error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(error!, style: const TextStyle(color: Colors.red))),
-          ],
+            Expanded(child: body),
+            if (error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(error!, style: const TextStyle(color: Color(0xFFDC2626)))),
+            if (button != null) ...[const SizedBox(height: 12), PButton(button.$1, onTap: button.$2)],
+          ]),
         ),
       ),
     );
   }
 
-  Widget title(String t) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(t, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600)));
-
-  Widget body(String t) => Padding(padding: const EdgeInsets.only(bottom: 16), child: Text(t, style: const TextStyle(fontSize: 15, color: soft, height: 1.4)));
-
-  Widget welcome() {
-    if (!widget.owner) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        title('One step on a computer first'),
-        body('Paladin can only enforce its rules once it\'s in charge of the phone. Android allows that only through a one-time setup from a computer, over USB, on a phone with no accounts signed in.'),
-        const Section(children: [
-          SelectableText('adb shell dpm set-device-owner com.amrogad.paladin/.Admin', style: TextStyle(fontFamily: 'monospace')),
-        ]),
-        body('After that, open Paladin again to continue.'),
-      ]);
+  void back() {
+    if (page == 1 && mode == 'child' && firstPin != null) {
+      setState(() {
+        firstPin = null;
+        pinError = null;
+      });
+      return;
     }
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      title('Welcome to Paladin'),
-      body('Paladin blocks adult content on this phone. Nothing leaves the phone, and nothing you browse is recorded.'),
-      const Text('Who is this phone for?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-      const SizedBox(height: 12),
-      choice('Me', 'I want help staying away from it. Loosening a rule makes me wait.', 'self'),
-      choice('My child', 'A parent PIN guards every looser setting.', 'child'),
-      const SizedBox(height: 8),
-      FilledButton(onPressed: next, child: const Text('Next')),
-    ]);
+    go(page - 1);
   }
 
-  Widget choice(String label, String note, String value) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: InkWell(
-          onTap: () => setState(() => mode = value),
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: cream,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: mode == value ? blue : Colors.transparent, width: 2),
-            ),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 2),
-              Text(note, style: const TextStyle(color: soft)),
-            ]),
-          ),
-        ),
+  Widget title(String t) => Text(t, style: ink(context, 30, FontWeight.w800).copyWith(letterSpacing: -0.4, height: 1.15));
+
+  Widget body(String t) => Padding(padding: const EdgeInsets.only(top: 8), child: Text(t, style: soft(context, 17)));
+
+  Widget notOwner() => Backdrop(
+        child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 20), children: [
+          const Header(),
+          const SizedBox(height: 32),
+          title('One step on a computer first'),
+          body('Paladin can only enforce its rules once it\'s in charge of the phone. Android allows that only through a one-time setup from a computer, over USB, on a phone with no accounts signed in.'),
+          const SizedBox(height: 20),
+          const PCard(children: [
+            SelectableText('adb shell dpm set-device-owner com.amrogad.paladin/.Admin', style: TextStyle(fontFamily: 'monospace', fontSize: 14)),
+          ]),
+          body('After that, open Paladin again to continue.'),
+        ]),
       );
 
-  Widget guard() {
-    if (mode == 'child') {
-      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        title('Parent PIN'),
-        body('Only someone with this PIN can loosen a rule, start a pass or remove Paladin. Making things stricter never needs it.'),
-        TextField(controller: pin, obscureText: true, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'PIN (4 or more digits)')),
-        const SizedBox(height: 8),
-        TextField(controller: pin2, obscureText: true, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Same PIN again')),
-        const SizedBox(height: 20),
-        FilledButton(
-          onPressed: () {
-            if (pin.text.length < 4 || int.tryParse(pin.text) == null) {
-              setState(() => error = 'Use at least 4 digits.');
-            } else if (pin.text != pin2.text) {
-              setState(() => error = 'The two PINs don\'t match.');
-            } else {
-              next();
-            }
-          },
-          child: const Text('Next'),
-        ),
-      ]);
-    }
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      title('Your time lock'),
-      body('Making Paladin stricter always happens right away. Loosening it, like turning a block off or allowing an app, waits. The wait gives an urge time to pass.'),
-      const Text('How long should loosening wait?'),
-      const SizedBox(height: 8),
-      Choices<int>(values: const [1, 24, 72, 168], selected: delayHours, label: delayText, onPick: (h) => setState(() => delayHours = h)),
-      const SizedBox(height: 24),
-      title('Passes'),
-      body('A pass turns everything off for a short time, a few times a week. It comes back on by itself.'),
-      Row(children: [
-        const Expanded(child: Text('Passes per week')),
-        Counter(value: passesPerWeek, onChanged: (v) => setState(() => passesPerWeek = v)),
-      ]),
-      const Text('Pass length'),
-      const SizedBox(height: 8),
-      Choices<int>(values: const [30, 60, 90, 120], selected: passMinutes, label: (m) => '$m min', onPick: (m) => setState(() => passMinutes = m)),
-      const SizedBox(height: 20),
-      FilledButton(onPressed: next, child: const Text('Next')),
+  Widget welcome() {
+    Widget who(String value, IconData icon, String name, String note) => Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Material(
+            color: Pal.of(context).card,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: Pal.of(context).border)),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(24),
+              onTap: () {
+                setState(() => mode = value);
+                go(1);
+              },
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Row(children: [
+                  IconTile(icon),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(name, style: ink(context, 18, FontWeight.w600)),
+                      const SizedBox(height: 2),
+                      Text(note, style: soft(context, 15)),
+                    ]),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: Pal.of(context).soft),
+                ]),
+              ),
+            ),
+          ),
+        );
+    return ListView(padding: EdgeInsets.zero, children: [
+      const SizedBox(height: 16),
+      const Align(alignment: Alignment.centerLeft, child: Logo(height: 50)),
+      const SizedBox(height: 36),
+      title('Welcome to Paladin'),
+      body('Paladin blocks adult content on this phone. It works offline, with no account and no ads.'),
+      const SizedBox(height: 48),
+      Text('Who is this phone for?', style: ink(context, 19, FontWeight.w800)),
+      const SizedBox(height: 14),
+      who('self', Icons.person_outline_rounded, 'Me', 'Set a time lock and weekly passes.'),
+      who('child', Icons.family_restroom_rounded, 'My child', 'Lock settings with a parent PIN.'),
     ]);
   }
 
-  Widget blocks() {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      title('What to block'),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: const Text('Filter adult sites'),
-        subtitle: const Text('Every app goes through a family DNS filter. Game, movie and download sites stay open.', style: TextStyle(color: soft)),
-        value: dnsFilter,
-        onChanged: (v) => setState(() => dnsFilter = v),
-      ),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: const Text('Block new apps'),
-        subtitle: const Text('Apps installed from now on stay hidden until they\'re allowed.', style: TextStyle(color: soft)),
-        value: blockInstalls,
-        onChanged: (v) => setState(() => blockInstalls = v),
-      ),
-      const SizedBox(height: 12),
-      const Text('Protect apps', style: TextStyle(fontWeight: FontWeight.w600)),
-      body('Protected apps can\'t have their data cleared, be force stopped or be uninstalled. Protect the browser and any app with its own safe-mode setting, so that setting can\'t be reset.'),
-      for (final a in protectedApps)
-        Row(children: [
-          Expanded(child: Text(a.label)),
-          IconButton(onPressed: () => setState(() => protectedApps.remove(a)), icon: const Icon(Icons.close, size: 18)),
+  Widget pinPage() {
+    final confirming = firstPin != null;
+    return PinPad(
+      title: 'Set a parent PIN',
+      note: 'Only someone with this PIN can loosen rules or remove Paladin.',
+      hint: confirming ? 'Enter the same PIN again' : null,
+      error: pinError,
+      onDone: (digits) => setState(() {
+        if (!confirming) {
+          firstPin = digits;
+          pinError = null;
+        } else if (digits == firstPin) {
+          pin = digits;
+          pinError = null;
+          firstPin = null;
+          page = 2;
+        } else {
+          firstPin = null;
+          pinError = 'The two PINs didn\'t match. Start again.';
+        }
+      }),
+    );
+  }
+
+  Widget guard() => ListView(padding: EdgeInsets.zero, children: [
+        title('Time lock and passes'),
+        body('Choose how firm Paladin should be. Stricter changes always apply right away.'),
+        const SizedBox(height: 24),
+        PCard(title: null, children: [
+          Text('Time lock', style: ink(context, 18, FontWeight.w600)),
+          const SizedBox(height: 2),
+          Text('Looser changes wait this long first.', style: soft(context, 14)),
+          const SizedBox(height: 14),
+          Choices<int>(values: const [1, 24, 72, 168], selected: delayHours, label: delayText, onPick: (h) => setState(() => delayHours = h)),
         ]),
-      TextButton.icon(
-        onPressed: () async {
-          final app = await pickApp(context, exclude: {for (final a in protectedApps) a.pkg});
-          if (app != null) setState(() => protectedApps.add(app));
-        },
-        icon: const Icon(Icons.add),
-        label: const Text('Protect an app'),
+        PCard(children: [
+          SettingRow(
+            title: 'Passes per week',
+            note: 'A pass lifts blocks for a short time.',
+            trailing: Counter(value: passesPerWeek, onChanged: (v) => setState(() => passesPerWeek = v)),
+          ),
+          const SizedBox(height: 18),
+          Text('Pass length', style: ink(context, 17, FontWeight.w600)),
+          const SizedBox(height: 10),
+          Choices<int>(values: const [30, 60, 90, 120], selected: passMinutes, label: (m) => '$m min', onPick: (m) => setState(() => passMinutes = m)),
+        ]),
+      ]);
+
+  Widget blocks() {
+    final pal = Pal.of(context);
+    return ListView(padding: EdgeInsets.zero, children: [
+      title('What to block'),
+      body('Pick what Paladin covers on this phone.'),
+      const SizedBox(height: 24),
+      PCard(children: [
+        SettingRow(title: 'Block new apps', note: 'Blocked until you allow them.', trailing: PSwitch(value: blockInstalls, onChanged: (v) => setState(() => blockInstalls = v))),
+        const Line(space: 14),
+        SettingRow(title: 'Filter adult sites', note: 'Checked on this phone, offline.', trailing: PSwitch(value: dnsFilter, onChanged: (v) => setState(() => dnsFilter = v))),
+      ]),
+      PCard(
+        title: 'Protect apps',
+        note: 'Protected apps can\'t have their data cleared, be force stopped or be uninstalled. Protect the browser and any app with its own safe-content setting.',
+        children: [
+          for (final a in protectedApps) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(children: [
+                IconTile(appIcon(a)),
+                const SizedBox(width: 14),
+                Expanded(child: Text(a.label, style: ink(context, 17))),
+                Checkbox(
+                  value: true,
+                  activeColor: blue,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+                  onChanged: (_) => setState(() => protectedApps.remove(a)),
+                ),
+              ]),
+            ),
+            const Line(),
+          ],
+          InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () async {
+              final app = await pickApp(context, exclude: {for (final a in protectedApps) a.pkg});
+              if (app != null) setState(() => protectedApps.add(app));
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: pal.chip, borderRadius: BorderRadius.circular(10)),
+                  child: Icon(Icons.add_rounded, color: pal.ink),
+                ),
+                const SizedBox(width: 14),
+                Text(protectedApps.isEmpty ? 'Pick apps' : 'Pick other apps', style: ink(context, 17)),
+              ]),
+            ),
+          ),
+        ],
       ),
-      const SizedBox(height: 20),
-      FilledButton(onPressed: next, child: const Text('Next')),
     ]);
   }
 
   Widget ready() {
-    final lines = [
-      mode == 'child' ? 'Looser changes need the parent PIN.' : 'Looser changes wait ${delayText(delayHours)}.',
-      if (mode == 'self') '$passesPerWeek passes a week, $passMinutes minutes each.',
-      dnsFilter ? 'Adult sites are filtered.' : 'Sites are not filtered.',
-      blockInstalls ? 'New apps stay hidden until allowed.' : 'New apps are not blocked.',
-      if (protectedApps.isNotEmpty) 'Protected: ${protectedApps.map((a) => a.label).join(', ')}.',
+    final rows = [
+      if (mode == 'child') ('Looser changes', 'Need the parent PIN') else ('Time lock', delayText(delayHours)),
+      if (mode == 'self') ('Passes', '$passesPerWeek a week, $passMinutes min each'),
+      ('Block new apps', blockInstalls ? 'On' : 'Off'),
+      ('Filter adult sites', dnsFilter ? 'On' : 'Off'),
+      if (protectedApps.isNotEmpty) ('Protected apps', protectedApps.map((a) => a.label).join(', ')),
     ];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      title('Ready'),
-      body('Paladin turns on as soon as you finish. You can make it stricter any time.'),
-      Section(children: [for (final l in lines) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(l))]),
-      const SizedBox(height: 12),
-      FilledButton(onPressed: finish, child: const Text('Turn Paladin on')),
+    return ListView(padding: EdgeInsets.zero, children: [
+      const SizedBox(height: 16),
+      const Align(alignment: Alignment.centerLeft, child: Logo(height: 50)),
+      const SizedBox(height: 36),
+      title('Ready when you are'),
+      body('Here\'s what Paladin will do. You can make it stricter any time.'),
+      const SizedBox(height: 24),
+      PCard(padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4), children: [
+        for (final (i, (k, v)) in rows.indexed) ...[
+          if (i > 0) const Line(),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(k, style: soft(context, 16)),
+              const SizedBox(width: 16),
+              Expanded(child: Text(v, textAlign: TextAlign.right, style: ink(context, 16, FontWeight.w600))),
+            ]),
+          ),
+        ],
+      ]),
+      const Footer(),
     ]);
   }
 }

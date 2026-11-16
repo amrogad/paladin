@@ -12,22 +12,12 @@ class PaladinApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = ThemeData.light(useMaterial3: true);
     return MaterialApp(
       title: 'Paladin',
       debugShowCheckedModeBanner: false,
-      theme: base.copyWith(
-        scaffoldBackgroundColor: gold,
-        colorScheme: base.colorScheme.copyWith(primary: blue, surface: cream, onSurface: navy),
-        textTheme: base.textTheme.apply(bodyColor: navy, displayColor: navy),
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(backgroundColor: blue, foregroundColor: Colors.white),
-        ),
-        switchTheme: SwitchThemeData(
-          thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : navy),
-          trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? blue : gold),
-        ),
-      ),
+      theme: paladinTheme(Brightness.light),
+      darkTheme: paladinTheme(Brightness.dark),
+      themeMode: ThemeMode.system,
       home: const Start(),
     );
   }
@@ -64,7 +54,7 @@ class _StartState extends State<Start> {
   Widget build(BuildContext context) {
     final s = state;
     if (s == null) {
-      return Scaffold(body: Center(child: Text(error ?? 'Starting…', style: const TextStyle(color: soft))));
+      return Backdrop(child: Center(child: Text(error ?? 'Starting…', style: soft(context, 15))));
     }
     if (!s.setupDone) return Tour(owner: s.owner, onDone: load);
     return const Home();

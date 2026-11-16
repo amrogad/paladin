@@ -47,14 +47,16 @@ class _PairScreenState extends State<PairScreen> {
     final typed = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: cream,
-        title: Text('Pair with ${o.name}'),
+        backgroundColor: Pal.of(context).card,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text('Pair with ${o.name}', style: ink(context, 20, FontWeight.w800)),
         content: TextField(
           controller: controller,
           autofocus: true,
           keyboardType: TextInputType.number,
           maxLength: 6,
-          decoration: const InputDecoration(hintText: 'The 6-digit code it shows'),
+          style: ink(context, 22, FontWeight.w600).copyWith(letterSpacing: 6),
+          decoration: const InputDecoration(hintText: 'The 6-digit code it shows', border: OutlineInputBorder()),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
@@ -70,37 +72,65 @@ class _PairScreenState extends State<PairScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(backgroundColor: gold, title: const Text('Pair a device')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+    return Backdrop(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [
-          const Section(
-            note: 'Paired devices share passes, the time lock and the site filter over your home Wi-Fi. '
-                'Nothing goes through the internet. Both devices need to be on the same Wi-Fi now.',
-            children: [],
-          ),
-          Section(
-            title: 'Devices showing a code',
-            note: 'On your computer, open Paladin and choose Pair a phone. It shows up here.',
-            children: [
-              if (offers.isEmpty) const Text('Looking…', style: TextStyle(color: soft)),
-              for (final o in offers)
-                Row(children: [
-                  Expanded(child: Text(o.name)),
-                  FilledButton(onPressed: () => join(o), child: const Text('Pair')),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: InkWell(
+              onTap: () => Navigator.pop(context),
+              borderRadius: BorderRadius.circular(10),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.chevron_left_rounded, color: Pal.of(context).ink, size: 26),
+                  Text('Back', style: ink(context, 17, FontWeight.w600)),
                 ]),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text('Pair a device', style: ink(context, 30, FontWeight.w800).copyWith(letterSpacing: -0.4)),
+          const SizedBox(height: 8),
+          Text(
+            'Paired devices share passes, the time lock and the site filter over your home Wi-Fi. '
+            'Nothing goes through the internet. Both devices need to be on the same Wi-Fi now.',
+            style: soft(context, 16),
+          ),
+          const SizedBox(height: 24),
+          PCard(
+            title: 'Devices showing a code',
+            note: 'On your computer, open Paladin and press Pair a phone. It shows up here.',
+            children: [
+              if (offers.isEmpty) Text('Looking…', style: soft(context, 15)),
+              for (final (i, o) in offers.indexed) ...[
+                if (i > 0) const Line(),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(children: [
+                    const IconTile(Icons.computer_rounded),
+                    const SizedBox(width: 14),
+                    Expanded(child: Text(o.name, style: ink(context, 17))),
+                    PButton('Pair', height: 44, wide: false, radius: 12, size: 15, onTap: () => join(o)),
+                  ]),
+                ),
+              ],
             ],
           ),
-          Section(
+          PCard(
             title: 'Or show a code here',
             note: 'For pairing another phone, or a computer that asks for a code.',
             children: [
-              if (code != null) Text(code!, style: const TextStyle(fontSize: 18)),
-              TextButton(onPressed: showCode, child: Text(code == null ? 'Show a code' : 'New code')),
+              if (code != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(code!, style: ink(context, 32, FontWeight.w800).copyWith(letterSpacing: 6)),
+                ),
+              PButton(code == null ? 'Show a code' : 'New code', look: Look.secondary, height: 48, onTap: showCode),
             ],
           ),
-          if (message != null) Padding(padding: const EdgeInsets.all(8), child: Text(message!, style: const TextStyle(color: soft))),
+          if (message != null) Text(message!, style: soft(context, 15)),
         ],
       ),
     );
