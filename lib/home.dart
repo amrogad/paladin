@@ -16,6 +16,7 @@ class Home extends StatefulWidget {
 class _HomeState extends State<Home> {
   PaladinState? s;
   Timer? timer;
+  int tab = 0;
 
   @override
   void initState() {
@@ -52,7 +53,28 @@ class _HomeState extends State<Home> {
   @override
   Widget build(BuildContext context) {
     final st = s;
+    final pal = Pal.of(context);
+    final waiting = st?.requests.length ?? 0;
     return Backdrop(
+      bottom: NavigationBar(
+        selectedIndex: tab,
+        onDestinationSelected: (i) => setState(() => tab = i),
+        backgroundColor: pal.card,
+        indicatorColor: pal.chip,
+        height: 68,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        destinations: [
+          const NavigationDestination(icon: Icon(Icons.shield_outlined), selectedIcon: Icon(Icons.shield_rounded, color: blue), label: 'Home'),
+          const NavigationDestination(icon: Icon(Icons.tune_rounded), selectedIcon: Icon(Icons.tune_rounded, color: blue), label: 'Rules'),
+          const NavigationDestination(icon: Icon(Icons.apps_rounded), selectedIcon: Icon(Icons.apps_rounded, color: blue), label: 'Apps'),
+          NavigationDestination(
+            icon: Badge(isLabelVisible: waiting > 0, label: Text('$waiting'), backgroundColor: blue, child: const Icon(Icons.schedule_rounded)),
+            selectedIcon: Badge(isLabelVisible: waiting > 0, label: Text('$waiting'), backgroundColor: blue, child: const Icon(Icons.schedule_rounded, color: blue)),
+            label: 'Waiting',
+          ),
+          const NavigationDestination(icon: Icon(Icons.more_horiz_rounded), selectedIcon: Icon(Icons.more_horiz_rounded, color: blue), label: 'More'),
+        ],
+      ),
       child: RefreshIndicator(
         onRefresh: refresh,
         child: ListView(
@@ -60,25 +82,46 @@ class _HomeState extends State<Home> {
           children: [
             const Header(),
             const SizedBox(height: 16),
-            if (st != null) ...sections(st),
+            if (st != null) ...sections(st)[tab],
           ],
         ),
       ),
     );
   }
 
-  List<Widget> sections(PaladinState st) {
+  /// The widgets of each tab: Home, Rules, Apps, Waiting, More.
+  List<List<Widget>> sections(PaladinState st) {
     final wait = delayText(st.delayHours);
     final lock = st.child ? 'Looser changes need the parent PIN.' : 'Stricter changes apply right away. Looser ones wait $wait.';
     final needs = st.child ? 'Needs the parent PIN' : 'Waits $wait';
-    return [
+    final ready = st.requests.where((r) => r.isReady && !r.auto).length;
+    final notOwner = [
       if (!st.owner)
         const PCard(
           title: 'Paladin is not in charge of this phone',
           note: 'It needs a one-time setup from a computer before it can block anything. See the setup guide.',
           children: [],
         ),
+    ];
+    final home = [
+      ...notOwner,
       statusCard(st),
+      PCard(title: 'Waiting', children: [
+        Text(
+          switch ((st.requests.length, ready)) {
+            (0, _) => 'Nothing is waiting.',
+            (final n, 0) => '$n change${n == 1 ? '' : 's'} counting down.',
+            (final n, final r) => '$n change${n == 1 ? '' : 's'} waiting, $r ready now.',
+          },
+          style: soft(context, 15),
+        ),
+        if (st.requests.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          PButton('Open Waiting', look: Look.secondary, height: 48, onTap: () => setState(() => tab = 3)),
+        ],
+      ]),
+    ];
+    final rules = [
       PCard(title: 'Rules', children: [
         SettingRow(
           title: 'Block new apps',
@@ -113,6 +156,8 @@ class _HomeState extends State<Home> {
           Expanded(child: Text(lock, style: soft(context, 14))),
         ]),
       ]),
+    ];
+    final apps = [
       PCard(
         title: 'Protected apps',
         note: 'They can\'t have their data cleared, be force stopped or be uninstalled.',
@@ -146,6 +191,8 @@ class _HomeState extends State<Home> {
           ),
         ],
       ]),
+    ];
+    final waitingTab = [
       PCard(title: 'Waiting', note: 'Looser changes count down here.', children: [
         if (st.requests.isEmpty) Text('Nothing is waiting.', style: soft(context, 15)),
         for (final (i, r) in st.requests.indexed) ...[
@@ -153,6 +200,8 @@ class _HomeState extends State<Home> {
           waitingRow(r),
         ],
       ]),
+    ];
+    final more = [
       PCard(
         title: 'Other devices',
         note: st.paired
@@ -178,6 +227,7 @@ class _HomeState extends State<Home> {
       const SizedBox(height: 28),
       const Footer(),
     ];
+    return [home, rules, apps, waitingTab, more];
   }
 
   Widget appRow(App a, Widget trailing, {String? sub}) => Padding(

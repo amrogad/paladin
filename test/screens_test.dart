@@ -78,16 +78,18 @@ void main() {
     });
     await tester.pumpAndSettle();
     for (final t in taps) {
-      await tester.tap(find.text(t));
+      await tester.tap(t.startsWith('nav:') ? find.descendant(of: find.byType(NavigationBar), matching: find.text(t.substring(4))) : find.text(t));
       await tester.pumpAndSettle();
     }
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('../build/shots/$name-${b.name}.png'));
   }
 
   for (final b in Brightness.values) {
-    testWidgets('home ${b.name}', (tester) async {
-      await shoot(tester, 'home', const Home(), b, height: 2600);
-    });
+    for (final (i, tab) in ['Home', 'Rules', 'Apps', 'Waiting', 'More'].indexed) {
+      testWidgets('home $tab ${b.name}', (tester) async {
+        await shoot(tester, 'home-${i + 1}-${tab.toLowerCase()}', const Home(), b, height: 844, taps: i == 0 ? [] : ['nav:$tab']);
+      });
+    }
 
     for (final (i, label) in ['welcome', 'guard', 'block', 'ready'].indexed) {
       testWidgets('tour $label ${b.name}', (tester) async {

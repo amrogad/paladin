@@ -93,14 +93,16 @@ TextStyle soft(BuildContext c, double size) => TextStyle(fontSize: size, color: 
 
 /// The page: its colour, plus the soft gold light at the top in the light theme.
 class Backdrop extends StatelessWidget {
-  const Backdrop({super.key, required this.child});
+  const Backdrop({super.key, required this.child, this.bottom});
 
   final Widget child;
+  final Widget? bottom;
 
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     return Scaffold(
+      bottomNavigationBar: bottom,
       body: Stack(children: [
         if (pal.glow)
           Positioned.fill(
