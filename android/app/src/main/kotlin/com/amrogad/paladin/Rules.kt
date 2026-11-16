@@ -18,7 +18,7 @@ data class Rules(
     val passesPerWeek: Int = 4,
     val passMinutes: Int = 60,
     val delayHours: Int = 24,
-    val protectedApps: List<String> = listOf("com.brave.browser", "org.cygnusx1.continuum"),
+    val protectedApps: List<String> = listOf(Guard.BROWSER, "org.cygnusx1.continuum"),
     val setupDone: Boolean = false,
 ) {
     fun json(): JSONObject = JSONObject()
@@ -160,6 +160,14 @@ data class Rules(
             save(c, next)
             Guard.apply(c)
             return "Done."
+        }
+
+        /** One protected app for another, e.g. a new browser. Only adb reaches this, so it doesn't wait. */
+        fun swapProtected(c: Context, new: String, old: String): String {
+            val r = load(c)
+            save(c, r.copy(protectedApps = (r.protectedApps - old + new).distinct()))
+            Guard.apply(c)
+            return "Protecting ${Guard.label(c, new)} instead of ${Guard.label(c, old)}."
         }
 
         private fun sharedLoosens(c: Context, key: String, value: String): Boolean {

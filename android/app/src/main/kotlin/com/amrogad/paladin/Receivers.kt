@@ -22,6 +22,8 @@ class Control : BroadcastReceiver() {
         val host = i.getStringExtra("host")
         val out = when {
             cmd == "allow" && pkg != null -> Guard.allow(c, pkg)
+            cmd == "swap" && pkg != null && i.getStringExtra("old") != null ->
+                Rules.swapProtected(c, pkg, i.getStringExtra("old")!!)
             cmd == "dns" && host != null -> {
                 val pr = goAsync()
                 Thread {

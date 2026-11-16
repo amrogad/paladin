@@ -19,6 +19,7 @@ object Guard {
     private val WORK = listOf("com.amrogad.", "com.example.")
     const val DNS = "family.dns.mullvad.net"
     const val BACKUP_DNS = "family.adguard-dns.com"
+    const val BROWSER = "net.quetta.browser"
 
     fun admin(c: Context) = ComponentName(c, Admin::class.java)
     fun dpm(c: Context): DevicePolicyManager = c.getSystemService(DevicePolicyManager::class.java)
@@ -37,7 +38,7 @@ object Guard {
         }
         val d = dpm(c)
         d.setShortSupportMessage(admin(c), "Paladin blocked this.")
-        d.setApplicationRestrictions(admin(c), "com.brave.browser", Bundle().apply { putString("DnsOverHttpsMode", "off") })
+        d.setApplicationRestrictions(admin(c), BROWSER, Bundle().apply { putString("DnsOverHttpsMode", "off") })
         d.addUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
         // The time lock counts on the clock, so the date and time can't be changed by hand.
         d.addUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_DATE_TIME)
@@ -151,7 +152,7 @@ object Guard {
         d.setGlobalPrivateDnsModeOpportunistic(admin(c))
         d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
         d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_DATE_TIME)
-        d.setApplicationRestrictions(admin(c), "com.brave.browser", Bundle())
+        d.setApplicationRestrictions(admin(c), BROWSER, Bundle())
         c.stopService(Intent(c, Watch::class.java))
         d.clearDeviceOwnerApp(c.packageName)
     }
