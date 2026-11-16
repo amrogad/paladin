@@ -21,6 +21,15 @@ object Guard {
     const val BACKUP_DNS = "family.adguard-dns.com"
     const val BROWSER = "net.quetta.browser"
     const val EDGE = "com.microsoft.emmx"
+    const val TAILSCALE = "com.tailscale.ipn"
+    /** Browsers that ship with phones. They're system apps, so the new-app check skips them; these stay hidden
+     *  unless allowed by name, even when Play reinstalls or Settings re-enables them. */
+    private val SYSTEM_BROWSERS = setOf(
+        "com.android.chrome", "com.mi.globalbrowser", "com.android.browser", "com.sec.android.app.sbrowser",
+        "com.heytap.browser", "com.huawei.browser", "com.hihonor.baidu.browser", "com.opera.browser",
+    )
+    /** Reddit's adult-content settings, and the old site that has no NSFW hiding. */
+    private const val REDDIT_BLOCKS = """["reddit.com/settings","reddit.com/prefs","reddit.com/over18","old.reddit.com","np.reddit.com","i.reddit.com"]"""
     /** enhanced-h264ify and SponsorBlock. */
     private val BROWSER_EXTENSIONS = listOf("omkfmpieigblcllmkgbflkikinpkodlk", "mnjggcdmjocbbbhaepdhchncahnbgone")
 
@@ -31,10 +40,20 @@ object Guard {
             putString("DnsOverHttpsMode", "off")
             putString("ExtensionInstallBlocklist", """["*"]""")
             putString("ExtensionInstallAllowlist", BROWSER_EXTENSIONS.joinToString(",", "[", "]") { "\"$it\"" })
+            putString("URLBlocklist", REDDIT_BLOCKS)
+            // A proxy set in Wi-Fi settings would resolve names itself, past the DNS filter.
+            putString("ProxyMode", "direct")
         },
         EDGE to Bundle().apply {
             putString("DnsOverHttpsMode", "off")
             putString("ExtensionSettings", """{"*":{"installation_mode":"blocked"}}""")
+            putString("URLBlocklist", REDDIT_BLOCKS)
+            putString("ProxyMode", "direct")
+        },
+        // Tailscale stays for work, but it may not take over DNS or send traffic out through an exit node.
+        TAILSCALE to Bundle().apply {
+            putString("UseTailscaleDNSSettings", "never")
+            putString("ExitNodesPicker", "hide")
         },
     )
 
@@ -53,12 +72,15 @@ object Guard {
             c.packageManager.getInstalledPackages(0).forEach { all.add(it.packageName) }
             prefs(c).edit().putStringSet("allowed", all).putBoolean("baseline", true).commit()
         }
+        pruneAllowed(c)
         val d = dpm(c)
         d.setShortSupportMessage(admin(c), "Paladin blocked this.")
         browserConfig().forEach { (pkg, config) -> d.setApplicationRestrictions(admin(c), pkg, config) }
         d.addUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
         // The time lock counts on the clock, so the date and time can't be changed by hand.
         d.addUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_DATE_TIME)
+        // A factory reset would remove Paladin without the 24-hour wait that removing it takes.
+        d.addUserRestriction(admin(c), UserManager.DISALLOW_FACTORY_RESET)
         d.setAutoTimeEnabled(admin(c), true)
         Core.ensureOpen(c)
         apply(c)
@@ -100,6 +122,13 @@ object Guard {
     @Synchronized
     fun dnsTick(c: Context) {
         if (!owner(c) || !Rules.protectionOn(c) || !Rules.siteFilterOn(c)) return
+        val current = dpm(c).getGlobalPrivateDnsHost(admin(c))
+        if (current != DNS && current != BACKUP_DNS) {
+            // Lost after a pass that ended offline, or a set that failed: put the filter back.
+            val r = dpm(c).setGlobalPrivateDnsModeSpecifiedHost(admin(c), DNS)
+            Log.i(TAG, "private dns was $current, set back: $r")
+            return
+        }
         val cm = c.getSystemService(ConnectivityManager::class.java)
         val n = cm.activeNetwork ?: return
         cm.getLinkProperties(n) ?: return
@@ -128,6 +157,35 @@ object Guard {
     fun allowed(c: Context, pkg: String) =
         pkg == c.packageName || WORK.any { pkg.startsWith(it) } || set(c, "allowed").contains(pkg)
 
+    /** Takes apps that are gone from the phone off the allowed list, so reinstalling one counts as a new app. */
+    @Synchronized
+    fun pruneAllowed(c: Context) {
+        val pm = c.packageManager
+        val present = pm.getInstalledPackages(0).map { it.packageName }.toSet()
+        val allowed = set(c, "allowed")
+        // Hidden apps aren't in `present`, so ask the package manager whether the app is there at all.
+        val gone = allowed.filter {
+            it !in present && try {
+                pm.getApplicationInfo(it, PackageManager.MATCH_UNINSTALLED_PACKAGES)
+                false
+            } catch (e: PackageManager.NameNotFoundException) {
+                true
+            }
+        }
+        if (gone.isEmpty()) return
+        allowed.removeAll(gone.toSet())
+        prefs(c).edit().putStringSet("allowed", allowed).commit()
+        Log.i(TAG, "no longer installed, taken off the allowed list: $gone")
+    }
+
+    /** Called when an app is removed for good: it leaves the allowed list. */
+    @Synchronized
+    fun forget(c: Context, pkg: String) {
+        if (pkg == c.packageName) return
+        val allowed = set(c, "allowed")
+        if (allowed.remove(pkg)) prefs(c).edit().putStringSet("allowed", allowed).commit()
+    }
+
     @Synchronized
     fun check(c: Context, pkg: String) {
         if (!owner(c) || allowed(c, pkg)) return
@@ -137,7 +195,7 @@ object Guard {
         } catch (e: PackageManager.NameNotFoundException) {
             return
         }
-        if (ai.flags and ApplicationInfo.FLAG_SYSTEM != 0) return
+        if (ai.flags and ApplicationInfo.FLAG_SYSTEM != 0 && pkg !in SYSTEM_BROWSERS) return
         dpm(c).setApplicationHidden(admin(c), pkg, true)
         val blocked = set(c, "blocked").apply { add(pkg) }
         prefs(c).edit().putStringSet("blocked", blocked).commit()
@@ -146,6 +204,7 @@ object Guard {
 
     fun scan(c: Context) {
         c.packageManager.getInstalledPackages(0).forEach { check(c, it.packageName) }
+        SYSTEM_BROWSERS.forEach { check(c, it) }
         set(c, "blocked").forEach { dpm(c).setApplicationHidden(admin(c), it, true) }
     }
 
@@ -177,6 +236,7 @@ object Guard {
         d.setGlobalPrivateDnsModeOpportunistic(admin(c))
         d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
         d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_DATE_TIME)
+        d.clearUserRestriction(admin(c), UserManager.DISALLOW_FACTORY_RESET)
         browserConfig().keys.forEach { d.setApplicationRestrictions(admin(c), it, Bundle()) }
         c.stopService(Intent(c, Watch::class.java))
         d.clearDeviceOwnerApp(c.packageName)

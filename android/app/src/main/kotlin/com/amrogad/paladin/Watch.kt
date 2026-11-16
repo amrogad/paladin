@@ -18,7 +18,8 @@ import android.util.Log
 class Watch : Service() {
     private val packages = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
-            i.data?.schemeSpecificPart?.let { Guard.check(c, it) }
+            val pkg = i.data?.schemeSpecificPart ?: return
+            if (i.action == Intent.ACTION_PACKAGE_FULLY_REMOVED) Guard.forget(c, pkg) else Guard.check(c, pkg)
         }
     }
     private val ticker = HandlerThread("dns")
@@ -47,6 +48,8 @@ class Watch : Service() {
         startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         val f = IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply {
             addAction(Intent.ACTION_PACKAGE_REPLACED)
+            addAction(Intent.ACTION_PACKAGE_FULLY_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
             addDataScheme("package")
         }
         registerReceiver(packages, f, Context.RECEIVER_NOT_EXPORTED)
