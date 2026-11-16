@@ -183,12 +183,14 @@ class _TourState extends State<Tour> {
         title('Time lock and passes'),
         body('Choose how firm Paladin should be. Stricter changes always apply right away.'),
         const SizedBox(height: 24),
-        PCard(title: null, children: [
-          Text('Time lock', style: ink(context, 18, FontWeight.w600)),
-          const SizedBox(height: 2),
-          Text('Looser changes wait this long first.', style: soft(context, 14)),
-          const SizedBox(height: 14),
-          Choices<int>(values: const [1, 24, 72, 168], selected: delayHours, label: delayText, onPick: (h) => setState(() => delayHours = h)),
+        PCard(children: [
+          LengthPicker(
+            title: 'Time lock',
+            note: 'Looser changes wait this long first.',
+            value: delayHours,
+            units: const [('hours', 1), ('days', 24)],
+            onSet: (h) => setState(() => delayHours = h),
+          ),
         ]),
         PCard(children: [
           SettingRow(
@@ -196,10 +198,14 @@ class _TourState extends State<Tour> {
             note: 'A pass lifts blocks for a short time.',
             trailing: Counter(value: passesPerWeek, onChanged: (v) => setState(() => passesPerWeek = v)),
           ),
-          const SizedBox(height: 18),
-          Text('Pass length', style: ink(context, 17, FontWeight.w600)),
-          const SizedBox(height: 10),
-          Choices<int>(values: const [30, 60, 90, 120], selected: passMinutes, label: (m) => '$m min', onPick: (m) => setState(() => passMinutes = m)),
+          const Line(space: 14),
+          LengthPicker(
+            title: 'Pass length',
+            note: 'How long a pass lasts.',
+            value: passMinutes,
+            units: const [('minutes', 1), ('hours', 60)],
+            onSet: (m) => setState(() => passMinutes = m),
+          ),
         ]),
       ]);
 

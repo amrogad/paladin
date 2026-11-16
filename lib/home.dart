@@ -140,14 +140,22 @@ class _HomeState extends State<Home> {
           trailing: Counter(value: st.passesPerWeek, onChanged: (v) => change('passesPerWeek', v)),
         ),
         const Line(space: 14),
-        Text('Pass length', style: ink(context, 17, FontWeight.w600)),
-        const SizedBox(height: 10),
-        Choices<int>(values: const [30, 60, 90, 120], selected: st.passMinutes, label: (m) => '$m min', onPick: (m) => change('passMinutes', m)),
+        LengthPicker(
+          title: 'Pass length',
+          note: 'How long a pass lasts.',
+          value: st.passMinutes,
+          units: const [('minutes', 1), ('hours', 60)],
+          onSet: (m) => change('passMinutes', m),
+        ),
         if (!st.child) ...[
-          const SizedBox(height: 18),
-          Text('Time lock', style: ink(context, 17, FontWeight.w600)),
-          const SizedBox(height: 10),
-          Choices<int>(values: const [1, 24, 72, 168], selected: st.delayHours, label: delayText, onPick: (h) => change('delayHours', h)),
+          const Line(space: 14),
+          LengthPicker(
+            title: 'Time lock',
+            note: 'How long looser changes wait first.',
+            value: st.delayHours,
+            units: const [('hours', 1), ('days', 24)],
+            onSet: (h) => change('delayHours', h),
+          ),
         ],
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -224,8 +232,6 @@ class _HomeState extends State<Home> {
         ('Pause Paladin', needs, () => act('pause')),
         ('Remove Paladin', needs, () => act('remove')),
       ]),
-      const SizedBox(height: 28),
-      const Footer(),
     ];
     return [home, rules, apps, waitingTab, more];
   }
@@ -253,7 +259,7 @@ class _HomeState extends State<Home> {
         Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(r.what, style: ink(context, 17, FontWeight.w600)),
+              Text(requestTitle(r.what), style: ink(context, 17, FontWeight.w600)),
               const SizedBox(height: 2),
               if (r.isReady)
                 Row(children: [

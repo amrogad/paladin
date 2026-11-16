@@ -615,3 +615,97 @@ Future<App?> pickApp(BuildContext context, {Set<String> exclude = const {}}) asy
     ),
   );
 }
+
+/// Pass length or time lock as any amount: a number box, two units and a Set button.
+class LengthPicker extends StatefulWidget {
+  const LengthPicker({super.key, required this.title, required this.note, required this.value, required this.units, required this.onSet});
+
+  final String title;
+  final String note;
+
+  /// The current value, in the smaller unit's size (minutes for passes, hours for the lock).
+  final int value;
+
+  /// Two units with their size in the smaller unit, like ('minutes', 1), ('hours', 60).
+  final List<(String, int)> units;
+  final ValueChanged<int> onSet;
+
+  @override
+  State<LengthPicker> createState() => _LengthPickerState();
+}
+
+class _LengthPickerState extends State<LengthPicker> {
+  final box = TextEditingController();
+  int unit = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    fill();
+  }
+
+  @override
+  void didUpdateWidget(LengthPicker old) {
+    super.didUpdateWidget(old);
+    if (old.value != widget.value) fill();
+  }
+
+  void fill() {
+    unit = widget.value % widget.units[1].$2 == 0 ? 1 : 0;
+    box.text = '${widget.value ~/ widget.units[unit].$2}';
+  }
+
+  String shown() {
+    final (name, size) = widget.value % widget.units[1].$2 == 0 ? widget.units[1] : widget.units[0];
+    final n = widget.value ~/ size;
+    return '$n ${n == 1 ? name.substring(0, name.length - 1) : name}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SettingRow(title: widget.title, note: widget.note, trailing: Text(shown(), style: ink(context, 16, FontWeight.w600))),
+      const SizedBox(height: 12),
+      Row(children: [
+        SizedBox(
+          width: 72,
+          height: 44,
+          child: TextField(
+            controller: box,
+            keyboardType: TextInputType.number,
+            textAlign: TextAlign.center,
+            style: ink(context, 16),
+            decoration: InputDecoration(
+              contentPadding: EdgeInsets.zero,
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: pal.input, width: 1.5)),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: blue, width: 2)),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        for (final (i, (name, _)) in widget.units.indexed) ...[
+          Expanded(
+            child: PButton(name, look: unit == i ? Look.primary : Look.secondary, height: 44, radius: 12, size: 15, onTap: () => setState(() => unit = i)),
+          ),
+          const SizedBox(width: 8),
+        ],
+        PButton('Set', look: Look.secondary, height: 44, wide: false, radius: 12, size: 15, onTap: () {
+          final n = int.tryParse(box.text.trim());
+          if (n == null || n <= 0) return;
+          FocusScope.of(context).unfocus();
+          widget.onSet(n * widget.units[unit].$2);
+        }),
+      ]),
+    ]);
+  }
+}
+
+/// A short title for a waiting change, like "Passes" or "Time lock".
+String requestTitle(String what) {
+  final w = what.toLowerCase();
+  if (w.contains('pass-minutes') || w.startsWith('passes of') || w.contains('pass length')) return 'Passes';
+  if (w.contains('passes-per-week') || w.endsWith('passes a week')) return 'Passes per week';
+  if (w.contains('delay-hours') || w.endsWith('time lock')) return 'Time lock';
+  return what;
+}
