@@ -20,6 +20,8 @@ object Guard {
     const val DNS = "family.dns.mullvad.net"
     const val BACKUP_DNS = "family.adguard-dns.com"
     const val BROWSER = "net.quetta.browser"
+    /** enhanced-h264ify and SponsorBlock. */
+    private val BROWSER_EXTENSIONS = listOf("omkfmpieigblcllmkgbflkikinpkodlk", "mnjggcdmjocbbbhaepdhchncahnbgone")
 
     fun admin(c: Context) = ComponentName(c, Admin::class.java)
     fun dpm(c: Context): DevicePolicyManager = c.getSystemService(DevicePolicyManager::class.java)
@@ -38,7 +40,12 @@ object Guard {
         }
         val d = dpm(c)
         d.setShortSupportMessage(admin(c), "Paladin blocked this.")
-        d.setApplicationRestrictions(admin(c), BROWSER, Bundle().apply { putString("DnsOverHttpsMode", "off") })
+        d.setApplicationRestrictions(admin(c), BROWSER, Bundle().apply {
+            putString("DnsOverHttpsMode", "off")
+            // Extensions could carry a proxy past the DNS filter, so only the ones listed here are allowed.
+            putString("ExtensionInstallBlocklist", """["*"]""")
+            putString("ExtensionInstallAllowlist", BROWSER_EXTENSIONS.joinToString(",", "[", "]") { "\"$it\"" })
+        })
         d.addUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
         // The time lock counts on the clock, so the date and time can't be changed by hand.
         d.addUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_DATE_TIME)
