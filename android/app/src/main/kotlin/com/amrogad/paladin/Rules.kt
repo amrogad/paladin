@@ -354,6 +354,12 @@ data class Rules(
                 "passesLeft" to v.optInt("passesLeft", 0),
                 "paired" to v.optBoolean("paired", false),
                 "peers" to v.optInt("peers", 0),
+                "devices" to (v.optJSONArray("devices") ?: org.json.JSONArray()).let { arr ->
+                    (0 until arr.length()).map { i ->
+                        val d = arr.getJSONObject(i)
+                        mapOf("name" to d.optString("name"), "ago" to (if (d.isNull("ago")) null else d.optInt("ago")))
+                    }
+                },
                 "rules" to mapOf(
                     "blockInstalls" to r.blockInstalls,
                     "dnsFilter" to s.optBoolean("site_filter", true),

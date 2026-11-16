@@ -39,6 +39,21 @@ class App {
   final String label;
 }
 
+class Device {
+  const Device(this.name, this.ago);
+  final String name;
+
+  /// Seconds since the last sync, or null when it hasn't synced since the app started.
+  final int? ago;
+
+  String get when => switch (ago) {
+        null => 'Not synced since Paladin started',
+        < 90 => 'Synced just now',
+        < 3600 => 'Synced ${ago! ~/ 60} min ago',
+        _ => 'Synced ${ago! ~/ 3600} h ago',
+      };
+}
+
 class Request {
   const Request(this.id, this.what, this.ready, this.auto, [this.created = 0]);
   final String id;
@@ -77,6 +92,7 @@ class PaladinState {
   List<Request> get requests =>
       [for (final r in _m['requests'] as List) Request('${r['id']}', r['what'] as String, r['ready'] as int, r['auto'] == true, r['created'] as int? ?? 0)];
   bool get paired => _m['paired'] == true;
+  List<Device> get devices => [for (final d in (_m['devices'] as List? ?? const [])) Device(d['name'] as String? ?? 'Another device', d['ago'] as int?)];
   int get peers => _m['peers'] as int? ?? 0;
 }
 

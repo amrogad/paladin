@@ -70,7 +70,7 @@ class _HomeState extends State<Home> {
           NavigationDestination(
             icon: Badge(isLabelVisible: waiting > 0, label: Text('$waiting'), backgroundColor: blue, child: const Icon(Icons.schedule_rounded)),
             selectedIcon: Badge(isLabelVisible: waiting > 0, label: Text('$waiting'), backgroundColor: blue, child: const Icon(Icons.schedule_rounded, color: blue)),
-            label: 'Waiting',
+            label: 'Pending',
           ),
           const NavigationDestination(icon: Icon(Icons.more_horiz_rounded), selectedIcon: Icon(Icons.more_horiz_rounded, color: blue), label: 'More'),
         ],
@@ -106,7 +106,7 @@ class _HomeState extends State<Home> {
     final home = [
       ...notOwner,
       statusCard(st),
-      PCard(title: 'Waiting', children: [
+      PCard(title: 'Pending changes', children: [
         Text(
           switch ((st.requests.length, ready)) {
             (0, _) => 'Nothing is waiting.',
@@ -117,7 +117,7 @@ class _HomeState extends State<Home> {
         ),
         if (st.requests.isNotEmpty) ...[
           const SizedBox(height: 14),
-          PButton('Open Waiting', look: Look.secondary, height: 48, onTap: () => setState(() => tab = 3)),
+          PButton('See pending changes', look: Look.secondary, height: 48, onTap: () => setState(() => tab = 3)),
         ],
       ]),
     ];
@@ -201,7 +201,7 @@ class _HomeState extends State<Home> {
       ]),
     ];
     final waitingTab = [
-      PCard(title: 'Waiting', note: 'Looser changes count down here.', children: [
+      PCard(title: 'Pending changes', note: 'Changes that loosen Paladin wait out your time lock here.', children: [
         if (st.requests.isEmpty) Text('Nothing is waiting.', style: soft(context, 15)),
         for (final (i, r) in st.requests.indexed) ...[
           if (i > 0) const Line(),
@@ -218,6 +218,23 @@ class _HomeState extends State<Home> {
                 : 'Ready to sync. Pair a device to share passes and rules.')
             : 'Pair your computer or another phone to share passes and rules over your home Wi-Fi.',
         children: [
+          for (final (i, d) in st.devices.indexed) ...[
+            if (i > 0) const Line(),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Row(children: [
+                IconTile(d.name.toLowerCase().contains('phone') ? Icons.smartphone_rounded : Icons.computer_rounded),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(d.name, style: ink(context, 17)),
+                    Text(d.when, style: soft(context, 13.5)),
+                  ]),
+                ),
+              ]),
+            ),
+          ],
+          if (st.devices.isNotEmpty) const SizedBox(height: 12),
           PButton('Pair a device', look: Look.secondary, height: 48, onTap: () async {
             await Navigator.push(context, MaterialPageRoute(builder: (_) => const PairScreen()));
             refresh();

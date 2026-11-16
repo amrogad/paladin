@@ -56,7 +56,11 @@ class _PairScreenState extends State<PairScreen> {
           keyboardType: TextInputType.number,
           maxLength: 6,
           style: ink(context, 22, FontWeight.w600).copyWith(letterSpacing: 6),
-          decoration: const InputDecoration(hintText: 'The 6-digit code it shows', border: OutlineInputBorder()),
+          decoration: InputDecoration(
+            hintText: 'The 6-digit code it shows',
+            hintStyle: soft(context, 15).copyWith(letterSpacing: 0),
+            border: const OutlineInputBorder(),
+          ),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
