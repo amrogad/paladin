@@ -121,6 +121,18 @@ data class Rules(
             return if (fresh) "Waiting: this happens $whenText. You can cancel it until then." else "Already waiting, $whenText. Asking again doesn't reset the clock."
         }
 
+        /** Pairing hands the shared rules to another device, so it waits the time lock (or the parent PIN), then
+         *  stays open for an hour. Returns the message to show, or null when pairing may go ahead. */
+        fun pairGate(c: Context, pin: String?): String? {
+            if (now() < Guard.prefs(c).getLong("pair_until", 0)) return null
+            return gate(c, "pair", "", pin)?.let { "Pairing waits the time lock. $it" }
+                ?: run {
+                    // A child's phone with the right PIN: open the hour now.
+                    Guard.prefs(c).edit().putLong("pair_until", now() + HOUR).commit()
+                    null
+                }
+        }
+
         fun waitText(ms: Long): String {
             if (ms <= 0) return "now"
             val minutes = (ms + 59_999) / 60_000
@@ -287,6 +299,10 @@ data class Rules(
                         Guard.remove(c)
                         "Paladin let go of this phone. You can uninstall it now."
                     }
+                    "pair" -> {
+                        Guard.prefs(c).edit().putLong("pair_until", now() + HOUR).commit()
+                        "Pairing is open for the next hour."
+                    }
                     else -> "Unknown request."
                 }
             }
@@ -317,6 +333,7 @@ data class Rules(
             return when (r.optString("kind", "app")) {
                 "app" -> "Allow ${Guard.label(c, arg)}"
                 "remove" -> "Remove Paladin"
+                "pair" -> "Pair a device"
                 "setting" -> {
                     val (key, value) = arg.split("=", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
                     when (key) {

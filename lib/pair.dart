@@ -39,7 +39,14 @@ class _PairScreenState extends State<PairScreen> {
 
   Future<void> showCode() async {
     final c = await Paladin.call('pairShow');
-    setState(() => code = c);
+    // A six-digit code, or a message (pairing waits the time lock).
+    setState(() {
+      if (RegExp(r'^\d{6}$').hasMatch(c.trim())) {
+        code = c.trim();
+      } else {
+        message = c;
+      }
+    });
   }
 
   Future<void> join(Offer o) async {
