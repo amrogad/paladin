@@ -8,6 +8,11 @@ import android.content.Intent
 /** The device-owner component. Its class name must never change, or the phone loses device owner. */
 class Admin : DeviceAdminReceiver() {
     override fun onEnabled(c: Context, i: Intent) = Guard.setup(c)
+
+    /** Standard tier: shown when someone tries to deactivate Paladin in Settings. */
+    override fun onDisableRequested(c: Context, i: Intent): CharSequence =
+        if (Standard.released(c)) "Paladin will stop protecting this phone."
+        else "Removing Paladin waits your time lock. Ask for it in Paladin, and it's let go when the wait is over."
 }
 
 class Boot : BroadcastReceiver() {
@@ -18,7 +23,10 @@ class Boot : BroadcastReceiver() {
  *  can't stay on because the guard died. */
 class Tick : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
-        if (!Guard.owner(c)) return
+        if (!Guard.owner(c)) {
+            Standard.apply(c)
+            return
+        }
         try {
             c.startForegroundService(Intent(c, Watch::class.java))
         } catch (e: RuntimeException) {

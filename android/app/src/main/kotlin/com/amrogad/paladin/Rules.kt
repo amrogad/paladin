@@ -74,6 +74,7 @@ data class Rules(
                 setPin(c, pin)
             }
             save(c, chosen.copy(setupDone = true))
+            if (!Guard.owner(c)) Guard.setup(c)
             Core.ensureOpen(c)
             // The tour's choices go straight in: a parent has just set them, so they apply as chosen.
             for ((app, core) in SHARED) {
@@ -299,7 +300,7 @@ data class Rules(
                         "Done."
                     }
                     "remove" -> {
-                        Guard.remove(c)
+                        if (Guard.owner(c)) Guard.remove(c) else Standard.release(c)
                         "Paladin let go of this phone. You can uninstall it now."
                     }
                     "pair" -> {
@@ -355,10 +356,7 @@ data class Rules(
         /** What isn't working, checked now, in plain words. Empty means everything is really on. */
         fun problems(c: Context, v: org.json.JSONObject): List<String> {
             val out = mutableListOf<String>()
-            if (!Guard.owner(c)) {
-                out += "Paladin isn't in charge of this phone (device owner is off), so it can't block anything."
-                return out
-            }
+            if (!Guard.owner(c)) return Standard.problems(c, v)
             if (v.optBoolean("off", false)) return out
             if (v.optBoolean("broken", false)) out += "Paladin's shared rules didn't open, so it uses its strictest settings until they do."
             if (siteFilterOn(c)) {
@@ -387,6 +385,8 @@ data class Rules(
             return mapOf(
                 "problems" to problems(c, v),
                 "owner" to Guard.owner(c),
+                "tier" to if (Guard.owner(c)) "strong" else "standard",
+                "standard" to Standard.state(c),
                 "setupDone" to r.setupDone,
                 "mode" to r.mode,
                 "on" to !v.optBoolean("off", false),

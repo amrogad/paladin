@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'home.dart' show appIcon;
 import 'paladin.dart';
+import 'standard.dart';
 import 'widgets.dart';
 
 /// First run: who the phone is for, how loosening is guarded, and what to block.
@@ -28,6 +29,7 @@ class _TourState extends State<Tour> {
   String? pin;
   String? pinError;
   String? error;
+  bool standardReady = false;
 
   void go(int to) => setState(() {
         error = null;
@@ -54,11 +56,14 @@ class _TourState extends State<Tour> {
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.owner) return notOwner();
+    // Without device owner: the Standard permissions first (or the Strong steps), then the same tour.
+    if (!widget.owner && !standardReady) return StandardSetup(onReady: () => setState(() => standardReady = true));
     final (body, button) = switch (page) {
       0 => (welcome(), null),
       1 when mode == 'child' => (pinPage(), null),
       1 => (guard(), ('Continue', () => go(2))),
+      // Blocking new apps and protecting apps need device owner, so Standard skips that page.
+      2 when !widget.owner => (ready(), ('Turn Paladin on', finish)),
       2 => (blocks(), ('Continue', () => go(3))),
       _ => (ready(), ('Turn Paladin on', finish)),
     };

@@ -5,6 +5,24 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    /** Answers for the Standard tier's permission screens, sent when Android's own screen closes. */
+    private var waiting: io.flutter.plugin.common.MethodChannel.Result? = null
+
+    @Deprecated("FlutterActivity still routes results through this")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == VPN || requestCode == ADMIN) {
+            if (requestCode == VPN && resultCode == RESULT_OK) Standard.apply(applicationContext)
+            waiting?.success(resultCode == RESULT_OK)
+            waiting = null
+        }
+    }
+
+    companion object {
+        private const val VPN = 41
+        private const val ADMIN = 42
+    }
+
     override fun onResume() {
         super.onResume()
         // Opening Paladin puts everything back in line, off the main thread.
@@ -26,6 +44,30 @@ class MainActivity : FlutterActivity() {
             try {
                 when (call.method) {
                     "state" -> result.success(Rules.state(c))
+                    "allowFilter" -> {
+                        val ask = Filter.consent(c)
+                        if (ask == null) {
+                            Standard.apply(c)
+                            result.success(true)
+                        } else {
+                            waiting = result
+                            @Suppress("DEPRECATION")
+                            startActivityForResult(ask, VPN)
+                        }
+                    }
+                    "openShield" -> {
+                        Shield.openSettings(this)
+                        result.success(true)
+                    }
+                    "allowProtection" -> {
+                        if (Protection.active(c)) {
+                            result.success(true)
+                        } else {
+                            waiting = result
+                            @Suppress("DEPRECATION")
+                            startActivityForResult(Protection.askIntent(c), ADMIN)
+                        }
+                    }
                     "apps" -> result.success(Guard.launchable(c))
                     "change" -> result.success(Rules.change(c, call.argument<String>("key")!!, call.argument<String>("value")!!, pin))
                     "pass" -> result.success(Rules.startPass(c, pin))

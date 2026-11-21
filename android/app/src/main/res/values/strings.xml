@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shield_description">Keeps Paladin from being switched off in Settings in a weak moment. When a Settings screen would turn off Paladin, it steps back and points you to Paladin, where switching off waits your time lock. It reads only the words on Settings and app installer screens, never other apps, and it keeps nothing.</string>
+</resources>

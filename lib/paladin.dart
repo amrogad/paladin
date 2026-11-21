@@ -20,6 +20,9 @@ class Paladin {
     return [for (final o in list) Offer(o['name'] as String, o['ip'] as String, o['port'] as int)];
   }
 
+  /// For the Standard setup screens: true when Android's own screen was accepted.
+  static Future<bool> ask(String method) async => await _channel.invokeMethod<bool>(method) ?? false;
+
   static Future<String> call(String method, [Map<String, Object?> args = const {}]) async {
     final reply = await _channel.invokeMethod<String>(method, args);
     return reply ?? '';
@@ -75,6 +78,7 @@ class PaladinState {
   final Map<String, dynamic> _m;
 
   bool get owner => _m['owner'] == true;
+  Map<String, Object?> get standard => Map<String, Object?>.from(_m['standard'] as Map? ?? const {});
   List<String> get problems => [for (final p in (_m['problems'] as List? ?? const [])) '$p'];
   bool get setupDone => _m['setupDone'] == true;
   bool get child => _m['mode'] == 'child';

@@ -55,6 +55,28 @@
             </intent-filter>
         </receiver>
 
+        <service
+            android:name=".Filter"
+            android:exported="false"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".Shield"
+            android:exported="false"
+            android:label="Paladin"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/shield" />
+        </service>
+
         <receiver
             android:name=".Tick"
             android:exported="false" />

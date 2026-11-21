@@ -99,7 +99,19 @@ object Guard {
 
     @Synchronized
     fun setup(c: Context) {
-        if (!owner(c)) return
+        if (!owner(c)) {
+            Standard.apply(c)
+            Tick.schedule(c)
+            // The guard's 30-second round also brings the Standard filter back the moment a pass ends.
+            if (Rules.load(c).setupDone && !Standard.released(c)) {
+                try {
+                    c.startForegroundService(Intent(c, Watch::class.java))
+                } catch (e: RuntimeException) {
+                    Log.w(TAG, "starting the guard", e)
+                }
+            }
+            return
+        }
         if (!prefs(c).getBoolean("baseline", false)) {
             val all = set(c, "allowed")
             c.packageManager.getInstalledPackages(0).forEach { all.add(it.packageName) }
@@ -173,7 +185,10 @@ object Guard {
     /** Puts the phone in line with the current rules: everything on, or everything off during a pass or pause. */
     @Synchronized
     fun apply(c: Context) {
-        if (!owner(c)) return
+        if (!owner(c)) {
+            Standard.apply(c)
+            return
+        }
         val r = Rules.load(c)
         val on = Rules.protectionOn(c)
         val d = dpm(c)
