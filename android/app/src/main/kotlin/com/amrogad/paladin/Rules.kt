@@ -28,6 +28,7 @@ data class Rules(
 
     companion object {
         private const val HOUR = 60 * 60 * 1000L
+        private const val DAY = 24 * HOUR
         private val WEEK_APPS = listOf(
             "reddit", "snapchat", "com.laurencedawson", "free.reddit.news", "ml.docilealligator", "org.quantumbadger",
             "me.ccrama", "com.onelouder.baconreader", "com.andrewshu.android", "com.rubenmayayo",
@@ -267,7 +268,7 @@ data class Rules(
             saveRequests(c, keep)
         }
 
-        /** Number ids are the phone's own requests; short hex ids belong to the shared rules. */
+        /** Number ids are the phone's own requests; short ids starting with a letter belong to the shared rules. */
         fun cancel(c: Context, id: String): String {
             val n = id.toIntOrNull() ?: return Core.run(c, "cancel", id)
             cancelLocal(c, n)
@@ -286,6 +287,10 @@ data class Rules(
                 val r = all.getJSONObject(i)
                 if (r.getInt("id") != n) continue
                 if (r.getLong("ready") > now()) return "Not yet: ${waitText(r.getLong("ready") - now())}."
+                if (r.optString("kind") == "remove" && r.getLong("ready") + DAY < now()) {
+                    cancelLocal(c, n)
+                    return "That request sat ready for over a day, so it lapsed. Ask again if you still want it."
+                }
                 cancelLocal(c, n)
                 val arg = r.optString("arg", r.optString("pkg"))
                 return when (r.optString("kind", "app")) {
@@ -319,6 +324,9 @@ data class Rules(
                     cancelLocal(c, r.getInt("id"))
                     applySetting(c, r.getString("arg"))
                     changed = true
+                } else if (r.optString("kind") == "remove" && r.getLong("ready") + DAY < now()) {
+                    // A ready Remove doesn't sit around for a bad night.
+                    cancelLocal(c, r.getInt("id"))
                 }
             }
             val on = protectionOn(c)

@@ -50,6 +50,31 @@ class _HomeState extends State<Home> {
 
   void change(String key, Object value) => act('change', {'key': key, 'value': '$value'});
 
+  /// A ready Remove or Pause needs a second, deliberate yes.
+  Future<void> goWithConfirm(Request r) async {
+    final w = r.what.toLowerCase();
+    final warn = w.contains('remove')
+        ? 'This removes Paladin from this phone for good.'
+        : w.contains('pause')
+            ? 'This switches everything off until you resume.'
+            : null;
+    if (warn != null) {
+      final yes = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('Are you sure?'),
+          content: Text(warn),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Not now')),
+            TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Yes, do it')),
+          ],
+        ),
+      );
+      if (yes != true) return;
+    }
+    await act('go', {'id': r.id});
+  }
+
   @override
   Widget build(BuildContext context) {
     final st = s;
@@ -289,7 +314,7 @@ class _HomeState extends State<Home> {
             ]),
           ),
           if (r.isReady && !r.auto) ...[
-            PButton('Do it', height: 44, wide: false, radius: 12, size: 15, onTap: () => act('go', {'id': r.id})),
+            PButton('Do it', height: 44, wide: false, radius: 12, size: 15, onTap: () => goWithConfirm(r)),
             const SizedBox(width: 4),
           ],
           PButton('Cancel', look: Look.plain, height: 44, wide: false, radius: 12, size: 15, onTap: () => act('cancel', {'id': r.id})),
