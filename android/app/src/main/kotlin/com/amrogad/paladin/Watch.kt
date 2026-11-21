@@ -36,6 +36,7 @@ class Watch : Service() {
                 Rules.tick(this@Watch)
                 Guard.dnsTick(this@Watch)
                 if (Guard.sweepDue(this@Watch)) Guard.sweep(this@Watch)
+                passEndingSoon()
             } catch (e: RuntimeException) {
                 Log.w(Guard.TAG, "dns tick", e)
             }
@@ -99,6 +100,27 @@ class Watch : Service() {
         multicast?.release()
         ticker.quitSafely()
         super.onDestroy()
+    }
+
+    /** One quiet heads-up five minutes before a pass ends, so it doesn't end mid-sentence. */
+    private fun passEndingSoon() {
+        val until = Core.view(this).optLong("passUntil", 0) * 1000
+        val left = until - System.currentTimeMillis()
+        val p = Guard.prefs(this)
+        if (left <= 0 || left > 5 * 60_000 || p.getLong("told_pass_end", 0) == until) return
+        p.edit().putLong("told_pass_end", until).apply()
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel("pass", "Passes", NotificationManager.IMPORTANCE_DEFAULT))
+        val n = Notification.Builder(this, "pass")
+            .setSmallIcon(android.R.drawable.ic_lock_lock)
+            .setContentTitle("Your pass ends in 5 minutes")
+            .setContentText("Everything comes back on by itself.")
+            .setAutoCancel(true)
+            .build()
+        try {
+            nm.notify(3, n)
+        } catch (e: SecurityException) {
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

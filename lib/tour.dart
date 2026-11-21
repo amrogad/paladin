@@ -102,20 +102,6 @@ class _TourState extends State<Tour> {
 
   Widget body(String t) => Padding(padding: const EdgeInsets.only(top: 8), child: Text(t, style: soft(context, 17)));
 
-  Widget notOwner() => Backdrop(
-        child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 20), children: [
-          const Header(),
-          const SizedBox(height: 32),
-          title('One step on a computer first'),
-          body('Paladin can only enforce its rules once it\'s in charge of the phone. Android allows that only through a one-time setup from a computer, over USB, on a phone with no accounts signed in.'),
-          const SizedBox(height: 20),
-          const PCard(children: [
-            SelectableText('adb shell dpm set-device-owner com.amrogad.paladin/.Admin', style: TextStyle(fontFamily: 'monospace', fontSize: 14)),
-          ]),
-          body('After that, open Paladin again to continue.'),
-        ]),
-      );
-
   Widget welcome() {
     Widget who(String value, IconData icon, String name, String note) => Padding(
           padding: const EdgeInsets.only(bottom: 12),
