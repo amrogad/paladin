@@ -32,13 +32,22 @@ class _HomeState extends State<Home> {
   }
 
   Future<void> refresh() async {
-    final next = await Paladin.state();
-    if (mounted) setState(() => s = next);
+    try {
+      final next = await Paladin.state();
+      if (mounted) setState(() => s = next);
+    } catch (_) {
+      // The last good state stays on screen; the next refresh tries again.
+    }
   }
 
   /// Runs an action. On a child's phone, a loosening action asks for the parent PIN and tries again.
   Future<void> act(String method, [Map<String, Object?> args = const {}]) async {
-    var reply = await Paladin.call(method, args);
+    String reply;
+    try {
+      reply = await Paladin.call(method, args);
+    } catch (_) {
+      reply = "That didn't work. Nothing was changed; try again.";
+    }
     if (reply.contains('parent PIN') && mounted) {
       final pin = await askPin(context);
       if (pin == null) return;

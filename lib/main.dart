@@ -54,7 +54,27 @@ class _StartState extends State<Start> {
   Widget build(BuildContext context) {
     final s = state;
     if (s == null) {
-      return Backdrop(child: Center(child: Text(error ?? 'Starting…', style: soft(context, 15))));
+      final failed = error != null;
+      return Backdrop(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(failed ? "Paladin couldn't read its settings." : 'Starting…', textAlign: TextAlign.center, style: ink(context, 17, FontWeight.w600)),
+              if (failed) ...[
+                const SizedBox(height: 8),
+                Text('Protection stays on meanwhile. Try again, or restart the phone if this keeps happening.',
+                    textAlign: TextAlign.center, style: soft(context, 15)),
+                const SizedBox(height: 20),
+                PButton('Try again', onTap: () {
+                  setState(() => error = null);
+                  load();
+                }),
+              ],
+            ]),
+          ),
+        ),
+      );
     }
     if (!s.setupDone) return Tour(owner: s.owner, onDone: load);
     return const Home();

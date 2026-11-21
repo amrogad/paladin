@@ -40,9 +40,27 @@ object Core {
     }
 
     fun run(c: Context, cmd: String, arg: String = "", parentOk: Boolean = false): String {
-        ensureOpen(c)
-        return call(cmd, arg, parentOk)
+        return try {
+            ensureOpen(c)
+            call(cmd, arg, parentOk)
+        } catch (e: Throwable) {
+            "Paladin's shared rules didn't answer. Nothing was changed."
+        }
     }
 
-    fun view(c: Context): JSONObject = JSONObject(run(c, "view"))
+    /** The shared rules. If the core can't answer, protection counts as on with the phone's own settings,
+     *  so a broken store never switches anything off or crashes the guard. */
+    fun view(c: Context): JSONObject = try {
+        JSONObject(run(c, "view"))
+    } catch (e: Throwable) {
+        val r = Rules.load(c)
+        JSONObject()
+            .put("settings", JSONObject().put("passes_per_week", r.passesPerWeek).put("pass_minutes", r.passMinutes)
+                .put("delay_hours", maxOf(r.delayHours, 24)).put("site_filter", true))
+            .put("passesLeft", 0).put("passUntil", 0).put("paused", false).put("off", false)
+            .put("paired", false).put("peers", 0).put("devices", org.json.JSONArray()).put("requests", org.json.JSONArray())
+            .put("broken", true)
+    }
+
+    fun broken(c: Context): Boolean = view(c).optBoolean("broken", false)
 }

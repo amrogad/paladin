@@ -36,6 +36,14 @@ object Guard {
         "me.ccrama", "com.onelouder.baconreader", "com.andrewshu.android", "com.rubenmayayo",
     )
     const val CONTINUUM = "org.cygnusx1.continuum"
+    /** Never hidden, even when an update makes them look new: every in-app browser and sign-in needs them. */
+    private val NEVER_HIDE = setOf(
+        "com.google.android.webview", "com.android.webview", "com.google.android.trichromelibrary",
+        "com.google.android.gms", "com.android.vending", "com.google.android.gsf",
+    )
+    /** The two family filters by address, for testing whether this network lets them through. */
+    private const val DNS_IP = "194.242.2.6"
+    private const val BACKUP_DNS_IP = "94.140.14.15"
     private const val SWEEP = 15 * 60 * 1000L
     const val DNS = "family.dns.mullvad.net"
     const val BACKUP_DNS = "family.adguard-dns.com"
@@ -105,6 +113,10 @@ object Guard {
         // would be a phone inside the phone with none of these rules.
         for (r in strongRestrictions(c)) d.addUserRestriction(admin(c), r)
         d.setAutoTimeEnabled(admin(c), true)
+        // Paladin's own messages (a network that blocks the filter) need this on Android 13 and later.
+        if (Build.VERSION.SDK_INT >= 33) {
+            d.setPermissionGrantState(admin(c), c.packageName, android.Manifest.permission.POST_NOTIFICATIONS, DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED)
+        }
         Core.ensureOpen(c)
         apply(c)
         c.startForegroundService(Intent(c, Watch::class.java))
@@ -205,14 +217,23 @@ object Guard {
         if (!ok) {
             val bad = p.getInt("dns_bad", 0) + 1
             p.edit().putInt("dns_bad", bad).apply()
-            if (bad >= 2 && host == DNS) {
-                val r = dpm(c).setGlobalPrivateDnsModeSpecifiedHost(admin(c), BACKUP_DNS)
-                p.edit().putInt("dns_bad", 0).putLong("dns_backup_at", now).apply()
-                Log.i(TAG, "dns down, backup result $r")
+            if (bad < 2) return
+            // A plain outage changes nothing. Only when the filter itself can't be reached does the backup
+            // take over, and a network that blocks both (some hotel and office Wi-Fi) gets a message: the
+            // phone stays filtered rather than open.
+            val mainUp = reachable(n, DNS_IP, 853)
+            val backupUp = reachable(n, BACKUP_DNS_IP, 853)
+            when {
+                host == DNS && !mainUp && backupUp -> {
+                    val r = dpm(c).setGlobalPrivateDnsModeSpecifiedHost(admin(c), BACKUP_DNS)
+                    p.edit().putInt("dns_bad", 0).putLong("dns_backup_at", now).apply()
+                    Log.i(TAG, "dns down, backup result $r")
+                }
+                !mainUp && !backupUp && reachable(n, "1.1.1.1", 443) -> tellBlockedNetwork(c)
             }
             return
         }
-        p.edit().putInt("dns_bad", 0).apply()
+        p.edit().putInt("dns_bad", 0).putBoolean("told_blocked", false).apply()
         if (host == BACKUP_DNS && now - p.getLong("dns_backup_at", 0) > 15 * 60 * 1000) {
             val r = dpm(c).setGlobalPrivateDnsModeSpecifiedHost(admin(c), DNS)
             p.edit().putLong("dns_backup_at", now).apply()
@@ -220,8 +241,38 @@ object Guard {
         }
     }
 
+    private fun reachable(n: android.net.Network, ip: String, port: Int): Boolean = try {
+        n.socketFactory.createSocket().use { s ->
+            s.connect(java.net.InetSocketAddress(java.net.InetAddress.getByName(ip), port), 3000)
+            true
+        }
+    } catch (e: Exception) {
+        false
+    }
+
+    /** Once per network: this network blocks the filter, so the phone has no internet here. */
+    private fun tellBlockedNetwork(c: Context) {
+        val p = prefs(c)
+        if (p.getBoolean("told_blocked", false)) return
+        p.edit().putBoolean("told_blocked", true).apply()
+        val nm = c.getSystemService(android.app.NotificationManager::class.java)
+        nm.createNotificationChannel(android.app.NotificationChannel("network", "Network problems", android.app.NotificationManager.IMPORTANCE_DEFAULT))
+        val n = android.app.Notification.Builder(c, "network")
+            .setSmallIcon(android.R.drawable.ic_lock_lock)
+            .setContentTitle("This network blocks Paladin's filter")
+            .setContentText("So there's no internet here. Use mobile data, or start a pass if you need this network.")
+            .setStyle(android.app.Notification.BigTextStyle().bigText("So there's no internet here. Use mobile data, or start a pass if you need this network."))
+            .setAutoCancel(true)
+            .build()
+        try {
+            nm.notify(2, n)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "no notification permission", e)
+        }
+    }
+
     fun allowed(c: Context, pkg: String): Boolean {
-        if (pkg == c.packageName) return true
+        if (pkg == c.packageName || pkg in NEVER_HIDE) return true
         // Allowed only through a request that waited, never by having been on the phone on day one.
         if (pkg in OTHER_BROWSERS && pkg !in set(c, "waited_ok")) return false
         if (isWeekApp(pkg) && pkg !in set(c, "waited_ok")) return false
