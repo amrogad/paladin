@@ -29,6 +29,9 @@ object Core {
             .put("delay_hours", r.delayHours)
             .put("site_filter", r.dnsFilter)
             .put("time_zone", TimeZone.getDefault().id)
+            // A new phone's week starts Monday 00:00 in its own zone; an existing group keeps its own.
+            .put("week_day", 1)
+            .put("week_hour", 0)
         val name = "${Build.MANUFACTURER} ${Build.MODEL}".trim()
         val result = open(c.filesDir.resolve("shared").absolutePath, name, defaults.toString())
         opened = !result.startsWith("error")

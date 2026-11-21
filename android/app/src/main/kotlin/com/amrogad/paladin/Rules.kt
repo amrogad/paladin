@@ -224,13 +224,15 @@ data class Rules(
         }
 
         fun remove(c: Context, pin: String?): String {
-            gate(c, "remove", "", pin)?.let { return it }
+            // Remove always waits at least a day.
+            gate(c, "remove", "", pin, maxOf(delayHours(c), 24) * HOUR)?.let { return it }
             Guard.remove(c)
             return "Paladin let go of this phone. You can uninstall it now."
         }
 
         fun askApp(c: Context, pkg: String, pin: String?): String {
-            val wait = if (Guard.isWeekApp(pkg)) 7 * 24 * HOUR else null
+            // A week, or the time lock when that's longer.
+            val wait = if (Guard.isWeekApp(pkg)) maxOf(7 * 24 * HOUR, delayHours(c) * HOUR) else null
             gate(c, "app", pkg, pin, wait)?.let { return it }
             return Guard.allow(c, pkg)
         }
