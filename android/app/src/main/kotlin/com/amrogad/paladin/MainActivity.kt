@@ -5,6 +5,19 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    override fun onResume() {
+        super.onResume()
+        // Opening Paladin puts everything back in line, off the main thread.
+        val c = applicationContext
+        Thread {
+            try {
+                Guard.sweep(c)
+            } catch (e: RuntimeException) {
+                android.util.Log.w(Guard.TAG, "sweep on open", e)
+            }
+        }.start()
+    }
+
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
         MethodChannel(engine.dartExecutor.binaryMessenger, "paladin").setMethodCallHandler { call, result ->

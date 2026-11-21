@@ -55,6 +55,10 @@
         </receiver>
 
         <receiver
+            android:name=".Tick"
+            android:exported="false" />
+
+        <receiver
             android:name=".Control"
             android:exported="true"
             android:permission="android.permission.DUMP" />

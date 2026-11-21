@@ -19,7 +19,12 @@ class Watch : Service() {
     private val packages = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
             val pkg = i.data?.schemeSpecificPart ?: return
-            if (i.action == Intent.ACTION_PACKAGE_FULLY_REMOVED) Guard.forget(c, pkg) else Guard.check(c, pkg)
+            if (i.action == Intent.ACTION_PACKAGE_FULLY_REMOVED) {
+                Guard.forget(c, pkg)
+            } else {
+                Guard.reconfigure(c, pkg)
+                Guard.check(c, pkg)
+            }
         }
     }
     private val ticker = HandlerThread("dns")
@@ -30,6 +35,7 @@ class Watch : Service() {
             try {
                 Rules.tick(this@Watch)
                 Guard.dnsTick(this@Watch)
+                if (Guard.sweepDue(this@Watch)) Guard.sweep(this@Watch)
             } catch (e: RuntimeException) {
                 Log.w(Guard.TAG, "dns tick", e)
             }
@@ -63,6 +69,18 @@ class Watch : Service() {
         ticker.start()
         handler = Handler(ticker.looper)
         handler.post(tick)
+        // A new network (Wi-Fi to mobile data, a pass that ended offline) gets the DNS filter checked at once.
+        getSystemService(android.net.ConnectivityManager::class.java).registerDefaultNetworkCallback(network, handler)
+    }
+
+    private val network = object : android.net.ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(n: android.net.Network) {
+            try {
+                Guard.dnsTick(this@Watch)
+            } catch (e: RuntimeException) {
+                Log.w(Guard.TAG, "dns on network change", e)
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -72,6 +90,10 @@ class Watch : Service() {
 
     override fun onDestroy() {
         unregisterReceiver(packages)
+        try {
+            getSystemService(android.net.ConnectivityManager::class.java).unregisterNetworkCallback(network)
+        } catch (e: IllegalArgumentException) {
+        }
         multicast?.release()
         ticker.quitSafely()
         super.onDestroy()

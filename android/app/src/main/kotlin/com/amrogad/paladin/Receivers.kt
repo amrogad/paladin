@@ -14,6 +14,35 @@ class Boot : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) = Guard.setup(c)
 }
 
+/** Every 15 minutes: the guard comes back if it was killed, and everything is put back in line, so a pass
+ *  can't stay on because the guard died. */
+class Tick : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) {
+        if (!Guard.owner(c)) return
+        try {
+            c.startForegroundService(Intent(c, Watch::class.java))
+        } catch (e: RuntimeException) {
+            android.util.Log.w(Guard.TAG, "starting the guard", e)
+        }
+        Rules.tick(c)
+        Guard.sweep(c)
+    }
+
+    companion object {
+        private fun intent(c: Context) = android.app.PendingIntent.getBroadcast(
+            c, 0, Intent(c, Tick::class.java), android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
+        fun schedule(c: Context) {
+            val am = c.getSystemService(android.app.AlarmManager::class.java)
+            val every = android.app.AlarmManager.INTERVAL_FIFTEEN_MINUTES
+            am.setInexactRepeating(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, android.os.SystemClock.elapsedRealtime() + every, every, intent(c))
+        }
+
+        fun cancel(c: Context) = c.getSystemService(android.app.AlarmManager::class.java).cancel(intent(c))
+    }
+}
+
 /** Commands over adb only (the receiver needs the DUMP permission, which apps can't hold). */
 class Control : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {

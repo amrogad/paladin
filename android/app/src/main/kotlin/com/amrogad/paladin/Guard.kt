@@ -9,14 +9,34 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.os.Build
 import android.os.Bundle
 import android.os.UserManager
 import android.util.Log
+import java.security.MessageDigest
 
 /** Applies the rules to the phone. It only works while Paladin is the device owner. */
 object Guard {
     const val TAG = "Paladin"
+    /** Work apps install often from Android Studio. Their name alone isn't enough
+     *  (anyone can name an app com.amrogad.x), so they also need Paladin's own signing key. */
     private val WORK = listOf("com.amrogad.", "com.example.")
+    /** Browsers other than Quetta. Even when they were on the phone on day one, they stay hidden unless
+     *  allowed through a request that waited. */
+    private val OTHER_BROWSERS = setOf(
+        "com.brave.browser", "com.microsoft.emmx", "org.mozilla.firefox", "org.mozilla.firefox_beta", "org.mozilla.fenix",
+        "org.mozilla.focus", "com.opera.browser", "com.opera.mini.native", "com.opera.gx", "com.duckduckgo.mobile.android",
+        "com.kiwibrowser.browser", "com.vivaldi.browser", "org.torproject.torbrowser", "com.UCMobile.intl", "com.uc.browser.en",
+        "mark.via.gp", "com.yandex.browser", "com.cloudmosa.puffinFree", "org.chromium.chrome", "com.ecosia.android",
+    )
+    /** Reddit clients other than our Continuum, and Snapchat: hidden until a request has waited a week
+     *  even when they were on the phone before Paladin. */
+    val WEEK_APPS = listOf(
+        "reddit", "snapchat", "com.laurencedawson", "free.reddit.news", "ml.docilealligator", "org.quantumbadger",
+        "me.ccrama", "com.onelouder.baconreader", "com.andrewshu.android", "com.rubenmayayo",
+    )
+    const val CONTINUUM = "org.cygnusx1.continuum"
+    private const val SWEEP = 15 * 60 * 1000L
     const val DNS = "family.dns.mullvad.net"
     const val BACKUP_DNS = "family.adguard-dns.com"
     const val BROWSER = "net.quetta.browser"
@@ -81,11 +101,57 @@ object Guard {
         d.addUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_DATE_TIME)
         // A factory reset would remove Paladin without the 24-hour wait that removing it takes.
         d.addUserRestriction(admin(c), UserManager.DISALLOW_FACTORY_RESET)
+        // Safe mode starts the phone without Paladin; another user, a private space or a clone of an app
+        // would be a phone inside the phone with none of these rules.
+        for (r in strongRestrictions(c)) d.addUserRestriction(admin(c), r)
         d.setAutoTimeEnabled(admin(c), true)
         Core.ensureOpen(c)
         apply(c)
         c.startForegroundService(Intent(c, Watch::class.java))
+        Tick.schedule(c)
     }
+
+    /** The Strong-tier restrictions beyond Private DNS, the clock and factory reset. A VPN set up in Settings
+     *  would skip the DNS filter, but Tailscale is allowed for work, so VPN setup is only
+     *  locked while Tailscale isn't on the phone. */
+    private fun strongRestrictions(c: Context): List<String> {
+        val list = mutableListOf(
+            UserManager.DISALLOW_SAFE_BOOT,
+            UserManager.DISALLOW_ADD_USER,
+            UserManager.DISALLOW_ADD_MANAGED_PROFILE,
+            UserManager.DISALLOW_USER_SWITCH,
+        )
+        if (Build.VERSION.SDK_INT >= 34) list += "no_add_clone_profile"
+        if (Build.VERSION.SDK_INT >= 35) list += UserManager.DISALLOW_ADD_PRIVATE_PROFILE
+        if (!installed(c, TAILSCALE)) list += UserManager.DISALLOW_CONFIG_VPN
+        return list
+    }
+
+    private fun installed(c: Context, pkg: String) = try {
+        c.packageManager.getApplicationInfo(pkg, PackageManager.MATCH_UNINSTALLED_PACKAGES)
+        true
+    } catch (e: PackageManager.NameNotFoundException) {
+        false
+    }
+
+    /** A browser that comes back (reinstalled) gets its managed settings again. */
+    fun reconfigure(c: Context, pkg: String) {
+        if (!owner(c)) return
+        browserConfig()[pkg]?.let { dpm(c).setApplicationRestrictions(admin(c), pkg, it) }
+    }
+
+    /** Every 15 minutes, and when the app opens: everything is put back in line, a full sweep included. */
+    @Synchronized
+    fun sweep(c: Context) {
+        if (!owner(c)) return
+        prefs(c).edit().putLong("swept_at", System.currentTimeMillis()).apply()
+        pruneAllowed(c)
+        browserConfig().forEach { (pkg, config) -> dpm(c).setApplicationRestrictions(admin(c), pkg, config) }
+        for (r in strongRestrictions(c)) dpm(c).addUserRestriction(admin(c), r)
+        apply(c)
+    }
+
+    fun sweepDue(c: Context) = System.currentTimeMillis() - prefs(c).getLong("swept_at", 0) > SWEEP
 
     /** Puts the phone in line with the current rules: everything on, or everything off during a pass or pause. */
     @Synchronized
@@ -154,8 +220,32 @@ object Guard {
         }
     }
 
-    fun allowed(c: Context, pkg: String) =
-        pkg == c.packageName || WORK.any { pkg.startsWith(it) } || set(c, "allowed").contains(pkg)
+    fun allowed(c: Context, pkg: String): Boolean {
+        if (pkg == c.packageName) return true
+        // Allowed only through a request that waited, never by having been on the phone on day one.
+        if (pkg in OTHER_BROWSERS && pkg !in set(c, "waited_ok")) return false
+        if (isWeekApp(pkg) && pkg !in set(c, "waited_ok")) return false
+        if (WORK.any { pkg.startsWith(it) } && trustedWorkSigner(c, pkg)) return true
+        return set(c, "allowed").contains(pkg)
+    }
+
+    fun isWeekApp(pkg: String) = pkg != CONTINUUM && WEEK_APPS.any { pkg.contains(it) }
+
+    private fun signer(c: Context, pkg: String): String? = try {
+        val info = c.packageManager.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.MATCH_UNINSTALLED_PACKAGES)
+        info.signingInfo?.apkContentsSigners?.firstOrNull()?.toByteArray()?.let { bytes ->
+            MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        }
+    } catch (e: PackageManager.NameNotFoundException) {
+        null
+    }
+
+    /** A work app passes only when it is signed with the same key as Paladin itself (the key Android Studio
+     *  signs with on the developer's PC). Anything else waits like any new app. */
+    private fun trustedWorkSigner(c: Context, pkg: String): Boolean {
+        val key = signer(c, pkg) ?: return false
+        return key == signer(c, c.packageName)
+    }
 
     /** Takes apps that are gone from the phone off the allowed list, so reinstalling one counts as a new app. */
     @Synchronized
@@ -195,7 +285,7 @@ object Guard {
         } catch (e: PackageManager.NameNotFoundException) {
             return
         }
-        if (ai.flags and ApplicationInfo.FLAG_SYSTEM != 0 && pkg !in SYSTEM_BROWSERS) return
+        if (ai.flags and ApplicationInfo.FLAG_SYSTEM != 0 && pkg !in SYSTEM_BROWSERS && pkg !in OTHER_BROWSERS) return
         dpm(c).setApplicationHidden(admin(c), pkg, true)
         val blocked = set(c, "blocked").apply { add(pkg) }
         prefs(c).edit().putStringSet("blocked", blocked).commit()
@@ -205,6 +295,7 @@ object Guard {
     fun scan(c: Context) {
         c.packageManager.getInstalledPackages(0).forEach { check(c, it.packageName) }
         SYSTEM_BROWSERS.forEach { check(c, it) }
+        OTHER_BROWSERS.forEach { check(c, it) }
         set(c, "blocked").forEach { dpm(c).setApplicationHidden(admin(c), it, true) }
     }
 
@@ -216,11 +307,13 @@ object Guard {
         return "${label(c, pkg)} is blocked again."
     }
 
+    /** Allows an app. Only reached after a request waited (or a parent's PIN, or adb). */
     @Synchronized
     fun allow(c: Context, pkg: String): String {
         val allowed = set(c, "allowed").apply { add(pkg) }
         val blocked = set(c, "blocked").apply { remove(pkg) }
-        prefs(c).edit().putStringSet("allowed", allowed).putStringSet("blocked", blocked).commit()
+        val waited = set(c, "waited_ok").apply { if (pkg in OTHER_BROWSERS || isWeekApp(pkg)) add(pkg) }
+        prefs(c).edit().putStringSet("allowed", allowed).putStringSet("blocked", blocked).putStringSet("waited_ok", waited).commit()
         if (owner(c)) dpm(c).setApplicationHidden(admin(c), pkg, false)
         return "${label(c, pkg)} is allowed."
     }
@@ -237,6 +330,8 @@ object Guard {
         d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
         d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_DATE_TIME)
         d.clearUserRestriction(admin(c), UserManager.DISALLOW_FACTORY_RESET)
+        for (r in strongRestrictions(c) + UserManager.DISALLOW_CONFIG_VPN) d.clearUserRestriction(admin(c), r)
+        Tick.cancel(c)
         browserConfig().keys.forEach { d.setApplicationRestrictions(admin(c), it, Bundle()) }
         c.stopService(Intent(c, Watch::class.java))
         d.clearDeviceOwnerApp(c.packageName)

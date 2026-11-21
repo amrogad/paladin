@@ -29,10 +29,6 @@ data class Rules(
     companion object {
         private const val HOUR = 60 * 60 * 1000L
         private const val DAY = 24 * HOUR
-        private val WEEK_APPS = listOf(
-            "reddit", "snapchat", "com.laurencedawson", "free.reddit.news", "ml.docilealligator", "org.quantumbadger",
-            "me.ccrama", "com.onelouder.baconreader", "com.andrewshu.android", "com.rubenmayayo",
-        )
         /** Settings the core keeps, by the names the app uses. */
         private val SHARED = mapOf(
             "passesPerWeek" to "passes-per-week",
@@ -234,7 +230,7 @@ data class Rules(
         }
 
         fun askApp(c: Context, pkg: String, pin: String?): String {
-            val wait = if (WEEK_APPS.any { pkg.contains(it) } && pkg != "org.cygnusx1.continuum") 7 * 24 * HOUR else null
+            val wait = if (Guard.isWeekApp(pkg)) 7 * 24 * HOUR else null
             gate(c, "app", pkg, pin, wait)?.let { return it }
             return Guard.allow(c, pkg)
         }
