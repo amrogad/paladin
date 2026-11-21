@@ -340,8 +340,12 @@ class _HomeState extends State<Home> {
       title = 'Paused';
       note = 'Everything is off until you turn it back on.';
     } else if (!st.on) {
-      title = 'Pass running';
-      note = 'Everything is off ${waitText(st.passUntil).replaceFirst('in', 'for another')}.';
+      title = 'Off for a pass';
+      note = 'Everything comes back on ${waitText(st.passUntil)}.';
+    } else if (st.problems.isNotEmpty) {
+      // "On" only when it was checked just now; otherwise what isn't working and what happens next.
+      title = 'On, but something needs you';
+      note = st.problems.first;
     } else {
       title = 'Protection is on';
       note = st.child ? 'A pass needs the parent PIN.' : '${st.passesLeft} of ${st.passesPerWeek} passes left this week';

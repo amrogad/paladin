@@ -352,6 +352,23 @@ data class Rules(
             }
         }
 
+        /** What isn't working, checked now, in plain words. Empty means everything is really on. */
+        fun problems(c: Context, v: org.json.JSONObject): List<String> {
+            val out = mutableListOf<String>()
+            if (!Guard.owner(c)) {
+                out += "Paladin isn't in charge of this phone (device owner is off), so it can't block anything."
+                return out
+            }
+            if (v.optBoolean("off", false)) return out
+            if (v.optBoolean("broken", false)) out += "Paladin's shared rules didn't open, so it uses its strictest settings until they do."
+            if (siteFilterOn(c)) {
+                val host = Guard.dpm(c).getGlobalPrivateDnsHost(Guard.admin(c))
+                if (host != Guard.DNS && host != Guard.BACKUP_DNS) out += "The site filter (Private DNS) isn't set right now. Paladin puts it back within a minute."
+            }
+            if (!Guard.watchRunning()) out += "Paladin's guard isn't running. It restarts by itself within 15 minutes, or when you reopen Paladin."
+            return out
+        }
+
         fun state(c: Context): Map<String, Any?> {
             val r = load(c)
             val v = Core.view(c)
@@ -368,6 +385,7 @@ data class Rules(
                 waiting.add(mapOf("id" to q.getString("id"), "what" to what, "ready" to q.getLong("ready") * 1000, "auto" to q.getBoolean("auto")))
             }
             return mapOf(
+                "problems" to problems(c, v),
                 "owner" to Guard.owner(c),
                 "setupDone" to r.setupDone,
                 "mode" to r.mode,

@@ -75,6 +75,7 @@ class PaladinState {
   final Map<String, dynamic> _m;
 
   bool get owner => _m['owner'] == true;
+  List<String> get problems => [for (final p in (_m['problems'] as List? ?? const [])) '$p'];
   bool get setupDone => _m['setupDone'] == true;
   bool get child => _m['mode'] == 'child';
   bool get on => _m['on'] == true;

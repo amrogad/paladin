@@ -45,6 +45,7 @@ class Watch : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        Guard.watchStarted()
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel("guard", "Guard", NotificationManager.IMPORTANCE_MIN))
         val n = Notification.Builder(this, "guard")
@@ -89,6 +90,7 @@ class Watch : Service() {
     }
 
     override fun onDestroy() {
+        Guard.watchStopped()
         unregisterReceiver(packages)
         try {
             getSystemService(android.net.ConnectivityManager::class.java).unregisterNetworkCallback(network)

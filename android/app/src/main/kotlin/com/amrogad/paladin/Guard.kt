@@ -85,6 +85,11 @@ object Guard {
         },
     )
 
+    @Volatile private var watching = false
+    fun watchStarted() { watching = true }
+    fun watchStopped() { watching = false }
+    fun watchRunning() = watching
+
     fun admin(c: Context) = ComponentName(c, Admin::class.java)
     fun dpm(c: Context): DevicePolicyManager = c.getSystemService(DevicePolicyManager::class.java)
     fun prefs(c: Context): SharedPreferences = c.getSharedPreferences("guard", Context.MODE_PRIVATE)
