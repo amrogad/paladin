@@ -222,6 +222,7 @@ object Guard {
         if (on) {
             val rules = customRules(c)
             forgetForNewRules(c, rules)
+            restoreAfterRules(c, rules)
             if (!r.blockInstalls) {
                 // New apps aren't blocked, but apps one of the person's rules covers stay hidden.
                 val blocked = set(c, "blocked")
@@ -284,11 +285,39 @@ object Guard {
             val waited = set(c, "waited_ok")
             val hit = (allowed + waited).filter { ruleHours(c, it, stricter) > 0 }.toSet()
             if (hit.isNotEmpty()) {
-                prefs(c).edit().putStringSet("allowed", allowed - hit).putStringSet("waited_ok", waited - hit).commit()
+                val taken = set(c, "rule_taken") + allowed.filter { it in hit }.map { "allowed:$it" } + waited.filter { it in hit }.map { "waited_ok:$it" }
+                prefs(c).edit().putStringSet("allowed", allowed - hit).putStringSet("waited_ok", waited - hit).putStringSet("rule_taken", taken).commit()
                 Log.i(TAG, "a rule covers apps that were allowed: $hit")
             }
         }
         prefs(c).edit().putStringSet("rules_seen", rules.map { (k, h) -> "$k=$h" }.toSet()).commit()
+    }
+
+    /** Removing a rule undoes only what it did: apps it took off the allowed list come back, and apps it hid
+     *  that nothing else hides (a system app, a trusted one) show again. */
+    private fun restoreAfterRules(c: Context, rules: Map<String, Long>) {
+        val taken = set(c, "rule_taken")
+        val back = taken.filter { ruleHours(c, it.substringAfter(':'), rules) == 0L }.toSet()
+        val allowed = set(c, "allowed").apply { addAll(back.filter { it.startsWith("allowed:") }.map { it.substringAfter(':') }) }
+        val waited = set(c, "waited_ok").apply { addAll(back.filter { it.startsWith("waited_ok:") }.map { it.substringAfter(':') }) }
+        if (back.isNotEmpty()) {
+            prefs(c).edit().putStringSet("allowed", allowed).putStringSet("waited_ok", waited).putStringSet("rule_taken", taken - back).commit()
+        }
+        val blocked = set(c, "blocked")
+        val free = blocked.filter { pkg ->
+            if (ruleHours(c, pkg, rules) > 0) return@filter false
+            if (allowed(c, pkg, rules)) return@filter true
+            val ai = try {
+                c.packageManager.getApplicationInfo(pkg, PackageManager.MATCH_UNINSTALLED_PACKAGES)
+            } catch (e: PackageManager.NameNotFoundException) {
+                null
+            }
+            ai != null && ai.flags and ApplicationInfo.FLAG_SYSTEM != 0 && pkg !in SYSTEM_BROWSERS && pkg !in OTHER_BROWSERS
+        }.toSet()
+        if (free.isEmpty()) return
+        free.forEach { dpm(c).setApplicationHidden(admin(c), it, false) }
+        prefs(c).edit().putStringSet("blocked", blocked - free).commit()
+        Log.i(TAG, "a rule was removed, apps back: $free")
     }
 
     /** Site rules go to the browsers' blocked pages; only pushed when they change. */

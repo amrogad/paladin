@@ -266,7 +266,15 @@ data class Rules(
             val all = requests(c)
             for (i in 0 until all.length()) {
                 val r = all.getJSONObject(i)
-                if (r.optString("kind", "app") == kind && r.optString("arg", r.optString("pkg")) == arg) return r to false
+                if (r.optString("kind", "app") == kind && r.optString("arg", r.optString("pkg")) == arg) {
+                    // A rule added since the request makes it wait longer; the answer says so.
+                    val ready = r.optLong("created", now()) + wait
+                    if (ready > r.getLong("ready")) {
+                        r.put("ready", ready)
+                        saveRequests(c, all)
+                    }
+                    return r to false
+                }
             }
             val id = Guard.prefs(c).getInt("next_id", 1)
             val r = JSONObject().put("id", id).put("kind", kind).put("arg", arg).put("created", now()).put("ready", now() + wait)
