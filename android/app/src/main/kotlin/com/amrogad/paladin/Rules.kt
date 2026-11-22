@@ -40,7 +40,8 @@ data class Rules(
         /** The phone's own part, as saved. The shared numbers here are only a starting point for the core. */
         fun load(c: Context): Rules {
             val p = Guard.prefs(c)
-            val text = p.getString("rules", null) ?: return Rules(setupDone = p.getBoolean("baseline", false))
+            // Setting Paladin as owner takes the app baseline before the tour runs, so only a saved tour counts as done.
+            val text = p.getString("rules", null) ?: return Rules()
             val o = JSONObject(text)
             val apps = o.optJSONArray("protectedApps") ?: JSONArray()
             return Rules(
