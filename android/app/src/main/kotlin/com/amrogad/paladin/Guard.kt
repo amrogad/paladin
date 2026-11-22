@@ -291,7 +291,7 @@ object Guard {
     fun allowed(c: Context, pkg: String): Boolean {
         if (pkg == c.packageName || pkg in NEVER_HIDE) return true
         // Allowed only through a request that waited, never by having been on the phone on day one.
-        if (pkg in OTHER_BROWSERS && pkg !in set(c, "waited_ok")) return false
+        if ((pkg in OTHER_BROWSERS || pkg in SYSTEM_BROWSERS) && pkg !in set(c, "waited_ok")) return false
         if (isWeekApp(pkg) && pkg !in set(c, "waited_ok")) return false
         if (trustedSigner(c, pkg)) return true
         return set(c, "allowed").contains(pkg)
@@ -403,7 +403,7 @@ object Guard {
     fun allow(c: Context, pkg: String): String {
         val allowed = set(c, "allowed").apply { add(pkg) }
         val blocked = set(c, "blocked").apply { remove(pkg) }
-        val waited = set(c, "waited_ok").apply { if (pkg in OTHER_BROWSERS || isWeekApp(pkg)) add(pkg) }
+        val waited = set(c, "waited_ok").apply { if (pkg in OTHER_BROWSERS || pkg in SYSTEM_BROWSERS || isWeekApp(pkg)) add(pkg) }
         prefs(c).edit().putStringSet("allowed", allowed).putStringSet("blocked", blocked).putStringSet("waited_ok", waited).commit()
         if (owner(c)) dpm(c).setApplicationHidden(admin(c), pkg, false)
         return "${label(c, pkg)} is allowed."
