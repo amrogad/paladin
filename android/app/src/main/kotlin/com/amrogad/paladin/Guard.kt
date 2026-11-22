@@ -415,6 +415,8 @@ object Guard {
         }
     }
 
+    fun browser(pkg: String) = pkg in OTHER_BROWSERS || pkg in SYSTEM_BROWSERS
+
     fun allowed(c: Context, pkg: String, rules: Map<String, Long> = customRules(c)): Boolean {
         if (pkg == c.packageName || pkg in NEVER_HIDE) return true
         // Allowed only through a request that waited, never by having been on the phone on day one.

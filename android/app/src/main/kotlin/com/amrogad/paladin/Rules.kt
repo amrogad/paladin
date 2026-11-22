@@ -300,6 +300,23 @@ data class Rules(
             saveRequests(c, keep)
         }
 
+        /** The approval key, as a SHA-256. With it, an app that was checked and isn't adult is allowed at once
+         *  (not adult means instant). Browsers and apps under the person's own rules still wait. */
+        private const val APPROVE_HASH = "90b1ca3b5704bc57fd9141204015271d8a66e4570b95bedeb6b9003b54f8cfb4"
+
+        fun approve(c: Context, pkg: String, key: String): String {
+            val h = MessageDigest.getInstance("SHA-256").digest(key.toByteArray()).joinToString("") { "%02x".format(it) }
+            if (h != APPROVE_HASH) return "Wrong key."
+            if (Guard.browser(pkg)) return "A browser waits the time lock."
+            if (Guard.ruleHours(c, pkg) > 0) return "Your own rule covers ${Guard.label(c, pkg)}, so it waits."
+            val all = requests(c)
+            for (i in 0 until all.length()) {
+                val r = all.getJSONObject(i)
+                if (r.optString("kind", "app") == "app" && r.optString("arg", r.optString("pkg")) == pkg) cancelLocal(c, r.getInt("id"))
+            }
+            return Guard.allow(c, pkg)
+        }
+
         /** Number ids are the phone's own requests; short ids starting with a letter belong to the shared rules. */
         fun cancel(c: Context, id: String): String {
             val n = id.toIntOrNull() ?: return Core.run(c, "cancel", id)
