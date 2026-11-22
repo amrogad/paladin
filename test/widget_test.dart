@@ -1,5 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paladin/paladin.dart';
+import 'package:paladin/widgets.dart';
 
 void main() {
   test('wait text reads in days, hours and minutes', () {
@@ -14,5 +16,50 @@ void main() {
     expect(delayText(24), '24 hours');
     expect(delayText(72), '3 days');
     expect(delayText(168), '7 days');
+  });
+
+  test('rule waits read as days, hours or never', () {
+    expect(ruleWait(168), '7 days');
+    expect(ruleWait(24), '1 day');
+    expect(ruleWait(36), '36 hours');
+    expect(ruleWait(ruleNever), 'never');
+  });
+
+  testWidgets('the rule sheet hands back a clean site rule and its wait', (tester) async {
+    (String, String)? got;
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: paladinTheme(Brightness.light),
+      home: Builder(builder: (context) => Scaffold(body: TextButton(onPressed: () async => got = await addRule(context), child: const Text('open')))),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('A site'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), ' https://www.Example.com/path ');
+    await tester.tap(find.text('Never'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add rule'));
+    await tester.pumpAndSettle();
+    expect(got, ('site:example.com', 'never'));
+  });
+
+  testWidgets('an empty name adds nothing', (tester) async {
+    (String, String)? got;
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: paladinTheme(Brightness.light),
+      home: Builder(builder: (context) => Scaffold(body: TextButton(onPressed: () async => got = await addRule(context), child: const Text('open')))),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add rule'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add a rule'), findsOneWidget);
+    expect(got, isNull);
   });
 }

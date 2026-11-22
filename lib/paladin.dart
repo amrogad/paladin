@@ -42,6 +42,27 @@ class App {
   final String label;
 }
 
+/// One of the person's own rules: an app or site whose unblocking waits [hours] (never at [ruleNever]).
+class Rule {
+  const Rule(this.kind, this.name, this.hours);
+  final String kind;
+  final String name;
+  final int hours;
+  String get key => '$kind:$name';
+  bool get never => hours >= ruleNever;
+}
+
+const ruleNever = 100000;
+
+/// "7 days", "36 hours", "never".
+String ruleWait(int hours) => switch (hours) {
+      >= ruleNever => 'never',
+      24 => '1 day',
+      1 => '1 hour',
+      _ when hours % 24 == 0 => '${hours ~/ 24} days',
+      _ => '$hours hours',
+    };
+
 class Device {
   const Device(this.name, this.ago);
   final String name;
@@ -95,6 +116,8 @@ class PaladinState {
   List<App> get protectedApps => [for (final a in _m['protected'] as List) App(a['pkg'] as String, a['label'] as String)];
   List<App> get trusted => [for (final a in (_m['trusted'] as List? ?? const [])) App(a['pkg'] as String, a['label'] as String)];
   List<App> get blocked => [for (final a in _m['blocked'] as List) App(a['pkg'] as String, a['label'] as String)];
+  List<Rule> get customRules =>
+      [for (final r in (_m['customRules'] as List? ?? const [])) Rule(r['kind'] as String, r['name'] as String, (r['hours'] as num).toInt())];
   List<Request> get requests =>
       [for (final r in _m['requests'] as List) Request('${r['id']}', r['what'] as String, r['ready'] as int, r['auto'] == true, r['created'] as int? ?? 0)];
   bool get paired => _m['paired'] == true;

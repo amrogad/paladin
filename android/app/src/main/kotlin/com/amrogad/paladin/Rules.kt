@@ -231,10 +231,35 @@ data class Rules(
         }
 
         fun askApp(c: Context, pkg: String, pin: String?): String {
-            // A week, or the time lock when that's longer.
-            val wait = if (Guard.isWeekApp(pkg)) maxOf(7 * 24 * HOUR, delayHours(c) * HOUR) else null
+            // An app one of the person's own rules covers waits that rule, or the time lock when that's longer.
+            val hours = Guard.ruleHours(c, pkg)
+            if (hours >= Guard.NEVER) return "No. Your own rule says ${Guard.label(c, pkg)} never unblocks."
+            val wait = if (hours > 0) maxOf(hours * HOUR, delayHours(c) * HOUR) else null
             gate(c, "app", pkg, pin, wait)?.let { return it }
             return Guard.allow(c, pkg)
+        }
+
+        /** One of the person's own rules, like ("app:snapchat", "7d") or ("site:example.com", "never"). Kept in
+         *  the shared rules, so paired devices follow it too. A new or longer rule applies now; removing or
+         *  shortening one waits as long as the rule itself, or needs the parent PIN on a child's phone. */
+        fun rule(c: Context, name: String, wait: String, pin: String?): String {
+            val parentOk = child(c) && pinOk(c, pin)
+            if (child(c) && !parentOk && ruleLoosens(c, name, wait)) return "That needs the parent PIN."
+            val reply = Core.run(c, "set", "rule:${name.trim()} ${wait.trim()}", parentOk)
+            Guard.apply(c)
+            return reply
+        }
+
+        private fun ruleLoosens(c: Context, name: String, wait: String): Boolean {
+            val now = Guard.customRules(c)[name.trim().lowercase()] ?: 0L
+            val w = wait.trim().lowercase()
+            val next = when {
+                w == "never" -> Guard.NEVER
+                w == "off" -> 0L
+                w.endsWith("d") -> (w.dropLast(1).toLongOrNull() ?: return false) * 24
+                else -> w.removeSuffix("h").toLongOrNull() ?: return false
+            }
+            return next < now
         }
 
         // ---- the phone's own requests ----
@@ -289,8 +314,9 @@ data class Rules(
                     cancelLocal(c, n)
                     return "That request sat ready for over a day, so it lapsed. Ask again if you still want it."
                 }
-                cancelLocal(c, n)
                 val arg = r.optString("arg", r.optString("pkg"))
+                if (r.optString("kind", "app") == "app") heldByRule(c, r, arg)?.let { return it }
+                cancelLocal(c, n)
                 return when (r.optString("kind", "app")) {
                     "app" -> Guard.allow(c, arg)
                     "setting" -> {
@@ -310,6 +336,26 @@ data class Rules(
                 }
             }
             return "No such request."
+        }
+
+        /** A rule made after an app request still holds: the request waits the rule from when it was asked, and
+         *  a never rule drops it. Returns what to say, or null when the app may be allowed. */
+        private fun heldByRule(c: Context, r: JSONObject, pkg: String): String? {
+            if (child(c)) return null
+            val hours = Guard.ruleHours(c, pkg)
+            if (hours >= Guard.NEVER) {
+                cancelLocal(c, r.getInt("id"))
+                return "No. Your own rule says ${Guard.label(c, pkg)} never unblocks."
+            }
+            val ready = r.optLong("created", 0) + hours * HOUR
+            if (hours == 0L || ready <= now()) return null
+            val all = requests(c)
+            for (i in 0 until all.length()) {
+                val q = all.getJSONObject(i)
+                if (q.getInt("id") == r.getInt("id")) q.put("ready", maxOf(q.getLong("ready"), ready))
+            }
+            saveRequests(c, all)
+            return "Not yet: your own rule for ${Guard.label(c, pkg)} makes it wait longer, ${waitText(ready - now())}."
         }
 
         /** From the background: the phone's own matured setting changes apply on their own. */
@@ -409,6 +455,10 @@ data class Rules(
                 ),
                 "protected" to r.protectedApps.map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
                 "trusted" to Guard.trustedApps(c).map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
+                "customRules" to Guard.customRules(c).toSortedMap().map { (k, h) ->
+                    val (kind, name) = k.split(":", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+                    mapOf("kind" to kind, "name" to name, "hours" to h)
+                },
                 "blocked" to Guard.set(c, "blocked").sorted().map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
                 "requests" to waiting,
             )

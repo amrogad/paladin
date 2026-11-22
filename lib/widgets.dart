@@ -616,6 +616,108 @@ Future<App?> pickApp(BuildContext context, {Set<String> exclude = const {}, Stri
   );
 }
 
+/// Asks for a new rule: app or site, its name, and the wait. Returns ("app:snapchat", "7d") or null.
+Future<(String, String)?> addRule(BuildContext context) {
+  final pal = Pal.of(context);
+  return showModalBottomSheet<(String, String)>(
+    context: context,
+    backgroundColor: pal.card,
+    showDragHandle: true,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    builder: (context) => const RuleSheet(),
+  );
+}
+
+class RuleSheet extends StatefulWidget {
+  const RuleSheet({super.key});
+
+  @override
+  State<RuleSheet> createState() => _RuleSheetState();
+}
+
+class _RuleSheetState extends State<RuleSheet> {
+  static const waits = [('1 day', '24'), ('3 days', '72'), ('1 week', '7d'), ('30 days', '30d'), ('Never', 'never')];
+  String kind = 'app';
+  int wait = 2;
+  final name = TextEditingController();
+
+  @override
+  void dispose() {
+    name.dispose();
+    super.dispose();
+  }
+
+  /// Rule names are plain: no spaces, no web address parts.
+  String get clean {
+    var n = name.text.trim().toLowerCase().replaceAll(' ', '');
+    for (final p in ['https://', 'http://', 'www.']) {
+      if (n.startsWith(p)) n = n.substring(p.length);
+    }
+    return n.split('/').first;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.of(context).viewInsets.bottom),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Add a rule', style: ink(context, 20, FontWeight.w800)),
+        const SizedBox(height: 4),
+        Text('Unblocking it will wait this long, even when your time lock is shorter.', style: soft(context, 14)),
+        const SizedBox(height: 16),
+        Choices<String>(values: const ['app', 'site'], selected: kind, label: (v) => v == 'app' ? 'An app' : 'A site', onPick: (v) => setState(() => kind = v)),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+            child: TextField(
+              controller: name,
+              autocorrect: false,
+              keyboardType: kind == 'site' ? TextInputType.url : TextInputType.text,
+              style: ink(context, 16),
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: kind == 'app' ? 'A word in its name, like snapchat' : 'example.com',
+                hintStyle: soft(context, 15),
+                filled: true,
+                fillColor: pal.chip,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+              ),
+            ),
+          ),
+          if (kind == 'app') ...[
+            const SizedBox(width: 8),
+            PButton('Pick', look: Look.secondary, height: 52, wide: false, radius: 12, size: 15, onTap: () async {
+              final app = await pickApp(context, title: 'Pick an app for the rule');
+              if (app != null) setState(() => name.text = app.pkg);
+            }),
+          ],
+        ]),
+        const SizedBox(height: 8),
+        Text(
+          kind == 'app' ? 'It covers every app you install with this word in its name. Picking an app covers just that one.' : 'It covers the site and everything under it.',
+          style: soft(context, 13.5),
+        ),
+        const SizedBox(height: 16),
+        Text('Unblocking waits', style: ink(context, 15, FontWeight.w700)),
+        const SizedBox(height: 8),
+        LayoutBuilder(
+          builder: (context, box) => Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final (i, (label, _)) in waits.indexed)
+              SizedBox(
+                width: (box.maxWidth - 16) / 3,
+                child: PButton(label, look: i == wait ? Look.primary : Look.secondary, height: 44, radius: 12, size: 15, onTap: () => setState(() => wait = i)),
+              ),
+          ]),
+        ),
+        const SizedBox(height: 20),
+        PButton('Add rule', onTap: clean.length < 2 ? null : () => Navigator.pop(context, ('$kind:$clean', waits[wait].$2))),
+      ]),
+    );
+  }
+}
+
 /// Pass length or time lock as any amount: a number box, two units and a Set button.
 class LengthPicker extends StatefulWidget {
   const LengthPicker({super.key, required this.title, required this.note, required this.value, required this.units, required this.onSet});

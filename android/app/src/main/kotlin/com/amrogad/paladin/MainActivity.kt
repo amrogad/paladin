@@ -77,6 +77,7 @@ class MainActivity : FlutterActivity() {
                     "pause" -> result.success(Rules.pause(c, pin))
                     "remove" -> result.success(Rules.remove(c, pin))
                     "ask" -> result.success(Rules.askApp(c, call.argument<String>("pkg")!!, pin))
+                    "rule" -> result.success(Rules.rule(c, call.argument<String>("name")!!, call.argument<String>("wait")!!, pin))
                     "go" -> result.success(Rules.go(c, call.argument<Any>("id").toString()))
                     "cancel" -> result.success(Rules.cancel(c, call.argument<Any>("id").toString()))
                     "pairShow" -> result.success(Rules.pairGate(c, pin) ?: Core.run(c, "pair"))

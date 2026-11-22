@@ -200,6 +200,7 @@ class _HomeState extends State<Home> {
       ]),
     ];
     final apps = [
+      rulesCard(st),
       PCard(
         title: 'Protected apps',
         note: 'They can\'t have their data cleared, be force stopped or be uninstalled.',
@@ -307,6 +308,55 @@ class _HomeState extends State<Home> {
       ]),
     ];
     return [home, rules, apps, waitingTab, more];
+  }
+
+  /// The person's own rules: apps or sites whose unblocking waits longer than the time lock, or never.
+  Widget rulesCard(PaladinState st) {
+    final waiting = [for (final r in st.requests) r.what.toLowerCase()];
+    return PCard(
+      title: 'Your own rules',
+      note: st.child
+          ? 'Unblocking these waits longer, or never. A new or longer rule applies now; removing one needs the parent PIN.'
+          : 'Unblocking these waits longer than the time lock, or never. A new or longer rule applies now; removing or shortening one waits as long as the rule (30 days at most).',
+      children: [
+        if (st.customRules.isEmpty) Text('No rules yet.', style: soft(context, 15)),
+        for (final (i, r) in st.customRules.indexed) ...[
+          if (i > 0) const Line(),
+          Builder(builder: (context) {
+            final leaving = waiting.any((w) => w.contains('remove the rule for the ${r.kind} ${r.name}'));
+            final sub = leaving
+                ? 'Removal is waiting (see Pending)'
+                : r.never
+                    ? 'Never unblocks'
+                    : 'Unblocking waits ${ruleWait(r.hours)}';
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Row(children: [
+                IconTile(r.kind == 'site' ? Icons.language_rounded : Icons.apps_rounded),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(r.name, style: ink(context, 17)),
+                    Text(sub, style: soft(context, 13.5)),
+                  ]),
+                ),
+                if (!leaving)
+                  IconButton(
+                    tooltip: 'Remove rule',
+                    onPressed: () => act('rule', {'name': r.key, 'wait': 'off'}),
+                    icon: Icon(Icons.close_rounded, color: Pal.of(context).soft, size: 22),
+                  ),
+              ]),
+            );
+          }),
+        ],
+        const SizedBox(height: 12),
+        PButton('+  Add a rule', look: Look.secondary, height: 48, onTap: () async {
+          final rule = await addRule(context);
+          if (rule != null) act('rule', {'name': rule.$1, 'wait': rule.$2});
+        }),
+      ],
+    );
   }
 
   Widget appRow(App a, Widget trailing, {String? sub}) => Padding(

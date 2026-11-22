@@ -13,6 +13,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.UserManager
 import android.util.Log
+import org.json.JSONArray
+import org.json.JSONObject
 import java.security.MessageDigest
 
 /** Applies the rules to the phone. It only works while Paladin is the device owner. */
@@ -26,13 +28,13 @@ object Guard {
         "com.kiwibrowser.browser", "com.vivaldi.browser", "org.torproject.torbrowser", "com.UCMobile.intl", "com.uc.browser.en",
         "mark.via.gp", "com.yandex.browser", "com.cloudmosa.puffinFree", "org.chromium.chrome", "com.ecosia.android",
     )
-    /** Reddit clients other than our Continuum, and Snapchat: hidden until a request has waited a week
-     *  even when they were on the phone before Paladin. */
-    val WEEK_APPS = listOf(
-        "reddit", "snapchat", "com.laurencedawson", "free.reddit.news", "ml.docilealligator", "org.quantumbadger",
+    /** Reddit apps whose package names don't say "reddit": an app rule for "reddit" covers them too. */
+    private val REDDIT_CLIENTS = listOf(
+        "com.laurencedawson", "free.reddit.news", "ml.docilealligator", "org.quantumbadger",
         "me.ccrama", "com.onelouder.baconreader", "com.andrewshu.android", "com.rubenmayayo",
     )
-    const val CONTINUUM = "org.cygnusx1.continuum"
+    /** A rule whose app or site never unblocks (the core's RULE_NEVER). */
+    const val NEVER = 100_000L
     /** Never hidden, even when an update makes them look new: every in-app browser and sign-in needs them. */
     private val NEVER_HIDE = setOf(
         "com.google.android.webview", "com.android.webview", "com.google.android.trichromelibrary",
@@ -54,25 +56,30 @@ object Guard {
         "com.heytap.browser", "com.huawei.browser", "com.hihonor.baidu.browser", "com.opera.browser",
     )
     /** Reddit's adult-content settings, and the old site that has no NSFW hiding. */
-    private const val REDDIT_BLOCKS = """["reddit.com/settings","reddit.com/prefs","reddit.com/over18","old.reddit.com","np.reddit.com","i.reddit.com"]"""
+    private val REDDIT_BLOCKS = listOf("reddit.com/settings", "reddit.com/prefs", "reddit.com/over18", "old.reddit.com", "np.reddit.com", "i.reddit.com")
     /** enhanced-h264ify, SponsorBlock and uBlock Origin (Quetta's own blocker is weak). */
     private val BROWSER_EXTENSIONS = listOf("omkfmpieigblcllmkgbflkikinpkodlk", "mnjggcdmjocbbbhaepdhchncahnbgone", "cjpalhdlnbpafiamejdnhcphjbkeiagm")
 
     /** What each browser is told: no secure DNS of its own, and no extensions beyond the ones picked here,
-     *  since an extension could carry a proxy past the DNS filter. */
-    private fun browserConfig(): Map<String, Bundle> = mapOf(
+     *  since an extension could carry a proxy past the DNS filter. Site rules join Reddit's blocked pages. */
+    private fun browserConfig(c: Context, rules: Map<String, Long> = customRules(c)): Map<String, Bundle> {
+        val blocks = JSONArray(REDDIT_BLOCKS + rules.keys.filter { it.startsWith("site:") }.map { it.removePrefix("site:") }).toString()
+        return browserConfig(blocks)
+    }
+
+    private fun browserConfig(blocks: String): Map<String, Bundle> = mapOf(
         BROWSER to Bundle().apply {
             putString("DnsOverHttpsMode", "off")
             putString("ExtensionInstallBlocklist", """["*"]""")
             putString("ExtensionInstallAllowlist", BROWSER_EXTENSIONS.joinToString(",", "[", "]") { "\"$it\"" })
-            putString("URLBlocklist", REDDIT_BLOCKS)
+            putString("URLBlocklist", blocks)
             // A proxy set in Wi-Fi settings would resolve names itself, past the DNS filter.
             putString("ProxyMode", "direct")
         },
         EDGE to Bundle().apply {
             putString("DnsOverHttpsMode", "off")
             putString("ExtensionSettings", """{"*":{"installation_mode":"blocked"}}""")
-            putString("URLBlocklist", REDDIT_BLOCKS)
+            putString("URLBlocklist", blocks)
             putString("ProxyMode", "direct")
         },
         // Tailscale stays for work, but it may not take over DNS or send traffic out through an exit node.
@@ -117,7 +124,7 @@ object Guard {
         pruneAllowed(c)
         val d = dpm(c)
         d.setShortSupportMessage(admin(c), "Paladin blocked this.")
-        browserConfig().forEach { (pkg, config) -> d.setApplicationRestrictions(admin(c), pkg, config) }
+        browserConfig(c).forEach { (pkg, config) -> d.setApplicationRestrictions(admin(c), pkg, config) }
         d.addUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
         // The time lock counts on the clock, so the date and time can't be changed by hand.
         d.addUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_DATE_TIME)
@@ -163,7 +170,7 @@ object Guard {
     /** A browser that comes back (reinstalled) gets its managed settings again. */
     fun reconfigure(c: Context, pkg: String) {
         if (!owner(c)) return
-        browserConfig()[pkg]?.let { dpm(c).setApplicationRestrictions(admin(c), pkg, it) }
+        browserConfig(c)[pkg]?.let { dpm(c).setApplicationRestrictions(admin(c), pkg, it) }
     }
 
     /** Every 15 minutes, and when the app opens: everything is put back in line, a full sweep included. */
@@ -172,7 +179,7 @@ object Guard {
         if (!owner(c)) return
         prefs(c).edit().putLong("swept_at", System.currentTimeMillis()).apply()
         pruneAllowed(c)
-        browserConfig().forEach { (pkg, config) -> dpm(c).setApplicationRestrictions(admin(c), pkg, config) }
+        browserConfig(c).forEach { (pkg, config) -> dpm(c).setApplicationRestrictions(admin(c), pkg, config) }
         for (r in strongRestrictions(c)) dpm(c).addUserRestriction(admin(c), r)
         apply(c)
     }
@@ -206,11 +213,83 @@ object Guard {
         } else if (!wantDns && host != null) {
             d.setGlobalPrivateDnsModeOpportunistic(admin(c))
         }
-        if (on && r.blockInstalls) {
-            scan(c)
+        if (on) {
+            val rules = customRules(c)
+            forgetForNewRules(c, rules)
+            if (!r.blockInstalls) {
+                // New apps aren't blocked, but apps one of the person's rules covers stay hidden.
+                val blocked = set(c, "blocked")
+                val free = blocked.filter { ruleHours(c, it, rules) == 0L }
+                free.forEach { d.setApplicationHidden(admin(c), it, false) }
+                prefs(c).edit().putStringSet("blocked", blocked - free.toSet()).commit()
+            }
+            scan(c, rules)
+            siteRules(c, rules)
         } else {
             set(c, "blocked").forEach { d.setApplicationHidden(admin(c), it, false) }
         }
+    }
+
+    /** The person's own rules from the shared rules, as "app:snapchat" or "site:example.com" to hours. The
+     *  last ones read are kept, so a core that doesn't answer never drops a rule. */
+    fun customRules(c: Context): Map<String, Long> {
+        val p = prefs(c)
+        val v = Core.view(c)
+        val text = if (v.optBoolean("broken", false)) {
+            p.getString("rules_cache", "{}") ?: "{}"
+        } else {
+            (v.optJSONObject("settings")?.optJSONObject("rules") ?: JSONObject()).toString().also {
+                if (it != p.getString("rules_cache", null)) p.edit().putString("rules_cache", it).apply()
+            }
+        }
+        val o = JSONObject(text)
+        return o.keys().asSequence().associateWith { o.optLong(it) }
+    }
+
+    /** The longest wait, in hours, among the app rules that cover this app (0: none). The package name or the
+     *  app's name on screen counts; a word inside a package name counts only for apps the person installed,
+     *  so a rule can never hide a part of the phone by accident. */
+    fun ruleHours(c: Context, pkg: String, rules: Map<String, Long> = customRules(c)): Long {
+        if (pkg == c.packageName || pkg in NEVER_HIDE) return 0
+        val apps = rules.filterKeys { it.startsWith("app:") }
+        if (apps.isEmpty()) return 0
+        val pm = c.packageManager
+        val ai = try {
+            pm.getApplicationInfo(pkg, PackageManager.MATCH_UNINSTALLED_PACKAGES)
+        } catch (e: PackageManager.NameNotFoundException) {
+            null
+        }
+        val system = ai != null && ai.flags and ApplicationInfo.FLAG_SYSTEM != 0
+        // Rule names have no spaces, so "Microsoft Teams" is matched as "microsoftteams".
+        val name by lazy { ai?.let { pm.getApplicationLabel(it).toString().lowercase().replace(" ", "") } ?: "" }
+        return apps.filterKeys { key ->
+            val w = key.removePrefix("app:")
+            pkg == w || (!system && (pkg.contains(w) || (w == "reddit" && REDDIT_CLIENTS.any { pkg.startsWith(it) }))) || name == w
+        }.values.maxOrNull() ?: 0
+    }
+
+    /** A new or longer app rule covers apps already allowed too: they're hidden until a request waits the rule. */
+    private fun forgetForNewRules(c: Context, rules: Map<String, Long>) {
+        val seen = set(c, "rules_seen").mapNotNull { e -> e.split('=', limit = 2).takeIf { it.size == 2 }?.let { it[0] to (it[1].toLongOrNull() ?: 0) } }.toMap()
+        val stricter = rules.filter { (k, h) -> k.startsWith("app:") && h > (seen[k] ?: 0) }
+        if (stricter.isNotEmpty()) {
+            val allowed = set(c, "allowed")
+            val waited = set(c, "waited_ok")
+            val hit = (allowed + waited).filter { ruleHours(c, it, stricter) > 0 }.toSet()
+            if (hit.isNotEmpty()) {
+                prefs(c).edit().putStringSet("allowed", allowed - hit).putStringSet("waited_ok", waited - hit).commit()
+                Log.i(TAG, "a rule covers apps that were allowed: $hit")
+            }
+        }
+        prefs(c).edit().putStringSet("rules_seen", rules.map { (k, h) -> "$k=$h" }.toSet()).commit()
+    }
+
+    /** Site rules go to the browsers' blocked pages; only pushed when they change. */
+    private fun siteRules(c: Context, rules: Map<String, Long>) {
+        val sites = rules.keys.filter { it.startsWith("site:") }.sorted().joinToString(",")
+        if (sites == prefs(c).getString("sites_pushed", "")) return
+        browserConfig(c, rules).forEach { (pkg, config) -> dpm(c).setApplicationRestrictions(admin(c), pkg, config) }
+        prefs(c).edit().putString("sites_pushed", sites).commit()
     }
 
     /** Falls back to the second filter when the first stops answering, and tries the first again every 15 minutes. */
@@ -288,16 +367,14 @@ object Guard {
         }
     }
 
-    fun allowed(c: Context, pkg: String): Boolean {
+    fun allowed(c: Context, pkg: String, rules: Map<String, Long> = customRules(c)): Boolean {
         if (pkg == c.packageName || pkg in NEVER_HIDE) return true
         // Allowed only through a request that waited, never by having been on the phone on day one.
         if ((pkg in OTHER_BROWSERS || pkg in SYSTEM_BROWSERS) && pkg !in set(c, "waited_ok")) return false
-        if (isWeekApp(pkg) && pkg !in set(c, "waited_ok")) return false
+        if (ruleHours(c, pkg, rules) > 0 && pkg !in set(c, "waited_ok")) return false
         if (trustedSigner(c, pkg)) return true
         return set(c, "allowed").contains(pkg)
     }
-
-    fun isWeekApp(pkg: String) = pkg != CONTINUUM && WEEK_APPS.any { pkg.contains(it) }
 
     private fun signer(c: Context, pkg: String): String? = try {
         val info = c.packageManager.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.MATCH_UNINSTALLED_PACKAGES)
@@ -368,25 +445,27 @@ object Guard {
     }
 
     @Synchronized
-    fun check(c: Context, pkg: String) {
-        if (!owner(c) || allowed(c, pkg)) return
-        if (!Rules.protectionOn(c) || !Rules.load(c).blockInstalls) return
+    fun check(c: Context, pkg: String, rules: Map<String, Long> = customRules(c)) {
+        if (!owner(c) || allowed(c, pkg, rules)) return
+        if (!Rules.protectionOn(c)) return
+        val ruled = ruleHours(c, pkg, rules) > 0
+        if (!ruled && !Rules.load(c).blockInstalls) return
         val ai = try {
             c.packageManager.getApplicationInfo(pkg, PackageManager.MATCH_UNINSTALLED_PACKAGES)
         } catch (e: PackageManager.NameNotFoundException) {
             return
         }
-        if (ai.flags and ApplicationInfo.FLAG_SYSTEM != 0 && pkg !in SYSTEM_BROWSERS && pkg !in OTHER_BROWSERS) return
+        if (ai.flags and ApplicationInfo.FLAG_SYSTEM != 0 && pkg !in SYSTEM_BROWSERS && pkg !in OTHER_BROWSERS && !ruled) return
         dpm(c).setApplicationHidden(admin(c), pkg, true)
         val blocked = set(c, "blocked").apply { add(pkg) }
         prefs(c).edit().putStringSet("blocked", blocked).commit()
         Log.i(TAG, "blocked $pkg")
     }
 
-    fun scan(c: Context) {
-        c.packageManager.getInstalledPackages(0).forEach { check(c, it.packageName) }
-        SYSTEM_BROWSERS.forEach { check(c, it) }
-        OTHER_BROWSERS.forEach { check(c, it) }
+    fun scan(c: Context, rules: Map<String, Long> = customRules(c)) {
+        c.packageManager.getInstalledPackages(0).forEach { check(c, it.packageName, rules) }
+        SYSTEM_BROWSERS.forEach { check(c, it, rules) }
+        OTHER_BROWSERS.forEach { check(c, it, rules) }
         set(c, "blocked").forEach { dpm(c).setApplicationHidden(admin(c), it, true) }
     }
 
@@ -403,7 +482,7 @@ object Guard {
     fun allow(c: Context, pkg: String): String {
         val allowed = set(c, "allowed").apply { add(pkg) }
         val blocked = set(c, "blocked").apply { remove(pkg) }
-        val waited = set(c, "waited_ok").apply { if (pkg in OTHER_BROWSERS || pkg in SYSTEM_BROWSERS || isWeekApp(pkg)) add(pkg) }
+        val waited = set(c, "waited_ok").apply { if (pkg in OTHER_BROWSERS || pkg in SYSTEM_BROWSERS || ruleHours(c, pkg) > 0) add(pkg) }
         prefs(c).edit().putStringSet("allowed", allowed).putStringSet("blocked", blocked).putStringSet("waited_ok", waited).commit()
         if (owner(c)) dpm(c).setApplicationHidden(admin(c), pkg, false)
         return "${label(c, pkg)} is allowed."
@@ -423,7 +502,7 @@ object Guard {
         d.clearUserRestriction(admin(c), UserManager.DISALLOW_FACTORY_RESET)
         for (r in strongRestrictions(c) + UserManager.DISALLOW_CONFIG_VPN) d.clearUserRestriction(admin(c), r)
         Tick.cancel(c)
-        browserConfig().keys.forEach { d.setApplicationRestrictions(admin(c), it, Bundle()) }
+        browserConfig("[]").keys.forEach { d.setApplicationRestrictions(admin(c), it, Bundle()) }
         c.stopService(Intent(c, Watch::class.java))
         d.clearDeviceOwnerApp(c.packageName)
     }

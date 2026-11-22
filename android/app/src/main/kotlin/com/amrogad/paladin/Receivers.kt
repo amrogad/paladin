@@ -61,6 +61,8 @@ class Control : BroadcastReceiver() {
         val out = when {
             cmd == "allow" && pkg != null -> Rules.askApp(c, pkg, null)
             cmd == "disallow" && pkg != null -> Guard.disallow(c, pkg)
+            cmd == "rule" && i.getStringExtra("name") != null && i.getStringExtra("wait") != null ->
+                Rules.rule(c, i.getStringExtra("name")!!, i.getStringExtra("wait")!!, null)
             cmd == "swap" && pkg != null && i.getStringExtra("old") != null ->
                 Rules.swapProtected(c, pkg, i.getStringExtra("old")!!)
             cmd == "setup" -> {

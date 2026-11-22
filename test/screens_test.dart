@@ -38,9 +38,15 @@ Map<String, Object?> fakeState() {
     'blocked': [
       {'pkg': 'com.example.photo', 'label': 'Photo editor'},
     ],
+    'customRules': [
+      {'kind': 'app', 'name': 'reddit', 'hours': 168},
+      {'kind': 'app', 'name': 'snapchat', 'hours': 168},
+      {'kind': 'site', 'name': 'example.com', 'hours': 100000},
+    ],
     'requests': [
       {'id': '1', 'what': 'Allow Puzzle game', 'ready': now - 1000, 'created': now - 90000000, 'auto': false},
       {'id': '2', 'what': 'Time lock to 1 hour', 'ready': now + 76440000, 'created': now - 9960000, 'auto': true},
+      {'id': 'h3a1', 'what': 'Remove the rule for the app snapchat', 'ready': now + 500000000, 'auto': true},
     ],
     'paired': true,
     'peers': 1,
@@ -96,6 +102,10 @@ void main() {
         await shoot(tester, 'tour-${i + 1}-$label', Tour(owner: true, onDone: () {}), b, height: 844, taps: ['Me', 'Continue', 'Continue'].take(i).toList());
       });
     }
+
+    testWidgets('rule sheet ${b.name}', (tester) async {
+      await shoot(tester, 'home-3b-rule-sheet', const Home(), b, height: 844, taps: ['nav:Apps', '+  Add a rule', 'A site']);
+    });
 
     testWidgets('pin ${b.name}', (tester) async {
       await shoot(tester, 'tour-2-pin', Tour(owner: true, onDone: () {}), b, height: 844, taps: ['My child', '1', '2']);
