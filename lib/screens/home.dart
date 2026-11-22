@@ -101,34 +101,29 @@ class _HomeState extends State<Home> {
         destinations: [
           const NavigationDestination(
             icon: ImageIcon(AssetImage('assets/helmet.png')),
-            selectedIcon: ImageIcon(AssetImage('assets/helmet.png'), color: blue),
+            selectedIcon: ImageIcon(AssetImage('assets/helmet.png')),
             label: 'Home',
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.rule_rounded),
-            selectedIcon: Icon(Icons.rule_rounded, color: blue),
-            label: 'Rules',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.apps_rounded),
-            selectedIcon: Icon(Icons.apps_rounded, color: blue),
-            label: 'Apps',
-          ),
+          const NavigationDestination(icon: Icon(Icons.rule_rounded), selectedIcon: Icon(Icons.rule_rounded), label: 'Rules'),
+          const NavigationDestination(icon: Icon(Icons.apps_rounded), selectedIcon: Icon(Icons.apps_rounded), label: 'Apps'),
           NavigationDestination(
-            icon: Badge(isLabelVisible: waiting > 0, label: Text('$waiting'), backgroundColor: blue, child: const Icon(Icons.schedule_rounded)),
+            icon: Badge(
+              isLabelVisible: waiting > 0,
+              label: Text('$waiting'),
+              backgroundColor: blue,
+              textColor: Colors.white,
+              child: const Icon(Icons.schedule_rounded),
+            ),
             selectedIcon: Badge(
               isLabelVisible: waiting > 0,
               label: Text('$waiting'),
               backgroundColor: blue,
-              child: const Icon(Icons.schedule_rounded, color: blue),
+              textColor: Colors.white,
+              child: const Icon(Icons.schedule_rounded),
             ),
             label: 'Pending',
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.more_horiz_rounded),
-            selectedIcon: Icon(Icons.more_horiz_rounded, color: blue),
-            label: 'More',
-          ),
+          const NavigationDestination(icon: Icon(Icons.more_horiz_rounded), selectedIcon: Icon(Icons.more_horiz_rounded), label: 'More'),
         ],
       ),
       child: RefreshIndicator(
