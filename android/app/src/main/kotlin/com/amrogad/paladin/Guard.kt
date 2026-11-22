@@ -33,6 +33,8 @@ object Guard {
         "com.laurencedawson", "free.reddit.news", "ml.docilealligator", "org.quantumbadger",
         "me.ccrama", "com.onelouder.baconreader", "com.andrewshu.android", "com.rubenmayayo",
     )
+    /** Words in nearly every package name: a rule only matches these as a whole name, never inside one. */
+    private val TOO_COMMON = setOf("com", "org", "net", "app", "apps", "android", "google", "mobile", "lite", "free", "pro")
     /** A rule whose app or site never unblocks (the core's RULE_NEVER). */
     const val NEVER = 100_000L
     /** Never hidden, even when an update makes them look new: every in-app browser and sign-in needs them. */
@@ -264,7 +266,8 @@ object Guard {
         val name by lazy { ai?.let { pm.getApplicationLabel(it).toString().lowercase().replace(" ", "") } ?: "" }
         return apps.filterKeys { key ->
             val w = key.removePrefix("app:")
-            pkg == w || (!system && (pkg.contains(w) || (w == "reddit" && REDDIT_CLIENTS.any { pkg.startsWith(it) }))) || name == w
+            val word = w.length >= 4 && w !in TOO_COMMON
+            pkg == w || (!system && word && (pkg.contains(w) || (w == "reddit" && REDDIT_CLIENTS.any { pkg.startsWith(it) }))) || name == w
         }.values.maxOrNull() ?: 0
     }
 

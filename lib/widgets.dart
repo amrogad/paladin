@@ -696,7 +696,7 @@ class _RuleSheetState extends State<RuleSheet> {
         ]),
         const SizedBox(height: 8),
         Text(
-          kind == 'app' ? 'It covers every app you install with this word in its name. Picking an app covers just that one.' : 'It covers the site and everything under it.',
+          kind == 'app' ? 'It covers every app you install with this word (4 letters or more) in its name. Picking an app covers just that one.' : 'It covers the site and everything under it.',
           style: soft(context, 13.5),
         ),
         const SizedBox(height: 16),
