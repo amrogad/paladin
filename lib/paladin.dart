@@ -93,6 +93,7 @@ class PaladinState {
   int get passMinutes => rules['passMinutes'] as int;
   int get delayHours => rules['delayHours'] as int;
   List<App> get protectedApps => [for (final a in _m['protected'] as List) App(a['pkg'] as String, a['label'] as String)];
+  List<App> get trusted => [for (final a in (_m['trusted'] as List? ?? const [])) App(a['pkg'] as String, a['label'] as String)];
   List<App> get blocked => [for (final a in _m['blocked'] as List) App(a['pkg'] as String, a['label'] as String)];
   List<Request> get requests =>
       [for (final r in _m['requests'] as List) Request('${r['id']}', r['what'] as String, r['ready'] as int, r['auto'] == true, r['created'] as int? ?? 0)];

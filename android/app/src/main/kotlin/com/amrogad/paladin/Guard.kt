@@ -18,9 +18,6 @@ import java.security.MessageDigest
 /** Applies the rules to the phone. It only works while Paladin is the device owner. */
 object Guard {
     const val TAG = "Paladin"
-    /** Work apps install often from Android Studio. Their name alone isn't enough
-     *  (anyone can name an app com.amrogad.x), so they also need Paladin's own signing key. */
-    private val WORK = listOf("com.amrogad.", "com.example.")
     /** Browsers other than Quetta. Even when they were on the phone on day one, they stay hidden unless
      *  allowed through a request that waited. */
     private val OTHER_BROWSERS = setOf(
@@ -296,7 +293,7 @@ object Guard {
         // Allowed only through a request that waited, never by having been on the phone on day one.
         if (pkg in OTHER_BROWSERS && pkg !in set(c, "waited_ok")) return false
         if (isWeekApp(pkg) && pkg !in set(c, "waited_ok")) return false
-        if (WORK.any { pkg.startsWith(it) } && trustedWorkSigner(c, pkg)) return true
+        if (trustedSigner(c, pkg)) return true
         return set(c, "allowed").contains(pkg)
     }
 
@@ -311,11 +308,34 @@ object Guard {
         null
     }
 
-    /** A work app passes only when it is signed with the same key as Paladin itself (the key Android Studio
-     *  signs with on the developer's PC). Anything else waits like any new app. */
-    private fun trustedWorkSigner(c: Context, pkg: String): Boolean {
-        val key = signer(c, pkg) ?: return false
-        return key == signer(c, c.packageName)
+    /** Trusted apps, as "package=signing key": apps the person builds or reinstalls often.
+     *  A reinstall passes at once only with the key pinned when it was trusted, so a fake with the same name
+     *  waits like any new app. */
+    private fun trusted(c: Context): Map<String, String> =
+        set(c, "trusted").mapNotNull { e -> e.split('=', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
+
+    private fun trustedSigner(c: Context, pkg: String): Boolean {
+        val pinned = trusted(c)[pkg] ?: return false
+        return signer(c, pkg) == pinned
+    }
+
+    fun trustedApps(c: Context): List<String> = trusted(c).keys.sorted()
+
+    /** Trusts an app that is on the phone and allowed now, pinning its signing key. Instant: the app is already allowed. */
+    @Synchronized
+    fun trust(c: Context, pkg: String): String {
+        if (!allowed(c, pkg) || pkg in set(c, "blocked")) return "${label(c, pkg)} is blocked, so it can't be trusted. Allow it first."
+        val key = signer(c, pkg) ?: return "${label(c, pkg)} isn't on this phone."
+        val entries = set(c, "trusted").filterNot { it.startsWith("$pkg=") }.toMutableSet().apply { add("$pkg=$key") }
+        prefs(c).edit().putStringSet("trusted", entries).commit()
+        return "${label(c, pkg)} is trusted: reinstalls signed with the same key pass at once."
+    }
+
+    @Synchronized
+    fun untrust(c: Context, pkg: String): String {
+        val entries = set(c, "trusted").filterNot { it.startsWith("$pkg=") }.toSet()
+        prefs(c).edit().putStringSet("trusted", entries).commit()
+        return "${label(c, pkg)} is no longer trusted."
     }
 
     /** Takes apps that are gone from the phone off the allowed list, so reinstalling one counts as a new app. */

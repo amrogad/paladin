@@ -69,6 +69,8 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                     "apps" -> result.success(Guard.launchable(c))
+                    "trust" -> result.success(Guard.trust(c, call.argument<String>("pkg")!!))
+                    "untrust" -> result.success(Guard.untrust(c, call.argument<String>("pkg")!!))
                     "change" -> result.success(Rules.change(c, call.argument<String>("key")!!, call.argument<String>("value")!!, pin))
                     "pass" -> result.success(Rules.startPass(c, pin))
                     "resume" -> result.success(Rules.resume(c))

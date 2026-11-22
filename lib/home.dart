@@ -222,6 +222,28 @@ class _HomeState extends State<Home> {
           }),
         ],
       ),
+      PCard(
+        title: 'Trusted apps',
+        note: 'For apps you build or reinstall often. A reinstall signed with the same key passes at once; a fake with the same name still waits.',
+        children: [
+          for (final (i, a) in st.trusted.indexed) ...[
+            if (i > 0) const Line(),
+            appRow(
+              a,
+              IconButton(
+                tooltip: 'Stop trusting',
+                onPressed: () => act('untrust', {'pkg': a.pkg}),
+                icon: const Icon(Icons.key_rounded, color: blue, size: 22),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          PButton('+  Trust an app', look: Look.secondary, height: 48, onTap: () async {
+            final app = await pickApp(context, exclude: {for (final a in st.trusted) a.pkg}, title: 'Pick an app to trust');
+            if (app != null) act('trust', {'pkg': app.pkg});
+          }),
+        ],
+      ),
       PCard(title: 'Blocked apps', note: st.child ? 'Allowing an app needs the parent PIN.' : 'Allowing an app waits $wait.', children: [
         if (st.blocked.isEmpty) Text('Nothing blocked.', style: soft(context, 15)),
         for (final (i, a) in st.blocked.indexed) ...[

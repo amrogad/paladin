@@ -597,7 +597,7 @@ class _PinPadState extends State<PinPad> {
   }
 }
 
-Future<App?> pickApp(BuildContext context, {Set<String> exclude = const {}}) async {
+Future<App?> pickApp(BuildContext context, {Set<String> exclude = const {}, String title = 'Pick an app to protect'}) async {
   final apps = (await Paladin.apps()).where((a) => !exclude.contains(a.pkg)).toList();
   if (!context.mounted) return null;
   final pal = Pal.of(context);
@@ -608,7 +608,7 @@ Future<App?> pickApp(BuildContext context, {Set<String> exclude = const {}}) asy
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     builder: (context) => ListView(
       children: [
-        Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 8), child: Text('Pick an app to protect', style: ink(context, 20, FontWeight.w800))),
+        Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 8), child: Text(title, style: ink(context, 20, FontWeight.w800))),
         for (final a in apps)
           ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 20), title: Text(a.label, style: ink(context, 16)), onTap: () => Navigator.pop(context, a)),
       ],

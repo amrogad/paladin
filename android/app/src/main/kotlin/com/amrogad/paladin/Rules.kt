@@ -409,6 +409,7 @@ data class Rules(
                     "delayHours" to s.optInt("delay_hours", 24),
                 ),
                 "protected" to r.protectedApps.map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
+                "trusted" to Guard.trustedApps(c).map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
                 "blocked" to Guard.set(c, "blocked").sorted().map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
                 "requests" to waiting,
             )

@@ -85,7 +85,7 @@ void main() {
   }
 
   for (final b in Brightness.values) {
-    for (final (i, tab) in ['Home', 'Rules', 'Apps', 'Waiting', 'More'].indexed) {
+    for (final (i, tab) in ['Home', 'Rules', 'Apps', 'Pending', 'More'].indexed) {
       testWidgets('home $tab ${b.name}', (tester) async {
         await shoot(tester, 'home-${i + 1}-${tab.toLowerCase()}', const Home(), b, height: 844, taps: i == 0 ? [] : ['nav:$tab']);
       });
