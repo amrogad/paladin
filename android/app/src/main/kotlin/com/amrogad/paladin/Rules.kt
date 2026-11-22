@@ -320,6 +320,8 @@ data class Rules(
             val h = MessageDigest.getInstance("SHA-256").digest(key.toByteArray()).joinToString("") { "%02x".format(it) }
             if (h != APPROVE_HASH) return "Wrong key."
             if (Guard.browser(pkg)) return "A browser waits the time lock."
+            // An allow for an app that isn't there yet gets tidied away before it's installed.
+            if (!Guard.installed(c, pkg)) return "Install ${Guard.label(c, pkg)} first, then it can be approved."
             if (Guard.ruleHours(c, pkg) > 0) return "Your own rule covers ${Guard.label(c, pkg)}, so it waits."
             val all = requests(c)
             for (i in 0 until all.length()) {

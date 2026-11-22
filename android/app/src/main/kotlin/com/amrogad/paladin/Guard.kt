@@ -178,7 +178,7 @@ object Guard {
         return list
     }
 
-    private fun installed(c: Context, pkg: String) = try {
+    fun installed(c: Context, pkg: String) = try {
         c.packageManager.getApplicationInfo(pkg, PackageManager.MATCH_UNINSTALLED_PACKAGES)
         true
     } catch (e: PackageManager.NameNotFoundException) {

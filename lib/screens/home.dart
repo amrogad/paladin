@@ -100,8 +100,8 @@ class _HomeState extends State<Home> {
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         destinations: [
           const NavigationDestination(
-            icon: Opacity(opacity: 0.55, child: Logo(height: 24)),
-            selectedIcon: Logo(height: 24),
+            icon: ImageIcon(AssetImage('assets/helmet.png')),
+            selectedIcon: ImageIcon(AssetImage('assets/helmet.png'), color: blue),
             label: 'Home',
           ),
           const NavigationDestination(
