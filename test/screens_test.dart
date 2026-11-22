@@ -30,7 +30,7 @@ Map<String, Object?> fakeState() {
     'paused': false,
     'passUntil': 0,
     'passesLeft': 2,
-    'rules': {'blockInstalls': true, 'dnsFilter': true, 'passesPerWeek': 3, 'passMinutes': 60, 'delayHours': 24},
+    'rules': {'blockInstalls': true, 'dnsFilter': true, 'passesPerWeek': 4, 'passMinutes': 120, 'delayHours': 168, 'weekStart': 152},
     'protected': [
       {'pkg': 'net.quetta.browser', 'label': 'Quetta'},
       {'pkg': 'org.cygnusx1.continuum', 'label': 'Continuum'},
@@ -44,8 +44,8 @@ Map<String, Object?> fakeState() {
       {'kind': 'site', 'name': 'example.com', 'hours': 100000},
     ],
     'requests': [
-      {'id': '1', 'what': 'Allow Puzzle game', 'ready': now - 1000, 'created': now - 90000000, 'auto': false},
-      {'id': '2', 'what': 'Time lock to 1 hour', 'ready': now + 76440000, 'created': now - 9960000, 'auto': true},
+      {'id': '1', 'what': 'Allow Instapay', 'ready': now - 1000, 'created': now - 90000000, 'auto': false},
+      {'id': '2', 'what': 'a 2-hour time lock', 'ready': now + 76440000, 'created': now - 9960000, 'auto': true},
       {'id': 'h3a1', 'what': 'Remove the rule for the app snapchat', 'ready': now + 500000000, 'auto': true},
     ],
     'paired': true,
@@ -101,6 +101,10 @@ void main() {
 
     testWidgets('rule sheet ${b.name}', (tester) async {
       await shoot(tester, 'home-3b-rule-sheet', const Home(), b, height: 844, taps: ['nav:Apps', '+  Add a rule', 'A site']);
+    });
+
+    testWidgets('length sheet ${b.name}', (tester) async {
+      await shoot(tester, 'home-2b-length-sheet', const Home(), b, height: 844, taps: ['nav:Rules', 'Length']);
     });
 
     testWidgets('pin ${b.name}', (tester) async {

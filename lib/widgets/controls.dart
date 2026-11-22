@@ -185,3 +185,29 @@ class Progress extends StatelessWidget {
     child: LinearProgressIndicator(value: value, minHeight: 4, color: blue, backgroundColor: Pal.of(context).track),
   );
 }
+
+/// A setting shown as its value, with a chevron; tapping it opens an editor.
+class ValueRow extends StatelessWidget {
+  const ValueRow({super.key, required this.title, required this.value, required this.onTap});
+
+  final String title;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(12),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Expanded(child: Text(title, style: ink(context, 17, FontWeight.w600))),
+          Text(value, style: soft(context, 16)),
+          const SizedBox(width: 4),
+          Icon(Icons.chevron_right_rounded, color: Pal.of(context).soft),
+        ],
+      ),
+    ),
+  );
+}

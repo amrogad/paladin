@@ -100,9 +100,11 @@ class PaladinState {
 String waitText(int readyMs) {
   final left = Duration(milliseconds: readyMs - DateTime.now().millisecondsSinceEpoch);
   if (left.isNegative) return 'now';
-  if (left.inDays > 0) return 'in ${left.inDays}d ${left.inHours % 24}h';
-  if (left.inHours > 0) return 'in ${left.inHours}h ${left.inMinutes % 60}m';
-  return 'in ${left.inMinutes + 1}m';
+  String unit(int n, String one, String many) => '$n ${n == 1 ? one : many}';
+  final (d, h, m) = (left.inDays, left.inHours % 24, left.inMinutes % 60 + 1);
+  if (d > 0) return 'in ${unit(d, 'day', 'days')}${h > 0 ? ' ${unit(h, 'hour', 'hours')}' : ''}';
+  if (left.inHours > 0) return 'in ${unit(left.inHours, 'hour', 'hours')}${m > 0 ? ' $m min' : ''}';
+  return 'in ${unit(m, 'minute', 'minutes')}';
 }
 
 String delayText(int hours) => switch (hours) {
@@ -113,11 +115,29 @@ String delayText(int hours) => switch (hours) {
   _ => '$hours hours',
 };
 
-/// A short title for a waiting change, like "Passes" or "Time lock".
+String capitalized(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+
+/// A short title for a pending change: "Remove rule: Snapchat", "Time lock: 2 hours", "Allow InstaPay".
 String requestTitle(String what) {
-  final w = what.toLowerCase();
-  if (w.contains('pass-minutes') || w.startsWith('passes of') || w.contains('pass length')) return 'Passes';
-  if (w.contains('passes-per-week') || w.endsWith('passes a week')) return 'Passes per week';
-  if (w.contains('delay-hours') || w.endsWith('time lock')) return 'Time lock';
-  return what;
+  final w = what.trim();
+  final l = w.toLowerCase();
+  RegExpMatch? m = RegExp(r'^remove the rule for the (app|site) (\S+)$').firstMatch(l);
+  if (m != null) return 'Remove rule: ${m.group(1) == 'app' ? capitalized(m.group(2)!) : m.group(2)!}';
+  m = RegExp(r'^the (app|site) (\S+) waits (.+) to unblock$').firstMatch(l);
+  if (m != null) return '${m.group(1) == 'app' ? capitalized(m.group(2)!) : m.group(2)!} rule: ${m.group(3)}';
+  m = RegExp(r'^the (app|site) (\S+) never unblocks$').firstMatch(l);
+  if (m != null) return '${m.group(1) == 'app' ? capitalized(m.group(2)!) : m.group(2)!} rule: never';
+  m = RegExp(r'^a (\d+)-hour time lock$').firstMatch(l);
+  if (m != null) return 'Time lock: ${hoursText(int.parse(m.group(1)!))}';
+  m = RegExp(r'^passes of (\d+) minutes$').firstMatch(l);
+  if (m != null) return 'Pass length: ${minutesText(int.parse(m.group(1)!))}';
+  m = RegExp(r'^(\d+) passes a week$').firstMatch(l);
+  if (m != null) return 'Passes per week: ${m.group(1)}';
+  if (l.startsWith('passes reset ')) return 'Passes reset: ${w.substring(13)}';
+  if (l.startsWith('site filter ')) return 'Site filter ${w.substring(12)}';
+  return capitalized(w);
 }
+
+String hoursText(int h) => h % 24 == 0 ? '${h ~/ 24} day${h == 24 ? '' : 's'}' : '$h hour${h == 1 ? '' : 's'}';
+
+String minutesText(int m) => m % 60 == 0 ? '${m ~/ 60} hour${m == 60 ? '' : 's'}' : '$m minutes';

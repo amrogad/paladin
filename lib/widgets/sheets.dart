@@ -229,17 +229,15 @@ class _RuleSheetState extends State<RuleSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Add a rule', style: ink(context, 20, FontWeight.w800)),
-          const SizedBox(height: 4),
-          Text('Unblocking it will wait this long, even when your time lock is shorter.', style: soft(context, 14)),
-          const SizedBox(height: 16),
+          Text('Add a rule', style: ink(context, 22, FontWeight.w800)),
+          const SizedBox(height: 20),
           Choices<String>(
             values: const ['app', 'site'],
             selected: kind,
             label: (v) => v == 'app' ? 'An app' : 'A site',
             onPick: (v) => setState(() => kind = v),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           Row(
             children: [
               Expanded(
@@ -250,7 +248,7 @@ class _RuleSheetState extends State<RuleSheet> {
                   style: ink(context, 16),
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
-                    hintText: kind == 'app' ? 'A word in its name, like snapchat' : 'example.com',
+                    hintText: kind == 'app' ? 'snapchat' : 'example.com',
                     hintStyle: soft(context, 15),
                     filled: true,
                     fillColor: pal.chip,
@@ -276,15 +274,10 @@ class _RuleSheetState extends State<RuleSheet> {
             ],
           ),
           const SizedBox(height: 8),
-          Text(
-            kind == 'app'
-                ? 'It covers every app you install with this word (4 letters or more) in its name. Picking an app covers just that one.'
-                : 'It covers the site and everything under it.',
-            style: soft(context, 13.5),
-          ),
-          const SizedBox(height: 16),
-          Text('Unblocking waits', style: ink(context, 15, FontWeight.w700)),
-          const SizedBox(height: 8),
+          Text(kind == 'app' ? 'Any app with this word in its name.' : 'The site and its subdomains.', style: soft(context, 14)),
+          const SizedBox(height: 24),
+          Text('Unblocking waits', style: ink(context, 16, FontWeight.w700)),
+          const SizedBox(height: 10),
           LayoutBuilder(
             builder: (context, box) => Wrap(
               spacing: 8,
@@ -305,7 +298,7 @@ class _RuleSheetState extends State<RuleSheet> {
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 28),
           PButton('Add rule', onTap: clean.length < 2 ? null : () => Navigator.pop(context, ('$kind:$clean', waits[wait].$2))),
         ],
       ),
@@ -315,10 +308,11 @@ class _RuleSheetState extends State<RuleSheet> {
 
 /// Pass length or time lock as any amount: a number box, two units and a Set button.
 class LengthPicker extends StatefulWidget {
-  const LengthPicker({super.key, required this.title, required this.note, required this.value, required this.units, required this.onSet});
+  const LengthPicker({super.key, required this.title, this.note, required this.value, required this.units, required this.onSet, this.header = true});
 
   final String title;
-  final String note;
+  final String? note;
+  final bool header;
 
   /// The current value, in the smaller unit's size (minutes for passes, hours for the lock).
   final int value;
@@ -352,11 +346,7 @@ class _LengthPickerState extends State<LengthPicker> {
     box.text = '${widget.value ~/ widget.units[unit].$2}';
   }
 
-  String shown() {
-    final (name, size) = widget.value % widget.units[1].$2 == 0 ? widget.units[1] : widget.units[0];
-    final n = widget.value ~/ size;
-    return '$n ${n == 1 ? name.substring(0, name.length - 1) : name}';
-  }
+  String shown() => lengthText(widget.value, widget.units);
 
   @override
   Widget build(BuildContext context) {
@@ -364,12 +354,14 @@ class _LengthPickerState extends State<LengthPicker> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SettingRow(
-          title: widget.title,
-          note: widget.note,
-          trailing: Text(shown(), style: ink(context, 16, FontWeight.w600)),
-        ),
-        const SizedBox(height: 12),
+        if (widget.header) ...[
+          SettingRow(
+            title: widget.title,
+            note: widget.note,
+            trailing: Text(shown(), style: ink(context, 16, FontWeight.w600)),
+          ),
+          const SizedBox(height: 12),
+        ],
         Row(
           children: [
             SizedBox(
@@ -428,9 +420,10 @@ String weekStartText(int v) => '${weekDays[(v ~/ 24).clamp(0, 6)]} ${(v % 24).to
 
 /// When the week's passes come back: a day and an hour.
 class WeekStartPicker extends StatefulWidget {
-  const WeekStartPicker({super.key, required this.note, required this.value, required this.onSet});
+  const WeekStartPicker({super.key, this.note, required this.value, required this.onSet, this.header = true});
 
-  final String note;
+  final String? note;
+  final bool header;
 
   /// Hours into the week, weekday * 24 + hour.
   final int value;
@@ -481,12 +474,14 @@ class _WeekStartPickerState extends State<WeekStartPicker> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SettingRow(
-          title: 'Passes reset',
-          note: widget.note,
-          trailing: Text(weekStartText(widget.value), style: ink(context, 16, FontWeight.w600)),
-        ),
-        const SizedBox(height: 12),
+        if (widget.header) ...[
+          SettingRow(
+            title: 'Passes reset',
+            note: widget.note,
+            trailing: Text(weekStartText(widget.value), style: ink(context, 16, FontWeight.w600)),
+          ),
+          const SizedBox(height: 12),
+        ],
         Row(
           children: [
             Expanded(flex: 3, child: box(day, [for (final (i, d) in weekDays.indexed) (i, d)], (v) => setState(() => day = v))),
@@ -500,3 +495,52 @@ class _WeekStartPickerState extends State<WeekStartPicker> {
     );
   }
 }
+
+/// "2 hours", "90 minutes", "7 days": a length in the larger unit when it divides evenly.
+String lengthText(int value, List<(String, int)> units) {
+  final (name, size) = value % units[1].$2 == 0 ? units[1] : units[0];
+  final n = value ~/ size;
+  return '$n ${n == 1 ? name.substring(0, name.length - 1) : name}';
+}
+
+const minutesUnits = [('minutes', 1), ('hours', 60)];
+const hoursUnits = [('hours', 1), ('days', 24)];
+
+/// A bottom sheet with a title and one editor; returns what the editor hands back.
+Future<T?> editSheet<T>(BuildContext context, String title, Widget Function(void Function(T) done) body, {String? note}) {
+  final pal = Pal.of(context);
+  return showModalBottomSheet<T>(
+    context: context,
+    backgroundColor: pal.card,
+    showDragHandle: true,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    builder: (c) => Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 28 + MediaQuery.of(c).viewInsets.bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: ink(c, 22, FontWeight.w800)),
+          if (note != null) ...[const SizedBox(height: 6), Text(note, style: soft(c, 15))],
+          const SizedBox(height: 24),
+          body((v) => Navigator.pop(c, v)),
+        ],
+      ),
+    ),
+  );
+}
+
+Future<int?> editLength(BuildContext context, String title, int value, List<(String, int)> units, {String? note}) => editSheet<int>(
+  context,
+  title,
+  (done) => LengthPicker(title: title, value: value, units: units, onSet: done, header: false),
+  note: note,
+);
+
+Future<int?> editWeekStart(BuildContext context, int value, {String? note}) => editSheet<int>(
+  context,
+  'Passes reset',
+  (done) => WeekStartPicker(value: value, onSet: done, header: false),
+  note: note,
+);

@@ -160,7 +160,7 @@ class _TourState extends State<Tour> {
         const Align(alignment: Alignment.centerLeft, child: Logo(height: 50)),
         const SizedBox(height: 36),
         title('Welcome to Paladin'),
-        body('Paladin blocks adult content on this phone. It works offline, with no account and no ads.'),
+        body('Blocks adult content. Offline, no account.'),
         const SizedBox(height: 48),
         Text('Who is this phone for?', style: ink(context, 19, FontWeight.w800)),
         const SizedBox(height: 14),
@@ -198,16 +198,17 @@ class _TourState extends State<Tour> {
     padding: EdgeInsets.zero,
     children: [
       title('Time lock and passes'),
-      body('Choose how firm Paladin should be. Stricter changes always apply right away.'),
+      body('Stricter changes always apply at once.'),
       const SizedBox(height: 24),
       PCard(
         children: [
-          LengthPicker(
-            title: 'Time lock',
-            note: 'Looser changes wait this long first.',
-            value: delayHours,
-            units: const [('hours', 1), ('days', 24)],
-            onSet: (h) => setState(() => delayHours = h),
+          ValueRow(
+            title: 'Looser changes wait',
+            value: lengthText(delayHours, hoursUnits),
+            onTap: () async {
+              final v = await editLength(context, 'Time lock', delayHours, hoursUnits);
+              if (v != null) setState(() => delayHours = v);
+            },
           ),
         ],
       ),
@@ -215,19 +216,26 @@ class _TourState extends State<Tour> {
         children: [
           SettingRow(
             title: 'Passes per week',
-            note: 'A pass lifts blocks for a short time.',
             trailing: Counter(value: passesPerWeek, onChanged: (v) => setState(() => passesPerWeek = v)),
           ),
           const Line(space: 14),
-          LengthPicker(
+          ValueRow(
             title: 'Pass length',
-            note: 'How long a pass lasts.',
-            value: passMinutes,
-            units: const [('minutes', 1), ('hours', 60)],
-            onSet: (m) => setState(() => passMinutes = m),
+            value: lengthText(passMinutes, minutesUnits),
+            onTap: () async {
+              final v = await editLength(context, 'Pass length', passMinutes, minutesUnits);
+              if (v != null) setState(() => passMinutes = v);
+            },
           ),
-          const Line(space: 14),
-          WeekStartPicker(note: "When the week's passes come back.", value: weekStart, onSet: (v) => setState(() => weekStart = v)),
+          const Line(space: 12),
+          ValueRow(
+            title: 'Passes reset',
+            value: weekStartText(weekStart),
+            onTap: () async {
+              final v = await editWeekStart(context, weekStart);
+              if (v != null) setState(() => weekStart = v);
+            },
+          ),
         ],
       ),
     ],
@@ -239,27 +247,23 @@ class _TourState extends State<Tour> {
       padding: EdgeInsets.zero,
       children: [
         title('What to block'),
-        body('Pick what Paladin covers on this phone.'),
         const SizedBox(height: 24),
         PCard(
           children: [
             SettingRow(
               title: 'Block new apps',
-              note: 'Blocked until you allow them.',
               trailing: PSwitch(value: blockInstalls, onChanged: (v) => setState(() => blockInstalls = v)),
             ),
             const Line(space: 14),
             SettingRow(
               title: 'Filter adult sites',
-              note: 'Checked on this phone, offline.',
               trailing: PSwitch(value: dnsFilter, onChanged: (v) => setState(() => dnsFilter = v)),
             ),
           ],
         ),
         PCard(
           title: 'Protect apps',
-          note:
-              'Protected apps can\'t have their data cleared, be force stopped or be uninstalled. Protect the browser and any app with its own safe-content setting.',
+          note: 'Can\'t be cleared, stopped or uninstalled.',
           children: [
             for (final a in protectedApps) ...[
               Padding(
@@ -324,7 +328,7 @@ class _TourState extends State<Tour> {
         const Align(alignment: Alignment.centerLeft, child: Logo(height: 50)),
         const SizedBox(height: 36),
         title('Ready when you are'),
-        body('Here\'s what Paladin will do. You can make it stricter any time.'),
+        body('You can make it stricter any time.'),
         const SizedBox(height: 24),
         PCard(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),

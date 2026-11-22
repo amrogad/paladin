@@ -144,10 +144,13 @@ data class Rules(
             val d = minutes / (24 * 60)
             val h = minutes / 60 % 24
             val m = minutes % 60
-            return when {
-                d > 0 -> "in ${d}d ${h}h"
-                h > 0 -> "in ${h}h ${m}m"
-                else -> "in ${m}m"
+            fun unit(n: Long, one: String, many: String) = "$n ${if (n == 1L) one else many}"
+            return "in " + when {
+                d > 0 && h > 0 -> "${unit(d, "day", "days")} ${unit(h, "hour", "hours")}"
+                d > 0 -> unit(d, "day", "days")
+                h > 0 && m > 0 -> "${unit(h, "hour", "hours")} $m min"
+                h > 0 -> unit(h, "hour", "hours")
+                else -> unit(m, "minute", "minutes")
             }
         }
 
@@ -162,7 +165,7 @@ data class Rules(
                 }
                 val reply = Core.run(c, "set", "$core $v", parentOk)
                 Guard.apply(c)
-                return reply
+                return forPhone(reply)
             }
             val r = load(c)
             val next = when (key) {
@@ -176,7 +179,11 @@ data class Rules(
             if (loosens) gate(c, "setting", "$key=$value", pin)?.let { return it }
             save(c, next)
             Guard.apply(c)
-            return "Done."
+            return when (key) {
+                "blockInstalls" -> if (next.blockInstalls) "New apps are blocked until you allow them." else "New apps aren't blocked any more."
+                "protect" -> "${Guard.label(c, value)} is protected."
+                else -> "${Guard.label(c, value)} is no longer protected."
+            }
         }
 
         /** One protected app for another, e.g. a new browser: the new one is protected now, and the old one
@@ -253,11 +260,16 @@ data class Rules(
         fun rule(c: Context, name: String, wait: String, pin: String?): String {
             val parentOk = child(c) && pinOk(c, pin)
             if (child(c) && !parentOk && ruleLoosens(c, name, wait)) return "That needs the parent PIN."
-            val reply = Core.run(c, "set", "rule:${name.trim()} ${wait.trim()}", parentOk)
+            val reply = forPhone(Core.run(c, "set", "rule:${name.trim()} ${wait.trim()}", parentOk))
             Guard.apply(c)
             // Without device owner Paladin can't hide apps or set the browser's blocked pages.
             return if (Guard.owner(c)) reply else "$reply On this phone's setup, rules follow your other devices but don't block apps or sites here."
         }
+
+        /** The shared rules name requests for the computer's 'paladin cancel'; here they're in the Pending tab. */
+        private fun forPhone(reply: String): String = reply
+            .replace(Regex("Cancel it with request \\S+\\."), "You can cancel it in Pending.")
+            .replace(Regex("Already waiting: request \\S+, applies in (.+)\\."), "Already waiting, \$1 left.")
 
         /** The core reads the name and wait the same way it applies them; anything it can't read counts as loosening. */
         private fun ruleLoosens(c: Context, name: String, wait: String): Boolean =

@@ -100,13 +100,13 @@ class _HomeState extends State<Home> {
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         destinations: [
           const NavigationDestination(
-            icon: Icon(Icons.shield_outlined),
-            selectedIcon: Icon(Icons.shield_rounded, color: blue),
+            icon: Opacity(opacity: 0.55, child: Logo(height: 24)),
+            selectedIcon: Logo(height: 24),
             label: 'Home',
           ),
           const NavigationDestination(
-            icon: Icon(Icons.tune_rounded),
-            selectedIcon: Icon(Icons.tune_rounded, color: blue),
+            icon: Icon(Icons.rule_rounded),
+            selectedIcon: Icon(Icons.rule_rounded, color: blue),
             label: 'Rules',
           ),
           const NavigationDestination(
@@ -144,7 +144,6 @@ class _HomeState extends State<Home> {
   /// The widgets of each tab: Home, Rules, Apps, Waiting, More.
   List<List<Widget>> sections(PaladinState st) {
     final wait = delayText(st.delayHours);
-    final lock = st.child ? 'Looser changes need the parent PIN.' : 'Stricter changes apply right away. Looser ones wait $wait.';
     final needs = st.child ? 'Needs the parent PIN' : 'Waits $wait';
     final ready = st.requests.where((r) => r.isReady && !r.auto).length;
     final notOwner = [
@@ -175,64 +174,67 @@ class _HomeState extends State<Home> {
     ];
     final rules = [
       PCard(
-        title: 'Rules',
+        title: 'Blocking',
         children: [
           SettingRow(
             title: 'Block new apps',
-            note: 'Blocked until you allow them.',
             trailing: PSwitch(value: st.blockInstalls, onChanged: (v) => change('blockInstalls', v)),
           ),
-          const Line(space: 14),
+          const Line(space: 12),
           SettingRow(
             title: 'Filter adult sites',
-            note: 'Checked on this phone, offline.',
             trailing: PSwitch(value: st.dnsFilter, onChanged: (v) => change('dnsFilter', v)),
-          ),
-          const Line(space: 14),
-          SettingRow(
-            title: 'Passes per week',
-            trailing: Counter(value: st.passesPerWeek, onChanged: (v) => change('passesPerWeek', v)),
-          ),
-          const Line(space: 14),
-          LengthPicker(
-            title: 'Pass length',
-            note: 'How long a pass lasts.',
-            value: st.passMinutes,
-            units: const [('minutes', 1), ('hours', 60)],
-            onSet: (m) => change('passMinutes', m),
-          ),
-          const Line(space: 14),
-          WeekStartPicker(note: "When the week's passes come back.", value: st.weekStart, onSet: (v) => change('weekStart', v)),
-          if (!st.child) ...[
-            const Line(space: 14),
-            LengthPicker(
-              title: 'Time lock',
-              note: 'How long looser changes wait first.',
-              value: st.delayHours,
-              units: const [('hours', 1), ('days', 24)],
-              onSet: (h) => change('delayHours', h),
-            ),
-          ],
-          const SizedBox(height: 14),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 1),
-                child: Icon(Icons.schedule_rounded, size: 16, color: Pal.of(context).soft),
-              ),
-              const SizedBox(width: 8),
-              Expanded(child: Text(lock, style: soft(context, 14))),
-            ],
           ),
         ],
       ),
+      PCard(
+        title: 'Passes',
+        children: [
+          SettingRow(
+            title: 'Per week',
+            trailing: Counter(value: st.passesPerWeek, onChanged: (v) => change('passesPerWeek', v)),
+          ),
+          const Line(space: 12),
+          ValueRow(
+            title: 'Length',
+            value: lengthText(st.passMinutes, minutesUnits),
+            onTap: () async {
+              final v = await editLength(context, 'Pass length', st.passMinutes, minutesUnits);
+              if (v != null) change('passMinutes', v);
+            },
+          ),
+          const Line(space: 12),
+          ValueRow(
+            title: 'Resets',
+            value: weekStartText(st.weekStart),
+            onTap: () async {
+              final v = await editWeekStart(context, st.weekStart);
+              if (v != null) change('weekStart', v);
+            },
+          ),
+        ],
+      ),
+      if (!st.child)
+        PCard(
+          title: 'Time lock',
+          note: 'Stricter changes apply now. Looser ones wait.',
+          children: [
+            ValueRow(
+              title: 'Looser changes wait',
+              value: wait,
+              onTap: () async {
+                final v = await editLength(context, 'Time lock', st.delayHours, hoursUnits, note: 'Raising it applies now. Lowering it waits $wait.');
+                if (v != null) change('delayHours', v);
+              },
+            ),
+          ],
+        ),
     ];
     final apps = [
       rulesCard(st),
       PCard(
         title: 'Protected apps',
-        note: 'They can\'t have their data cleared, be force stopped or be uninstalled.',
+        note: 'Can\'t be cleared, stopped or uninstalled.',
         children: [
           for (final (i, a) in st.protectedApps.indexed) ...[
             if (i > 0) const Line(),
@@ -259,7 +261,7 @@ class _HomeState extends State<Home> {
       ),
       PCard(
         title: 'Trusted apps',
-        note: 'For apps you build or reinstall often. A reinstall signed with the same key passes at once; a fake with the same name still waits.',
+        note: 'Reinstalls from the same developer pass at once.',
         children: [
           for (final (i, a) in st.trusted.indexed) ...[
             if (i > 0) const Line(),
@@ -286,16 +288,12 @@ class _HomeState extends State<Home> {
       ),
       PCard(
         title: 'Blocked apps',
-        note: st.child ? 'Allowing an app needs the parent PIN.' : 'Allowing an app waits $wait.',
+        note: st.child ? 'Allowing one needs the parent PIN.' : 'Allowing one waits $wait.',
         children: [
           if (st.blocked.isEmpty) Text('Nothing blocked.', style: soft(context, 15)),
           for (final (i, a) in st.blocked.indexed) ...[
             if (i > 0) const Line(),
-            appRow(
-              a,
-              PButton('Allow', look: Look.secondary, height: 44, wide: false, radius: 12, size: 15, onTap: () => act('ask', {'pkg': a.pkg})),
-              sub: 'Hidden until allowed',
-            ),
+            appRow(a, PButton('Allow', look: Look.secondary, height: 44, wide: false, radius: 12, size: 15, onTap: () => act('ask', {'pkg': a.pkg}))),
           ],
         ],
       ),
@@ -303,7 +301,6 @@ class _HomeState extends State<Home> {
     final waitingTab = [
       PCard(
         title: 'Pending changes',
-        note: 'Changes that loosen Paladin wait out your time lock here.',
         children: [
           if (st.requests.isEmpty) Text('Nothing is waiting.', style: soft(context, 15)),
           for (final (i, r) in st.requests.indexed) ...[if (i > 0) const Line(), waitingRow(r)],
@@ -313,11 +310,7 @@ class _HomeState extends State<Home> {
     final more = [
       PCard(
         title: 'Other devices',
-        note: st.paired
-            ? (st.peers > 0
-                  ? 'Synced over Wi-Fi with ${st.peers} other device${st.peers == 1 ? '' : 's'}: passes and rules are shared.'
-                  : 'Ready to sync. Pair a device to share passes and rules.')
-            : 'Pair your computer or another phone to share passes and rules over your home Wi-Fi.',
+        note: st.paired ? (st.peers > 0 ? 'Synced over Wi-Fi.' : 'Ready to sync.') : 'Share rules and passes over Wi-Fi.',
         children: [
           for (final (i, d) in st.devices.indexed) ...[
             if (i > 0) const Line(),
@@ -366,9 +359,7 @@ class _HomeState extends State<Home> {
     final waiting = [for (final r in st.requests) r.what.toLowerCase()];
     return PCard(
       title: 'Your own rules',
-      note: st.child
-          ? 'Unblocking these waits longer, or never. A new or longer rule applies now; removing one needs the parent PIN.'
-          : 'Unblocking these waits longer than the time lock, or never. A new or longer rule applies now; removing or shortening one waits as long as the rule (30 days at most).',
+      note: st.child ? 'Removing one needs the parent PIN.' : 'Removing one waits as long as the rule.',
       children: [
         if (st.customRules.isEmpty) Text('No rules yet.', style: soft(context, 15)),
         for (final (i, r) in st.customRules.indexed) ...[
@@ -377,10 +368,10 @@ class _HomeState extends State<Home> {
             builder: (context) {
               final leaving = waiting.contains('remove the rule for the ${r.kind} ${r.name}');
               final sub = leaving
-                  ? 'Removal is waiting (see Pending)'
+                  ? 'Removal pending'
                   : r.never
                   ? 'Never unblocks'
-                  : 'Unblocking waits ${ruleWait(r.hours)}';
+                  : 'Waits ${ruleWait(r.hours)}';
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Row(
@@ -391,7 +382,7 @@ class _HomeState extends State<Home> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(r.kind == 'app' && r.name.isNotEmpty ? r.name[0].toUpperCase() + r.name.substring(1) : r.name, style: ink(context, 17)),
+                          Text(r.kind == 'app' ? capitalized(r.name) : r.name, style: ink(context, 17)),
                           Text(sub, style: soft(context, 13.5)),
                         ],
                       ),

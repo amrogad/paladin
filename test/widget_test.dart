@@ -7,8 +7,17 @@ void main() {
   test('wait text reads in days, hours and minutes', () {
     final now = DateTime.now().millisecondsSinceEpoch;
     expect(waitText(now - 1000), 'now');
-    expect(waitText(now + const Duration(days: 7, minutes: 1).inMilliseconds), startsWith('in 7d'));
-    expect(waitText(now + const Duration(hours: 23, minutes: 30).inMilliseconds), startsWith('in 23h'));
+    expect(waitText(now + const Duration(days: 7, minutes: 1).inMilliseconds), startsWith('in 7 days'));
+    expect(waitText(now + const Duration(hours: 23, minutes: 30).inMilliseconds), startsWith('in 23 hours'));
+  });
+
+  test('pending changes get short titles', () {
+    expect(requestTitle('Remove the rule for the app snapchat'), 'Remove rule: Snapchat');
+    expect(requestTitle('remove the rule for the app Snapchat'), 'Remove rule: Snapchat');
+    expect(requestTitle('Allow InstaPay'), 'Allow InstaPay');
+    expect(requestTitle('a 2-hour time lock'), 'Time lock: 2 hours');
+    expect(requestTitle('passes of 120 minutes'), 'Pass length: 2 hours');
+    expect(requestTitle('passes reset Saturday 08:00'), 'Passes reset: Saturday 08:00');
   });
 
   test('delays read as hours or days', () {
