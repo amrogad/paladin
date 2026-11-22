@@ -51,26 +51,18 @@ class Tick : BroadcastReceiver() {
     }
 }
 
-/** Commands over adb only (the receiver needs the DUMP permission, which apps can't hold). */
+/** Commands over adb only (the receiver needs the DUMP permission, which apps can't hold). USB debugging stays
+ *  on for development, so anything on the PC can send these: stricter ones apply at once,
+ *  looser ones wait the time lock exactly like a tap in the app. */
 class Control : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         val cmd = i.getStringExtra("cmd")
         val pkg = i.getStringExtra("pkg")
-        val host = i.getStringExtra("host")
         val out = when {
-            cmd == "allow" && pkg != null -> Guard.allow(c, pkg)
+            cmd == "allow" && pkg != null -> Rules.askApp(c, pkg, null)
             cmd == "disallow" && pkg != null -> Guard.disallow(c, pkg)
             cmd == "swap" && pkg != null && i.getStringExtra("old") != null ->
                 Rules.swapProtected(c, pkg, i.getStringExtra("old")!!)
-            cmd == "dns" && host != null -> {
-                val pr = goAsync()
-                Thread {
-                    val r = Guard.dpm(c).setGlobalPrivateDnsModeSpecifiedHost(Guard.admin(c), host)
-                    pr.resultData = "dns $host result $r"
-                    pr.finish()
-                }.start()
-                return
-            }
             cmd == "setup" -> {
                 Guard.setup(c)
                 Guard.statusText(c)

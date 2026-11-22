@@ -172,12 +172,11 @@ data class Rules(
             return "Done."
         }
 
-        /** One protected app for another, e.g. a new browser. Only adb reaches this, so it doesn't wait. */
+        /** One protected app for another, e.g. a new browser: the new one is protected now, and the old one
+         *  stops being protected only after the time lock, like any other loosening. */
         fun swapProtected(c: Context, new: String, old: String): String {
-            val r = load(c)
-            save(c, r.copy(protectedApps = (r.protectedApps - old + new).distinct()))
-            Guard.apply(c)
-            return "Protecting ${Guard.label(c, new)} instead of ${Guard.label(c, old)}."
+            val added = change(c, "protect", new, null)
+            return "${Guard.label(c, new)}: $added ${Guard.label(c, old)}: ${change(c, "unprotect", old, null)}"
         }
 
         private fun sharedLoosens(c: Context, key: String, value: String): Boolean {
