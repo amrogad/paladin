@@ -22,7 +22,8 @@ class _TourState extends State<Tour> {
   String mode = 'self';
   int delayHours = 24;
   int passesPerWeek = 4;
-  int passMinutes = 60;
+  int passMinutes = 120;
+  int weekStart = 24;
   bool blockInstalls = true;
   bool dnsFilter = true;
   final protectedApps = <App>[];
@@ -44,6 +45,7 @@ class _TourState extends State<Tour> {
       'delayHours': delayHours,
       'passesPerWeek': mode == 'child' ? 0 : passesPerWeek,
       'passMinutes': passMinutes,
+      'weekStart': weekStart,
       'blockInstalls': blockInstalls,
       'dnsFilter': dnsFilter,
       'protectedApps': [for (final a in protectedApps) a.pkg],
@@ -224,6 +226,8 @@ class _TourState extends State<Tour> {
             units: const [('minutes', 1), ('hours', 60)],
             onSet: (m) => setState(() => passMinutes = m),
           ),
+          const Line(space: 14),
+          WeekStartPicker(note: "When the week's passes come back.", value: weekStart, onSet: (v) => setState(() => weekStart = v)),
         ],
       ),
     ],
@@ -308,6 +312,7 @@ class _TourState extends State<Tour> {
     final rows = [
       if (mode == 'child') ('Looser changes', 'Need the parent PIN') else ('Time lock', delayText(delayHours)),
       if (mode == 'self') ('Passes', '$passesPerWeek a week, $passMinutes min each'),
+      if (mode == 'self') ('Passes reset', weekStartText(weekStart)),
       ('Block new apps', blockInstalls ? 'On' : 'Off'),
       ('Filter adult sites', dnsFilter ? 'On' : 'Off'),
       if (protectedApps.isNotEmpty) ('Protected apps', protectedApps.map((a) => a.label).join(', ')),

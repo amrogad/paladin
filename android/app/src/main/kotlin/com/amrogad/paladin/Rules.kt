@@ -18,12 +18,14 @@ data class Rules(
     val passesPerWeek: Int = 4,
     val passMinutes: Int = 120,
     val delayHours: Int = 24,
+    /** When the week's passes come back, as weekday * 24 + hour; Monday 00:00 for a new phone. */
+    val weekStart: Int = 24,
     val protectedApps: List<String> = listOf(Guard.BROWSER, "org.cygnusx1.continuum"),
     val setupDone: Boolean = false,
 ) {
     fun json(): JSONObject = JSONObject()
         .put("mode", mode).put("blockInstalls", blockInstalls).put("dnsFilter", dnsFilter)
-        .put("passesPerWeek", passesPerWeek).put("passMinutes", passMinutes).put("delayHours", delayHours)
+        .put("passesPerWeek", passesPerWeek).put("passMinutes", passMinutes).put("delayHours", delayHours).put("weekStart", weekStart)
         .put("protectedApps", JSONArray(protectedApps)).put("setupDone", setupDone)
 
     companion object {
@@ -34,6 +36,7 @@ data class Rules(
             "passesPerWeek" to "passes-per-week",
             "passMinutes" to "pass-minutes",
             "delayHours" to "delay-hours",
+            "weekStart" to "week-start",
             "dnsFilter" to "site-filter",
         )
 
@@ -52,6 +55,7 @@ data class Rules(
                 passesPerWeek = o.optInt("passesPerWeek", 4),
                 passMinutes = o.optInt("passMinutes", 120),
                 delayHours = o.optInt("delayHours", 24),
+                weekStart = o.optInt("weekStart", 24),
                 protectedApps = (0 until apps.length()).map { apps.getString(it) },
                 setupDone = o.optBoolean("setupDone", false),
             )
@@ -84,6 +88,7 @@ data class Rules(
                     "passesPerWeek" -> chosen.passesPerWeek
                     "passMinutes" -> chosen.passMinutes
                     "delayHours" -> chosen.delayHours
+                    "weekStart" -> chosen.weekStart
                     else -> if (chosen.dnsFilter) 1 else 0
                 }
                 Core.run(c, "set", "$core $v", parentOk = true)
@@ -187,6 +192,7 @@ data class Rules(
                 "passesPerWeek" -> value.toInt() > s.optInt("passes_per_week")
                 "passMinutes" -> value.toInt() > s.optInt("pass_minutes")
                 "delayHours" -> value.toInt() < s.optInt("delay_hours")
+                "weekStart" -> value.toInt() != s.optInt("week_day") * 24 + s.optInt("week_hour")
                 "dnsFilter" -> !value.toBoolean() && s.optBoolean("site_filter", true)
                 else -> false
             }
@@ -455,6 +461,7 @@ data class Rules(
                     "passesPerWeek" to s.optInt("passes_per_week", 4),
                     "passMinutes" to s.optInt("pass_minutes", 120),
                     "delayHours" to s.optInt("delay_hours", 24),
+                    "weekStart" to s.optInt("week_day", 1) * 24 + s.optInt("week_hour", 0),
                 ),
                 "protected" to r.protectedApps.map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
                 "trusted" to Guard.trustedApps(c).map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },

@@ -101,7 +101,8 @@ class MainActivity : FlutterActivity() {
                             blockInstalls = call.argument<Boolean>("blockInstalls") ?: true,
                             dnsFilter = call.argument<Boolean>("dnsFilter") ?: true,
                             passesPerWeek = call.argument<Int>("passesPerWeek") ?: 4,
-                            passMinutes = call.argument<Int>("passMinutes") ?: 60,
+                            passMinutes = call.argument<Int>("passMinutes") ?: 120,
+                            weekStart = call.argument<Int>("weekStart") ?: 24,
                             delayHours = call.argument<Int>("delayHours") ?: 24,
                             protectedApps = call.argument<List<String>>("protectedApps") ?: emptyList(),
                         )

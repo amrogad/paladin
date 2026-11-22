@@ -82,6 +82,7 @@ class PaladinState {
   int get passesPerWeek => rules['passesPerWeek'] as int;
   int get passMinutes => rules['passMinutes'] as int;
   int get delayHours => rules['delayHours'] as int;
+  int get weekStart => rules['weekStart'] as int? ?? 24;
   List<App> get protectedApps => [for (final a in _m['protected'] as List) App(a['pkg'] as String, a['label'] as String)];
   List<App> get trusted => [for (final a in (_m['trusted'] as List? ?? const [])) App(a['pkg'] as String, a['label'] as String)];
   List<App> get blocked => [for (final a in _m['blocked'] as List) App(a['pkg'] as String, a['label'] as String)];

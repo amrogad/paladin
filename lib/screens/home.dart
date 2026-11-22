@@ -201,6 +201,8 @@ class _HomeState extends State<Home> {
             units: const [('minutes', 1), ('hours', 60)],
             onSet: (m) => change('passMinutes', m),
           ),
+          const Line(space: 14),
+          WeekStartPicker(note: "When the week's passes come back.", value: st.weekStart, onSet: (v) => change('weekStart', v)),
           if (!st.child) ...[
             const Line(space: 14),
             LengthPicker(
