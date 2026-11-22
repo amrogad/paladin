@@ -1,0 +1,422 @@
+import 'package:flutter/material.dart';
+
+import '../platform/models.dart';
+import '../platform/paladin.dart';
+import 'controls.dart';
+import 'layout.dart';
+import 'theme.dart';
+
+/// A full-screen keypad for the parent PIN. Returns the 4 digits, or null if cancelled.
+Future<String?> askPin(BuildContext context, {String title = 'Parent PIN', String note = 'Enter the parent PIN to continue.'}) {
+  return Navigator.push<String>(
+    context,
+    MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (context) => Backdrop(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          child: PinPad(
+            title: title,
+            note: note,
+            top: Align(
+              alignment: Alignment.centerLeft,
+              child: IconButton(
+                onPressed: () => Navigator.pop(context),
+                icon: Icon(Icons.close_rounded, color: Pal.of(context).ink),
+              ),
+            ),
+            onDone: (pin) => Navigator.pop(context, pin),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Four boxes and a number pad. Calls [onDone] with the digits once four are in.
+class PinPad extends StatefulWidget {
+  const PinPad({super.key, required this.title, required this.note, required this.onDone, this.top, this.hint, this.error});
+
+  final String title;
+  final String note;
+  final Widget? top;
+  final String? hint;
+  final String? error;
+  final ValueChanged<String> onDone;
+
+  @override
+  State<PinPad> createState() => _PinPadState();
+}
+
+class _PinPadState extends State<PinPad> {
+  String digits = '';
+
+  void tap(String d) {
+    if (digits.length >= 4) return;
+    setState(() => digits += d);
+    if (digits.length == 4) {
+      final pin = digits;
+      // A short beat so the fourth dot shows, then the pad clears for the next entry.
+      Future.delayed(const Duration(milliseconds: 150), () {
+        if (mounted) setState(() => digits = '');
+        widget.onDone(pin);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    Widget key(String label, {Widget? child, VoidCallback? onTap}) => Expanded(
+      child: Padding(
+        padding: const EdgeInsets.all(6),
+        child: Material(
+          color: child == null && label.isEmpty ? Colors.transparent : pal.card,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: child == null && label.isEmpty ? BorderSide.none : BorderSide(color: pal.border),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: onTap,
+            child: SizedBox(
+              height: 54,
+              child: Center(child: child ?? Text(label, style: ink(context, 24, FontWeight.w400))),
+            ),
+          ),
+        ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ?widget.top,
+        Text(widget.title, style: ink(context, 30, FontWeight.w800).copyWith(letterSpacing: -0.4)),
+        const SizedBox(height: 8),
+        Text(widget.note, style: soft(context, 17)),
+        const SizedBox(height: 28),
+        Center(child: Text(widget.hint ?? 'Enter a 4-digit PIN', style: ink(context, 16, FontWeight.w600))),
+        const SizedBox(height: 14),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 0; i < 4; i++)
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 6),
+                width: 54,
+                height: 62,
+                decoration: BoxDecoration(
+                  color: pal.card,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: i == digits.length ? blue : pal.border, width: i == digits.length ? 2 : 1),
+                ),
+                child: i < digits.length
+                    ? Center(
+                        child: Container(
+                          width: 14,
+                          height: 14,
+                          decoration: BoxDecoration(color: pal.ink, shape: BoxShape.circle),
+                        ),
+                      )
+                    : null,
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Center(
+          child: Text(
+            widget.error ?? 'Write it down somewhere safe. Paladin can\'t reset it.',
+            textAlign: TextAlign.center,
+            style: widget.error != null ? const TextStyle(color: Color(0xFFDC2626), fontSize: 14) : soft(context, 14),
+          ),
+        ),
+        const Spacer(),
+        for (final row in const [
+          ['1', '2', '3'],
+          ['4', '5', '6'],
+          ['7', '8', '9'],
+        ])
+          Row(children: [for (final d in row) key(d, onTap: () => tap(d))]),
+        Row(
+          children: [
+            key(''),
+            key('0', onTap: () => tap('0')),
+            key(
+              '',
+              child: Icon(Icons.backspace_outlined, color: pal.ink),
+              onTap: digits.isEmpty ? null : () => setState(() => digits = digits.substring(0, digits.length - 1)),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+Future<App?> pickApp(BuildContext context, {Set<String> exclude = const {}, String title = 'Pick an app to protect'}) async {
+  final apps = (await Paladin.apps()).where((a) => !exclude.contains(a.pkg)).toList();
+  if (!context.mounted) return null;
+  final pal = Pal.of(context);
+  return showModalBottomSheet<App>(
+    context: context,
+    backgroundColor: pal.card,
+    showDragHandle: true,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    builder: (context) => ListView(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: Text(title, style: ink(context, 20, FontWeight.w800)),
+        ),
+        for (final a in apps)
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+            title: Text(a.label, style: ink(context, 16)),
+            onTap: () => Navigator.pop(context, a),
+          ),
+      ],
+    ),
+  );
+}
+
+/// Asks for a new rule: app or site, its name, and the wait. Returns ("app:snapchat", "7d") or null.
+Future<(String, String)?> addRule(BuildContext context) {
+  final pal = Pal.of(context);
+  return showModalBottomSheet<(String, String)>(
+    context: context,
+    backgroundColor: pal.card,
+    showDragHandle: true,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    builder: (context) => const RuleSheet(),
+  );
+}
+
+class RuleSheet extends StatefulWidget {
+  const RuleSheet({super.key});
+
+  @override
+  State<RuleSheet> createState() => _RuleSheetState();
+}
+
+class _RuleSheetState extends State<RuleSheet> {
+  static const waits = [('1 day', '24'), ('3 days', '72'), ('1 week', '7d'), ('30 days', '30d'), ('Never', 'never')];
+  String kind = 'app';
+  int wait = 2;
+  final name = TextEditingController();
+
+  @override
+  void dispose() {
+    name.dispose();
+    super.dispose();
+  }
+
+  /// Rule names are plain: no spaces, no web address parts.
+  String get clean {
+    var n = name.text.trim().toLowerCase().replaceAll(' ', '');
+    for (final p in ['https://', 'http://', 'www.']) {
+      if (n.startsWith(p)) n = n.substring(p.length);
+    }
+    return n.split('/').first;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.of(context).viewInsets.bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Add a rule', style: ink(context, 20, FontWeight.w800)),
+          const SizedBox(height: 4),
+          Text('Unblocking it will wait this long, even when your time lock is shorter.', style: soft(context, 14)),
+          const SizedBox(height: 16),
+          Choices<String>(
+            values: const ['app', 'site'],
+            selected: kind,
+            label: (v) => v == 'app' ? 'An app' : 'A site',
+            onPick: (v) => setState(() => kind = v),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: name,
+                  autocorrect: false,
+                  keyboardType: kind == 'site' ? TextInputType.url : TextInputType.text,
+                  style: ink(context, 16),
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: kind == 'app' ? 'A word in its name, like snapchat' : 'example.com',
+                    hintStyle: soft(context, 15),
+                    filled: true,
+                    fillColor: pal.chip,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                  ),
+                ),
+              ),
+              if (kind == 'app') ...[
+                const SizedBox(width: 8),
+                PButton(
+                  'Pick',
+                  look: Look.secondary,
+                  height: 52,
+                  wide: false,
+                  radius: 12,
+                  size: 15,
+                  onTap: () async {
+                    final app = await pickApp(context, title: 'Pick an app for the rule');
+                    if (app != null) setState(() => name.text = app.pkg);
+                  },
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            kind == 'app'
+                ? 'It covers every app you install with this word (4 letters or more) in its name. Picking an app covers just that one.'
+                : 'It covers the site and everything under it.',
+            style: soft(context, 13.5),
+          ),
+          const SizedBox(height: 16),
+          Text('Unblocking waits', style: ink(context, 15, FontWeight.w700)),
+          const SizedBox(height: 8),
+          LayoutBuilder(
+            builder: (context, box) => Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (i, (label, _)) in waits.indexed)
+                  SizedBox(
+                    width: (box.maxWidth - 16) / 3,
+                    child: PButton(
+                      label,
+                      look: i == wait ? Look.primary : Look.secondary,
+                      height: 44,
+                      radius: 12,
+                      size: 15,
+                      onTap: () => setState(() => wait = i),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          PButton('Add rule', onTap: clean.length < 2 ? null : () => Navigator.pop(context, ('$kind:$clean', waits[wait].$2))),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pass length or time lock as any amount: a number box, two units and a Set button.
+class LengthPicker extends StatefulWidget {
+  const LengthPicker({super.key, required this.title, required this.note, required this.value, required this.units, required this.onSet});
+
+  final String title;
+  final String note;
+
+  /// The current value, in the smaller unit's size (minutes for passes, hours for the lock).
+  final int value;
+
+  /// Two units with their size in the smaller unit, like ('minutes', 1), ('hours', 60).
+  final List<(String, int)> units;
+  final ValueChanged<int> onSet;
+
+  @override
+  State<LengthPicker> createState() => _LengthPickerState();
+}
+
+class _LengthPickerState extends State<LengthPicker> {
+  final box = TextEditingController();
+  int unit = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    fill();
+  }
+
+  @override
+  void didUpdateWidget(LengthPicker old) {
+    super.didUpdateWidget(old);
+    if (old.value != widget.value) fill();
+  }
+
+  void fill() {
+    unit = widget.value % widget.units[1].$2 == 0 ? 1 : 0;
+    box.text = '${widget.value ~/ widget.units[unit].$2}';
+  }
+
+  String shown() {
+    final (name, size) = widget.value % widget.units[1].$2 == 0 ? widget.units[1] : widget.units[0];
+    final n = widget.value ~/ size;
+    return '$n ${n == 1 ? name.substring(0, name.length - 1) : name}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SettingRow(
+          title: widget.title,
+          note: widget.note,
+          trailing: Text(shown(), style: ink(context, 16, FontWeight.w600)),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            SizedBox(
+              width: 72,
+              height: 44,
+              child: TextField(
+                controller: box,
+                keyboardType: TextInputType.number,
+                textAlign: TextAlign.center,
+                style: ink(context, 16),
+                decoration: InputDecoration(
+                  contentPadding: EdgeInsets.zero,
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: pal.input, width: 1.5),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: blue, width: 2),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            for (final (i, (name, _)) in widget.units.indexed) ...[
+              Expanded(
+                child: PButton(name, look: unit == i ? Look.primary : Look.secondary, height: 44, radius: 12, size: 15, onTap: () => setState(() => unit = i)),
+              ),
+              const SizedBox(width: 8),
+            ],
+            PButton(
+              'Set',
+              look: Look.secondary,
+              height: 44,
+              wide: false,
+              radius: 12,
+              size: 15,
+              onTap: () {
+                final n = int.tryParse(box.text.trim());
+                if (n == null || n <= 0) return;
+                FocusScope.of(context).unfocus();
+                widget.onSet(n * widget.units[unit].$2);
+              },
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}

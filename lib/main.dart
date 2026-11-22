@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
-import 'home.dart';
-import 'paladin.dart';
-import 'tour.dart';
-import 'widgets.dart';
+import 'platform/models.dart';
+import 'platform/paladin.dart';
+import 'screens/home.dart';
+import 'screens/tour.dart';
+import 'widgets/widgets.dart';
 
 void main() => runApp(const PaladinApp());
 
@@ -59,19 +60,28 @@ class _StartState extends State<Start> {
         child: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(failed ? "Paladin couldn't read its settings." : 'Starting…', textAlign: TextAlign.center, style: ink(context, 17, FontWeight.w600)),
-              if (failed) ...[
-                const SizedBox(height: 8),
-                Text('Protection stays on meanwhile. Try again, or restart the phone if this keeps happening.',
-                    textAlign: TextAlign.center, style: soft(context, 15)),
-                const SizedBox(height: 20),
-                PButton('Try again', onTap: () {
-                  setState(() => error = null);
-                  load();
-                }),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(failed ? "Paladin couldn't read its settings." : 'Starting…', textAlign: TextAlign.center, style: ink(context, 17, FontWeight.w600)),
+                if (failed) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Protection stays on meanwhile. Try again, or restart the phone if this keeps happening.',
+                    textAlign: TextAlign.center,
+                    style: soft(context, 15),
+                  ),
+                  const SizedBox(height: 20),
+                  PButton(
+                    'Try again',
+                    onTap: () {
+                      setState(() => error = null);
+                      load();
+                    },
+                  ),
+                ],
               ],
-            ]),
+            ),
           ),
         ),
       );

@@ -1,0 +1,264 @@
+import 'package:flutter/material.dart';
+
+import 'theme.dart';
+
+/// The page: its colour, plus the soft gold light at the top in the light theme.
+class Backdrop extends StatelessWidget {
+  const Backdrop({super.key, required this.child, this.bottom});
+
+  final Widget child;
+  final Widget? bottom;
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return Scaffold(
+      bottomNavigationBar: bottom,
+      body: Stack(
+        children: [
+          if (pal.glow)
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment.topCenter,
+                    radius: 0.9,
+                    colors: [const Color(0x4DFFD978), const Color(0x00FFD978)],
+                    transform: const _Squash(0.55),
+                  ),
+                ),
+              ),
+            ),
+          SafeArea(child: child),
+        ],
+      ),
+    );
+  }
+}
+
+/// Flattens the gradient into an ellipse, like the design's 560x300 glow.
+class _Squash extends GradientTransform {
+  const _Squash(this.y);
+  final double y;
+
+  @override
+  Matrix4 transform(Rect bounds, {TextDirection? textDirection}) {
+    final top = Offset(bounds.center.dx, bounds.top);
+    return Matrix4.identity()
+      ..translateByDouble(top.dx, top.dy, 0, 1)
+      ..scaleByDouble(1.0, y * bounds.width / bounds.height * 1.6, 1, 1)
+      ..translateByDouble(-top.dx, -top.dy, 0, 1);
+  }
+}
+
+class Logo extends StatelessWidget {
+  const Logo({super.key, this.height = 44});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Image.asset('assets/logo.png', height: height, filterQuality: FilterQuality.medium);
+}
+
+class Header extends StatelessWidget {
+  const Header({super.key});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 48,
+    child: Row(
+      children: [
+        const SizedBox(width: 4),
+        const Logo(height: 26),
+        const SizedBox(width: 10),
+        Text('Paladin', style: ink(context, 22, FontWeight.w800).copyWith(letterSpacing: -0.2)),
+      ],
+    ),
+  );
+}
+
+/// A white (or navy) card with the design's rounded corners, border and soft shadow.
+class PCard extends StatelessWidget {
+  const PCard({super.key, this.title, this.note, required this.children, this.padding = const EdgeInsets.fromLTRB(20, 18, 20, 20)});
+
+  final String? title;
+  final String? note;
+  final List<Widget> children;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: padding,
+      decoration: BoxDecoration(
+        color: pal.card,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: pal.border),
+        boxShadow: pal.shadow
+            ? const [
+                BoxShadow(color: Color(0x0D14285A), blurRadius: 2, offset: Offset(0, 1)),
+                BoxShadow(color: Color(0x0C14285A), blurRadius: 24, spreadRadius: -4, offset: Offset(0, 8)),
+              ]
+            : null,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (title != null) Text(title!, style: ink(context, 20, FontWeight.w800)),
+          if (note != null) ...[const SizedBox(height: 4), Text(note!, style: soft(context, 14))],
+          if (title != null || note != null) const SizedBox(height: 12),
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+class Line extends StatelessWidget {
+  const Line({super.key, this.space = 0});
+
+  final double space;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.symmetric(vertical: space),
+    child: Container(height: 1, color: Pal.of(context).divider),
+  );
+}
+
+/// A small rounded tile holding a line icon, used in lists.
+class IconTile extends StatelessWidget {
+  const IconTile(this.icon, {super.key});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 40,
+    height: 40,
+    decoration: BoxDecoration(color: Pal.of(context).chip, borderRadius: BorderRadius.circular(10)),
+    child: Icon(icon, size: 20, color: Pal.of(context).ink),
+  );
+}
+
+/// A list of tappable rows with a chevron, like Pause and Remove under "More".
+class MoreList extends StatelessWidget {
+  const MoreList({super.key, required this.rows});
+
+  final List<(String, String, VoidCallback)> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: pal.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: pal.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (final (i, (title, sub, onTap)) in rows.indexed) ...[
+            if (i > 0) const Line(),
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 12, 14, 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(title, style: ink(context, 16, FontWeight.w600)),
+                            const SizedBox(height: 2),
+                            Text(sub, style: soft(context, 13.5)),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.chevron_right_rounded, color: pal.soft),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class Footer extends StatelessWidget {
+  const Footer({super.key});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      Icon(Icons.lock_outline_rounded, size: 15, color: Pal.of(context).soft),
+      const SizedBox(width: 6),
+      Text('Works offline. Nothing leaves this phone.', style: soft(context, 13)),
+    ],
+  );
+}
+
+/// Back, "Step n of 4" and the progress segments at the top of each tour page.
+class StepHeader extends StatelessWidget {
+  const StepHeader({super.key, required this.step, this.onBack});
+
+  final int step;
+  final VoidCallback? onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return Column(
+      children: [
+        SizedBox(
+          height: 44,
+          child: Row(
+            children: [
+              if (onBack != null)
+                InkWell(
+                  onTap: onBack,
+                  borderRadius: BorderRadius.circular(10),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+                    child: Row(
+                      children: [
+                        Icon(Icons.chevron_left_rounded, color: pal.ink, size: 26),
+                        Text('Back', style: ink(context, 17, FontWeight.w600)),
+                      ],
+                    ),
+                  ),
+                ),
+              const Spacer(),
+              Text('Step $step of 4', style: soft(context, 15)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            for (var i = 1; i <= 4; i++) ...[
+              if (i > 1) const SizedBox(width: 6),
+              Expanded(
+                child: Container(
+                  height: 4,
+                  decoration: BoxDecoration(color: i <= step ? blue : pal.track, borderRadius: BorderRadius.circular(2)),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+}

@@ -8,9 +8,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:paladin/home.dart';
-import 'package:paladin/tour.dart';
-import 'package:paladin/widgets.dart';
+import 'package:paladin/screens/home.dart';
+import 'package:paladin/screens/tour.dart';
+import 'package:paladin/widgets/widgets.dart';
 
 Future<void> loadFont(String family, List<String> files) async {
   final loader = FontLoader(family);
@@ -72,11 +72,7 @@ void main() {
     tester.view.physicalSize = Size(390 * 2, height * 2);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: paladinTheme(b),
-      home: screen,
-    ));
+    await tester.pumpWidget(MaterialApp(debugShowCheckedModeBanner: false, theme: paladinTheme(b), home: screen));
     await tester.runAsync(() async {
       for (final e in find.byType(Image).evaluate()) {
         await precacheImage((e.widget as Image).image, e);

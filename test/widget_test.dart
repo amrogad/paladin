@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:paladin/paladin.dart';
-import 'package:paladin/widgets.dart';
+import 'package:paladin/platform/models.dart';
+import 'package:paladin/widgets/widgets.dart';
 
 void main() {
   test('wait text reads in days, hours and minutes', () {
@@ -30,10 +30,16 @@ void main() {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(
-      theme: paladinTheme(Brightness.light),
-      home: Builder(builder: (context) => Scaffold(body: TextButton(onPressed: () async => got = await addRule(context), child: const Text('open')))),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: paladinTheme(Brightness.light),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(onPressed: () async => got = await addRule(context), child: const Text('open')),
+          ),
+        ),
+      ),
+    );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('A site'));
@@ -51,10 +57,16 @@ void main() {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(
-      theme: paladinTheme(Brightness.light),
-      home: Builder(builder: (context) => Scaffold(body: TextButton(onPressed: () async => got = await addRule(context), child: const Text('open')))),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: paladinTheme(Brightness.light),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(onPressed: () async => got = await addRule(context), child: const Text('open')),
+          ),
+        ),
+      ),
+    );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add rule'));

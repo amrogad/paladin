@@ -1,0 +1,187 @@
+import 'package:flutter/material.dart';
+
+import 'theme.dart';
+
+enum Look { primary, secondary, plain }
+
+/// A button in one of the design's three styles.
+class PButton extends StatelessWidget {
+  const PButton(this.label, {super.key, required this.onTap, this.look = Look.primary, this.height = 52, this.wide = true, this.radius = 14, this.size = 16});
+
+  final String label;
+  final VoidCallback? onTap;
+  final Look look;
+  final double height;
+  final bool wide;
+  final double radius;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    final (fill, color) = switch (look) {
+      Look.primary => (blue, Colors.white),
+      Look.secondary => (pal.chip, pal.ink),
+      Look.plain => (Colors.transparent, pal.ink),
+    };
+    return SizedBox(
+      width: wide ? double.infinity : null,
+      height: height,
+      child: Material(
+        color: fill,
+        borderRadius: BorderRadius.circular(radius),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(radius),
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: wide ? 0 : 16),
+            child: Center(
+              child: Text(
+                label,
+                style: TextStyle(fontSize: size, fontWeight: FontWeight.w600, color: color),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Equal-width picks in one row, like 1 hour / 24 hours / 3 days / 7 days.
+class Choices<T> extends StatelessWidget {
+  const Choices({super.key, required this.values, required this.selected, required this.label, required this.onPick});
+
+  final List<T> values;
+  final T selected;
+  final String Function(T) label;
+  final ValueChanged<T> onPick;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      for (final (i, v) in values.indexed) ...[
+        if (i > 0) const SizedBox(width: 8),
+        Expanded(
+          child: PButton(
+            label(v),
+            look: v == selected ? Look.primary : Look.secondary,
+            height: 44,
+            radius: 12,
+            size: 15,
+            onTap: v == selected ? null : () => onPick(v),
+          ),
+        ),
+      ],
+    ],
+  );
+}
+
+/// The design's switch: a blue pill with a white knob that carries a check when on.
+class PSwitch extends StatelessWidget {
+  const PSwitch({super.key, required this.value, required this.onChanged});
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return Semantics(
+      toggled: value,
+      child: GestureDetector(
+        onTap: () => onChanged(!value),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          width: 52,
+          height: 32,
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            color: value ? blue : pal.track.withValues(alpha: pal.track.a * 2),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+          child: Container(
+            width: 26,
+            height: 26,
+            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+            child: value ? const Icon(Icons.check_rounded, size: 17, color: blue) : null,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A row with a title and a note on the left and a control on the right.
+class SettingRow extends StatelessWidget {
+  const SettingRow({super.key, required this.title, this.note, required this.trailing});
+
+  final String title;
+  final String? note;
+  final Widget trailing;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: ink(context, 17, FontWeight.w600)),
+            if (note != null) ...[const SizedBox(height: 2), Text(note!, style: soft(context, 14))],
+          ],
+        ),
+      ),
+      const SizedBox(width: 12),
+      trailing,
+    ],
+  );
+}
+
+class Counter extends StatelessWidget {
+  const Counter({super.key, required this.value, required this.onChanged, this.min = 0, this.max = 14});
+
+  final int value;
+  final int min;
+  final int max;
+  final ValueChanged<int> onChanged;
+
+  Widget _round(BuildContext context, IconData icon, VoidCallback? onTap) {
+    final pal = Pal.of(context);
+    return Material(
+      color: pal.chip,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(width: 44, height: 44, child: Icon(icon, size: 20, color: onTap == null ? pal.soft : pal.ink)),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      _round(context, Icons.remove_rounded, value > min ? () => onChanged(value - 1) : null),
+      SizedBox(
+        width: 40,
+        child: Text('$value', textAlign: TextAlign.center, style: ink(context, 20, FontWeight.w600)),
+      ),
+      _round(context, Icons.add_rounded, value < max ? () => onChanged(value + 1) : null),
+    ],
+  );
+}
+
+class Progress extends StatelessWidget {
+  const Progress({super.key, required this.value});
+
+  final double value;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(2),
+    child: LinearProgressIndicator(value: value, minHeight: 4, color: blue, backgroundColor: Pal.of(context).track),
+  );
+}

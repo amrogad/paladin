@@ -2,8 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'paladin.dart';
-import 'widgets.dart';
+import '../platform/models.dart';
+import '../platform/paladin.dart';
+import '../widgets/widgets.dart';
 
 /// Pairing over the home Wi-Fi: one device shows a 6-digit code, the other types it in.
 class PairScreen extends StatefulWidget {
@@ -94,10 +95,13 @@ class _PairScreenState extends State<PairScreen> {
               borderRadius: BorderRadius.circular(10),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.chevron_left_rounded, color: Pal.of(context).ink, size: 26),
-                  Text('Back', style: ink(context, 17, FontWeight.w600)),
-                ]),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.chevron_left_rounded, color: Pal.of(context).ink, size: 26),
+                    Text('Back', style: ink(context, 17, FontWeight.w600)),
+                  ],
+                ),
               ),
             ),
           ),
@@ -119,12 +123,14 @@ class _PairScreenState extends State<PairScreen> {
                 if (i > 0) const Line(),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(children: [
-                    const IconTile(Icons.computer_rounded),
-                    const SizedBox(width: 14),
-                    Expanded(child: Text(o.name, style: ink(context, 17))),
-                    PButton('Pair', height: 44, wide: false, radius: 12, size: 15, onTap: () => join(o)),
-                  ]),
+                  child: Row(
+                    children: [
+                      const IconTile(Icons.computer_rounded),
+                      const SizedBox(width: 14),
+                      Expanded(child: Text(o.name, style: ink(context, 17))),
+                      PButton('Pair', height: 44, wide: false, radius: 12, size: 15, onTap: () => join(o)),
+                    ],
+                  ),
                 ),
               ],
             ],
