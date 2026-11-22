@@ -41,6 +41,10 @@ object Guard {
     private val NEVER_HIDE = setOf(
         "com.google.android.webview", "com.android.webview", "com.google.android.trichromelibrary",
         "com.google.android.gms", "com.android.vending", "com.google.android.gsf",
+        // A rule can't take away the phone's own basics: Settings, calls and messages.
+        "com.android.settings", "com.android.phone", "com.android.systemui", "com.android.dialer",
+        "com.google.android.dialer", "com.android.contacts", "com.google.android.contacts", "com.android.mms",
+        "com.google.android.apps.messaging", "com.android.emergency",
     )
     /** The two family filters by address, for testing whether this network lets them through. */
     private const val DNS_IP = "194.242.2.6"

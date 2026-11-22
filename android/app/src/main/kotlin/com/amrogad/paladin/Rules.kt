@@ -247,20 +247,13 @@ data class Rules(
             if (child(c) && !parentOk && ruleLoosens(c, name, wait)) return "That needs the parent PIN."
             val reply = Core.run(c, "set", "rule:${name.trim()} ${wait.trim()}", parentOk)
             Guard.apply(c)
-            return reply
+            // Without device owner Paladin can't hide apps or set the browser's blocked pages.
+            return if (Guard.owner(c)) reply else "$reply On this phone's setup, rules follow your other devices but don't block apps or sites here."
         }
 
-        private fun ruleLoosens(c: Context, name: String, wait: String): Boolean {
-            val now = Guard.customRules(c)[name.trim().lowercase()] ?: 0L
-            val w = wait.trim().lowercase()
-            val next = when {
-                w == "never" -> Guard.NEVER
-                w == "off" -> 0L
-                w.endsWith("d") -> (w.dropLast(1).toLongOrNull() ?: return false) * 24
-                else -> w.removeSuffix("h").toLongOrNull() ?: return false
-            }
-            return next < now
-        }
+        /** The core reads the name and wait the same way it applies them; anything it can't read counts as loosening. */
+        private fun ruleLoosens(c: Context, name: String, wait: String): Boolean =
+            Core.run(c, "rule-loosens", "rule:${name.trim()} ${wait.trim()}") != "no"
 
         // ---- the phone's own requests ----
 

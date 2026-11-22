@@ -323,7 +323,7 @@ class _HomeState extends State<Home> {
         for (final (i, r) in st.customRules.indexed) ...[
           if (i > 0) const Line(),
           Builder(builder: (context) {
-            final leaving = waiting.any((w) => w.contains('remove the rule for the ${r.kind} ${r.name}'));
+            final leaving = waiting.contains('remove the rule for the ${r.kind} ${r.name}');
             final sub = leaving
                 ? 'Removal is waiting (see Pending)'
                 : r.never
