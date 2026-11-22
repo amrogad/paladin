@@ -23,9 +23,24 @@ android {
         versionName = flutter.versionName
     }
 
+    // The release key lives outside the repo (android/key.properties points at it), so nothing that can read
+    // the code can sign a Paladin that installs over the phone's.
+    val keyFile = rootProject.file("key.properties")
+    signingConfigs {
+        if (keyFile.exists()) {
+            val p = java.util.Properties().apply { keyFile.inputStream().use { load(it) } }
+            create("release") {
+                storeFile = file(p.getProperty("storeFile"))
+                storePassword = p.getProperty("storePassword")
+                keyAlias = p.getProperty("keyAlias")
+                keyPassword = p.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (keyFile.exists()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
 }
