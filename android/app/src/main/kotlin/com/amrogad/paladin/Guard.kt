@@ -55,8 +55,8 @@ object Guard {
     )
     /** Reddit's adult-content settings, and the old site that has no NSFW hiding. */
     private const val REDDIT_BLOCKS = """["reddit.com/settings","reddit.com/prefs","reddit.com/over18","old.reddit.com","np.reddit.com","i.reddit.com"]"""
-    /** enhanced-h264ify and SponsorBlock. */
-    private val BROWSER_EXTENSIONS = listOf("omkfmpieigblcllmkgbflkikinpkodlk", "mnjggcdmjocbbbhaepdhchncahnbgone")
+    /** enhanced-h264ify, SponsorBlock and uBlock Origin (Quetta's own blocker is weak). */
+    private val BROWSER_EXTENSIONS = listOf("omkfmpieigblcllmkgbflkikinpkodlk", "mnjggcdmjocbbbhaepdhchncahnbgone", "cjpalhdlnbpafiamejdnhcphjbkeiagm")
 
     /** What each browser is told: no secure DNS of its own, and no extensions beyond the ones picked here,
      *  since an extension could carry a proxy past the DNS filter. */
