@@ -125,7 +125,8 @@ object Guard {
         if (!prefs(c).getBoolean("baseline", false)) {
             val all = set(c, "allowed")
             c.packageManager.getInstalledPackages(0).forEach { all.add(it.packageName) }
-            prefs(c).edit().putStringSet("allowed", all).putBoolean("baseline", true).commit()
+            prefs(c).edit().putStringSet("allowed", all).putBoolean("baseline", true)
+                .putLong("owner_at", System.currentTimeMillis()).putBoolean("pass_fix", true).commit()
         }
         pruneAllowed(c)
         val d = dpm(c)
@@ -145,6 +146,11 @@ object Guard {
             d.setPermissionGrantState(admin(c), c.packageName, android.Manifest.permission.POST_NOTIFICATIONS, DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED)
         }
         Core.ensureOpen(c)
+        // Phones set up before the tour showed got a 1-hour pass by default; the agreed length is 2 hours.
+        if (!prefs(c).getBoolean("pass_fix", false)) {
+            if (Core.view(c).getJSONObject("settings").optInt("pass_minutes") == 60) Core.run(c, "set", "pass-minutes 120", parentOk = true)
+            prefs(c).edit().putBoolean("pass_fix", true).commit()
+        }
         apply(c)
         c.startForegroundService(Intent(c, Watch::class.java))
         Tick.schedule(c)

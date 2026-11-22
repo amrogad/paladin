@@ -389,7 +389,7 @@ class _HomeState extends State<Home> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(r.name, style: ink(context, 17)),
+                          Text(r.kind == 'app' && r.name.isNotEmpty ? r.name[0].toUpperCase() + r.name.substring(1) : r.name, style: ink(context, 17)),
                           Text(sub, style: soft(context, 13.5)),
                         ],
                       ),

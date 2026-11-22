@@ -16,7 +16,7 @@ data class Rules(
     val blockInstalls: Boolean = true,
     val dnsFilter: Boolean = true,
     val passesPerWeek: Int = 4,
-    val passMinutes: Int = 60,
+    val passMinutes: Int = 120,
     val delayHours: Int = 24,
     val protectedApps: List<String> = listOf(Guard.BROWSER, "org.cygnusx1.continuum"),
     val setupDone: Boolean = false,
@@ -40,8 +40,9 @@ data class Rules(
         /** The phone's own part, as saved. The shared numbers here are only a starting point for the core. */
         fun load(c: Context): Rules {
             val p = Guard.prefs(c)
-            // Setting Paladin as owner takes the app baseline before the tour runs, so only a saved tour counts as done.
-            val text = p.getString("rules", null) ?: return Rules()
+            // Setting Paladin as owner takes the app baseline before the tour runs, so a phone set up since then
+            // (owner_at) still gets the tour. One set up before that already runs with its rules: no tour.
+            val text = p.getString("rules", null) ?: return Rules(setupDone = p.getBoolean("baseline", false) && !p.contains("owner_at"))
             val o = JSONObject(text)
             val apps = o.optJSONArray("protectedApps") ?: JSONArray()
             return Rules(
@@ -49,7 +50,7 @@ data class Rules(
                 blockInstalls = o.optBoolean("blockInstalls", true),
                 dnsFilter = o.optBoolean("dnsFilter", true),
                 passesPerWeek = o.optInt("passesPerWeek", 4),
-                passMinutes = o.optInt("passMinutes", 60),
+                passMinutes = o.optInt("passMinutes", 120),
                 delayHours = o.optInt("delayHours", 24),
                 protectedApps = (0 until apps.length()).map { apps.getString(it) },
                 setupDone = o.optBoolean("setupDone", false),
@@ -452,7 +453,7 @@ data class Rules(
                     "blockInstalls" to r.blockInstalls,
                     "dnsFilter" to s.optBoolean("site_filter", true),
                     "passesPerWeek" to s.optInt("passes_per_week", 4),
-                    "passMinutes" to s.optInt("pass_minutes", 60),
+                    "passMinutes" to s.optInt("pass_minutes", 120),
                     "delayHours" to s.optInt("delay_hours", 24),
                 ),
                 "protected" to r.protectedApps.map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
