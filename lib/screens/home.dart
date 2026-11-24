@@ -225,7 +225,6 @@ class _HomeState extends State<Home> {
           ],
         ),
     ];
-    rules.add(notesCard(st));
     final apps = [
       rulesCard(st),
       PCard(
@@ -304,6 +303,7 @@ class _HomeState extends State<Home> {
       ),
     ];
     final more = [
+      notesCard(st),
       PCard(
         title: 'Other devices',
         note: st.paired ? (st.peers > 0 ? 'Synced over Wi-Fi.' : 'Ready to sync.') : 'Share rules and passes over Wi-Fi.',
@@ -476,7 +476,10 @@ class _HomeState extends State<Home> {
                 if (n.state == 'open')
                   PButton('Show', height: 44, wide: false, radius: 12, size: 15, onTap: () => showNote(n))
                 else if (n.state == 'sealed')
-                  PButton('Ask', look: Look.secondary, height: 44, wide: false, radius: 12, size: 15, onTap: () => act('noteAsk', {'id': n.id})),
+                  PButton('Ask', look: Look.secondary, height: 44, wide: false, radius: 12, size: 15, onTap: () => act('noteAsk', {'id': n.id}))
+                else
+                  // Stops the wait; the note stays locked.
+                  PButton('Cancel', look: Look.secondary, height: 44, wide: false, radius: 12, size: 15, onTap: () => act('noteClose', {'id': n.id})),
                 IconButton(
                   tooltip: 'Delete note',
                   onPressed: () => deleteNote(n),

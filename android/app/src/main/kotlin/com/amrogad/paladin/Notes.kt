@@ -91,7 +91,7 @@ object Notes {
 
     fun close(c: Context, id: Int): String {
         val reply = Core.run(c, "note-close", id.toString())
-        return if (failed(reply)) reply else "Locked again."
+        return if (failed(reply)) reply else "The note is locked."
     }
 
     fun delete(c: Context, id: Int): String {

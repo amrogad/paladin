@@ -128,7 +128,7 @@ void main() {
     });
 
     testWidgets('rules tall ${b.name}', (tester) async {
-      await shoot(tester, 'home-2c-rules-notes', const Home(), b, height: 1900, taps: ['nav:Rules']);
+      await shoot(tester, 'home-5b-more-notes', const Home(), b, height: 1400, taps: ['nav:More']);
     });
 
     testWidgets('apps tall ${b.name}', (tester) async {
@@ -136,7 +136,7 @@ void main() {
     });
 
     testWidgets('note sheet ${b.name}', (tester) async {
-      await shoot(tester, 'home-2d-note-sheet', const Home(), b, taps: ['nav:Rules', '+  Lock a note']);
+      await shoot(tester, 'home-2d-note-sheet', const Home(), b, taps: ['nav:More', '+  Lock a note']);
     });
 
     testWidgets('app picker ${b.name}', (tester) async {
@@ -148,11 +148,11 @@ void main() {
     });
 
     testWidgets('note shown ${b.name}', (tester) async {
-      await shoot(tester, 'home-2e-note-shown', const Home(), b, taps: ['nav:Rules', 'Show']);
+      await shoot(tester, 'home-2e-note-shown', const Home(), b, taps: ['nav:More', 'Show']);
     });
 
     testWidgets('note delete ${b.name}', (tester) async {
-      await shoot(tester, 'home-2f-note-delete', const Home(), b, taps: ['nav:Rules', 'tip:Delete note']);
+      await shoot(tester, 'home-2f-note-delete', const Home(), b, taps: ['nav:More', 'tip:Delete note']);
     });
 
     testWidgets('pair ${b.name}', (tester) async {
