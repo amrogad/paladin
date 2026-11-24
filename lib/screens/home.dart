@@ -448,6 +448,10 @@ class _HomeState extends State<Home> {
       title: 'Locked notes',
       note: 'Lock away a text, like a password. To read it, tap Ask and wait the time you picked. It then stays open for a day. Passes never open it.',
       children: [
+        if (st.notesBroken) ...[
+          Text('Your locked notes can\'t be read right now. Nothing was deleted; reopen Paladin to try again.', style: ink(context, 15)),
+          const SizedBox(height: 12),
+        ],
         for (final (i, n) in st.notes.indexed) ...[
           if (i > 0) const Line(),
           Padding(
@@ -488,7 +492,15 @@ class _HomeState extends State<Home> {
           look: Look.secondary,
           height: 48,
           onTap: () async {
-            final n = await sealNote(context);
+            // Nothing typed into the lock sheet shows up in screenshots or screen recordings.
+            await Paladin.call('secure', {'on': true});
+            final (String, String, int)? n;
+            try {
+              if (!mounted) return;
+              n = await sealNote(context);
+            } finally {
+              await Paladin.call('secure', {'on': false});
+            }
             if (n != null) await act('noteSeal', {'title': n.$1, 'text': n.$2, 'hours': n.$3});
           },
         ),
@@ -550,7 +562,7 @@ class _HomeState extends State<Home> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(color: pal.chip, borderRadius: BorderRadius.circular(12)),
-                child: SelectableText(text, style: ink(c, 17)),
+                child: Text(text, style: ink(c, 17)),
               ),
               const SizedBox(height: 20),
               Row(
@@ -580,7 +592,10 @@ class _HomeState extends State<Home> {
     } finally {
       await Paladin.call('secure', {'on': false});
     }
-    if (again == true) await act('noteClose', {'id': n.id});
+    if (again == true) {
+      if (copied) await Paladin.call('clearSecret');
+      await act('noteClose', {'id': n.id});
+    }
   }
 
   Widget appRow(App a, Widget trailing, {String? sub}) => Padding(

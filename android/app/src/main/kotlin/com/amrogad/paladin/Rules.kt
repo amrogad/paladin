@@ -516,7 +516,8 @@ data class Rules(
                     mapOf("kind" to kind, "name" to name, "hours" to h, "keep" to (k in kept))
                 },
                 "blocked" to Guard.set(c, "blocked").sorted().map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
-                "notes" to Notes.list(c).let { a ->
+                "notesBroken" to (Notes.list(c) == null),
+                "notes" to (Notes.list(c) ?: JSONArray()).let { a ->
                     (0 until a.length()).map { i ->
                         val o = a.getJSONObject(i)
                         mapOf("id" to o.getInt("id"), "title" to o.optString("title"), "hours" to o.optInt("hours"), "state" to o.optString("state"), "until" to o.optLong("until") * 1000)

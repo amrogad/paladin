@@ -103,6 +103,7 @@ class PaladinState {
   List<Rule> get customRules => [
     for (final r in (_m['customRules'] as List? ?? const [])) Rule(r['kind'] as String, r['name'] as String, (r['hours'] as num).toInt(), r['keep'] == true),
   ];
+  bool get notesBroken => _m['notesBroken'] == true;
   List<LockedNote> get notes => [
     for (final n in (_m['notes'] as List? ?? const []))
       LockedNote(n['id'] as int, n['title'] as String, (n['hours'] as num).toInt(), n['state'] as String, (n['until'] as num).toInt()),
