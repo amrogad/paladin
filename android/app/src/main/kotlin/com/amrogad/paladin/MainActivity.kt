@@ -85,6 +85,12 @@ class MainActivity : FlutterActivity() {
                     "noteClose" -> result.success(Notes.close(c, call.argument<Int>("id")!!))
                     "noteDelete" -> result.success(Notes.delete(c, call.argument<Int>("id")!!))
                     "noteText" -> result.success(Notes.text(c, call.argument<Int>("id")!!))
+                    "copySecret" -> {
+                        val clip = android.content.ClipData.newPlainText("Paladin note", call.argument<String>("text") ?: "")
+                        clip.description.extras = android.os.PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+                        getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(clip)
+                        result.success("ok")
+                    }
                     // While a note is on screen, screenshots and screen recording (adb's too) show nothing.
                     "secure" -> {
                         if (call.argument<Boolean>("on") == true) {

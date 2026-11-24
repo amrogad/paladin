@@ -242,7 +242,8 @@ data class Rules(
             // Remove always waits at least a day.
             gate(c, "remove", "", pin, maxOf(delayHours(c), 24) * HOUR)?.let { return it }
             Guard.remove(c)
-            return "Paladin let go of this phone. You can uninstall it now."
+            val notes = if (Notes.any(c)) " Uninstalling deletes your locked notes, so open any you still need first." else ""
+            return "Paladin let go of this phone. You can uninstall it now.$notes"
         }
 
         fun askApp(c: Context, pkg: String, pin: String?): String {

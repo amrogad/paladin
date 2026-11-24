@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../platform/models.dart';
 import '../platform/paladin.dart';
@@ -65,7 +64,7 @@ class _HomeState extends State<Home> {
   Future<void> goWithConfirm(Request r) async {
     final w = r.what.toLowerCase();
     final warn = w.contains('remove')
-        ? 'This removes Paladin from this phone for good.'
+        ? 'This removes Paladin from this phone for good.${(s?.notes.isNotEmpty ?? false) ? ' Uninstalling it deletes your locked notes.' : ''}'
         : w.contains('pause')
         ? 'This switches everything off until you resume.'
         : null;
@@ -357,8 +356,8 @@ class _HomeState extends State<Home> {
     return PCard(
       title: 'Your own rules',
       note: st.child
-          ? 'Removing one needs the parent PIN. A pass lifts rules unless they\'re kept in passes.'
-          : 'Removing one waits as long as the rule. A pass lifts rules unless they\'re kept in passes.',
+          ? 'Removing one needs the parent PIN. Passes lift your rules; tap the lock icon on one to keep it blocked in passes too.'
+          : 'Removing one waits as long as the rule. Passes lift your rules; tap the lock icon on one to keep it blocked in passes too.',
       children: [
         if (st.customRules.isEmpty) Text('No rules yet.', style: soft(context, 15)),
         for (final (i, r) in st.customRules.indexed) ...[
@@ -373,7 +372,7 @@ class _HomeState extends State<Home> {
                     : r.never
                     ? 'Never unblocks'
                     : 'Waits ${ruleWait(r.hours)}',
-                if (r.keep) lifting ? 'kept in passes until Pending ends' : 'kept in passes',
+                if (r.keep) lifting ? 'blocked in passes until Pending ends' : 'blocked in passes too',
               ].join(' · ');
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
@@ -392,7 +391,7 @@ class _HomeState extends State<Home> {
                     ),
                     if (!leaving && !lifting)
                       IconButton(
-                        tooltip: r.keep ? 'Let passes lift this rule' : 'Keep this rule in passes',
+                        tooltip: r.keep ? 'Let passes lift this rule' : 'Block in passes too',
                         onPressed: () => keepInPasses(r),
                         icon: Icon(r.keep ? Icons.lock_clock_rounded : Icons.lock_clock_outlined, color: r.keep ? blue : Pal.of(context).soft, size: 22),
                       ),
@@ -428,15 +427,15 @@ class _HomeState extends State<Home> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text(r.keep ? 'Let passes lift $name?' : 'Keep $name in passes?'),
+        title: Text(r.keep ? 'Let passes lift $name?' : 'Block $name in passes too?'),
         content: Text(
           r.keep
-              ? 'This waits as long as removing the rule. Until then, $name stays blocked during passes too.'
-              : 'During passes $name stays blocked like the rest of the week. This applies now.',
+              ? 'This waits as long as removing the rule. Until then, $name stays blocked during passes.'
+              : '$name stays blocked during passes, like the rest of the week. This applies now. Undoing it later waits as long as removing the rule.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Not now')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: Text(r.keep ? 'Ask' : 'Keep it')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text(r.keep ? 'Ask' : 'Block in passes')),
         ],
       ),
     );
@@ -447,7 +446,7 @@ class _HomeState extends State<Home> {
   Widget notesCard(PaladinState st) {
     return PCard(
       title: 'Locked notes',
-      note: 'Seal a text away, like a password. To read it, ask and wait its own wait; then it\'s open for a day. Passes never open a note.',
+      note: 'Lock away a text, like a password. To read it, tap Ask and wait the time you picked. It then stays open for a day. Passes never open it.',
       children: [
         for (final (i, n) in st.notes.indexed) ...[
           if (i > 0) const Line(),
@@ -464,8 +463,8 @@ class _HomeState extends State<Home> {
                       Text(n.title, style: ink(context, 17)),
                       Text(switch (n.state) {
                         'waiting' => 'Opens ${waitText(n.until)}',
-                        'open' => 'Open, seals ${waitText(n.until)}',
-                        _ => 'Sealed · waits ${ruleWait(n.hours)}',
+                        'open' => 'Open for ${waitText(n.until).replaceFirst('in ', '')}',
+                        _ => 'Locked · waits ${ruleWait(n.hours)}',
                       }, style: soft(context, 13.5)),
                     ],
                   ),
@@ -485,7 +484,7 @@ class _HomeState extends State<Home> {
         ],
         if (st.notes.isNotEmpty) const SizedBox(height: 12),
         PButton(
-          '+  Seal a note',
+          '+  Lock a note',
           look: Look.secondary,
           height: 48,
           onTap: () async {
@@ -502,7 +501,7 @@ class _HomeState extends State<Home> {
       context: context,
       builder: (c) => AlertDialog(
         title: Text('Delete "${n.title}"?'),
-        content: const Text('It\'s gone for good, unread. Keep a paper copy of anything you can\'t lose.'),
+        content: const Text('It\'s gone for good, and nobody can read it after. Keep a paper copy of anything you can\'t lose.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep it')),
           TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
@@ -514,15 +513,21 @@ class _HomeState extends State<Home> {
 
   /// Shows an open note. Screenshots and screen recording show nothing while it's on screen.
   Future<void> showNote(LockedNote n) async {
-    final text = await Paladin.call('noteText', {'id': n.id});
+    String text;
+    try {
+      text = await Paladin.call('noteText', {'id': n.id});
+    } catch (_) {
+      text = '';
+    }
     if (!mounted) return;
     if (text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('That note is sealed again.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('That note is locked again.')));
       await refresh();
       return;
     }
     await Paladin.call('secure', {'on': true});
     bool? again;
+    var copied = false;
     try {
       if (!mounted) return;
       final pal = Pal.of(context);
@@ -531,9 +536,10 @@ class _HomeState extends State<Home> {
         backgroundColor: pal.card,
         showDragHandle: true,
         isScrollControlled: true,
+        useSafeArea: true,
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
         builder: (c) => Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+          padding: EdgeInsets.fromLTRB(20, 0, 20, 28 + bottomInset(c)),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -550,18 +556,21 @@ class _HomeState extends State<Home> {
               Row(
                 children: [
                   Expanded(
-                    child: PButton(
-                      'Copy',
-                      look: Look.secondary,
-                      height: 48,
-                      onTap: () {
-                        Clipboard.setData(ClipboardData(text: text));
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied.')));
-                      },
+                    child: StatefulBuilder(
+                      builder: (c2, set) => PButton(
+                        copied ? 'Copied' : 'Copy',
+                        look: Look.secondary,
+                        height: 48,
+                        onTap: () async {
+                          // Marked as sensitive, so the keyboard's clipboard history and previews don't keep it.
+                          await Paladin.call('copySecret', {'text': text});
+                          set(() => copied = true);
+                        },
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Expanded(child: PButton('Seal it again', height: 48, onTap: () => Navigator.pop(c, true))),
+                  Expanded(child: PButton('Lock it again', height: 48, onTap: () => Navigator.pop(c, true))),
                 ],
               ),
             ],

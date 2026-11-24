@@ -63,7 +63,7 @@ object Notes {
         if (text.length > 4000) return "A note holds 4000 characters at most."
         val arg = JSONObject().put("title", title.trim()).put("sealed", encrypt(text)).put("hours", hours).toString()
         val reply = Core.run(c, "note-seal", arg)
-        return if (failed(reply)) reply else "Sealed. Reading it waits ${hoursText(hours)} from when you ask."
+        return if (failed(reply)) reply else "Locked. Reading it waits ${hoursText(hours)} from when you ask."
     }
 
     fun ask(c: Context, id: Int): String {
@@ -71,13 +71,13 @@ object Notes {
         return when {
             failed(reply) -> reply
             reply.contains("open") -> "It's open now."
-            else -> "Waiting. It opens when its wait is over; you can cancel it in Pending."
+            else -> "Asked. It opens when the wait is over. You can cancel it in Pending."
         }
     }
 
     fun close(c: Context, id: Int): String {
         val reply = Core.run(c, "note-close", id.toString())
-        return if (failed(reply)) reply else "Sealed again."
+        return if (failed(reply)) reply else "Locked again."
     }
 
     fun delete(c: Context, id: Int): String {
@@ -85,12 +85,20 @@ object Notes {
         return if (failed(reply)) reply else "Deleted \"$reply\"."
     }
 
-    /** The text, only while the note is open; null otherwise. */
+    /** The text, only while the note is open; null otherwise. A key the keystore lost (a phone reset or
+     *  restore) can't open it anymore, and says so instead of failing. */
     fun text(c: Context, id: Int): String? {
         val sealed = Core.run(c, "note-text", id.toString())
         if (sealed.isEmpty() || failed(sealed)) return null
-        return decrypt(sealed)
+        return try {
+            decrypt(sealed)
+        } catch (e: java.security.GeneralSecurityException) {
+            android.util.Log.w(Guard.TAG, "a note couldn't be decrypted", e)
+            "This note can't be read on this phone anymore: the key that locked it is gone. Use your paper copy, then delete this note."
+        }
     }
+
+    fun any(c: Context) = list(c).length() > 0
 
     /** Notes waiting to open, for the Pending tab. */
     fun waiting(c: Context): List<Map<String, Any>> {

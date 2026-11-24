@@ -148,7 +148,7 @@ String requestTitle(String what) {
   m = RegExp(r'^the (app|site) (\S+) never unblocks$').firstMatch(l);
   if (m != null) return '${m.group(1) == 'app' ? capitalized(m.group(2)!) : m.group(2)!} rule: never';
   m = RegExp(r'^passes lift the rule for the (app|site) (\S+)$').firstMatch(l);
-  if (m != null) return 'Lift in passes: ${m.group(1) == 'app' ? capitalized(m.group(2)!) : m.group(2)!}';
+  if (m != null) return 'Let passes lift: ${m.group(1) == 'app' ? capitalized(m.group(2)!) : m.group(2)!}';
   m = RegExp(r'^read the note "(.+)"$').firstMatch(l);
   if (m != null) return 'Read note: ${RegExp(r'"(.+)"$').firstMatch(w)!.group(1)}';
   m = RegExp(r'^a (\d+)-hour time lock$').firstMatch(l);

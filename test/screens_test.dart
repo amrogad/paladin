@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paladin/screens/home.dart';
+import 'package:paladin/screens/pair.dart';
 import 'package:paladin/screens/tour.dart';
 import 'package:paladin/widgets/widgets.dart';
 
@@ -70,13 +71,23 @@ void main() {
   setUp(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('paladin'), (call) async {
       if (call.method == 'state') return fakeState();
+      if (call.method == 'apps') {
+        return [for (final n in ['Calculator', 'Camera', 'Chrome', 'Clock', 'Contacts', 'Drive', 'Files', 'Gmail', 'Maps', 'Messages', 'Photos', 'Play Store', 'Settings', 'Spotify', 'Steam', 'WhatsApp', 'YouTube']) {'pkg': 'com.example.${n.toLowerCase().replaceAll(' ', '')}', 'label': n}];
+      }
+      if (call.method == 'noteText') return 'Tr0ub4dor&3-horse-battery';
+      if (call.method == 'pairOffers') return '[]';
       return '';
     });
   });
 
-  Future<void> shoot(WidgetTester tester, String name, Widget screen, Brightness b, {double height = 2400, List<String> taps = const []}) async {
-    tester.view.physicalSize = Size(390 * 2, height * 2);
-    tester.view.devicePixelRatio = 2;
+  // A Redmi Note 14 Pro: 1220 x 2712 pixels at about 2.75 per point, with a status bar and the
+  // gesture bar at the bottom, so anything the bars would cover shows up here.
+  const dpr = 2.75;
+  Future<void> shoot(WidgetTester tester, String name, Widget screen, Brightness b, {double height = 986, List<String> taps = const []}) async {
+    tester.view.physicalSize = Size(443 * dpr, height * dpr);
+    tester.view.devicePixelRatio = dpr;
+    tester.view.padding = const FakeViewPadding(top: 32 * dpr, bottom: 24 * dpr);
+    tester.view.viewPadding = const FakeViewPadding(top: 32 * dpr, bottom: 24 * dpr);
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(debugShowCheckedModeBanner: false, theme: paladinTheme(b), home: screen));
     await tester.runAsync(() async {
@@ -86,7 +97,14 @@ void main() {
     });
     await tester.pumpAndSettle();
     for (final t in taps) {
-      await tester.tap(t.startsWith('nav:') ? find.descendant(of: find.byType(NavigationBar), matching: find.text(t.substring(4))) : find.text(t));
+      final target = t.startsWith('nav:')
+          ? find.descendant(of: find.byType(NavigationBar), matching: find.text(t.substring(4)))
+          : t.startsWith('tip:')
+          ? find.byTooltip(t.substring(4)).first
+          : find.text(t).first;
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
       await tester.pumpAndSettle();
     }
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('../build/shots/$name-${b.name}.png'));
@@ -95,18 +113,18 @@ void main() {
   for (final b in Brightness.values) {
     for (final (i, tab) in ['Home', 'Rules', 'Apps', 'Pending', 'More'].indexed) {
       testWidgets('home $tab ${b.name}', (tester) async {
-        await shoot(tester, 'home-${i + 1}-${tab.toLowerCase()}', const Home(), b, height: 844, taps: i == 0 ? [] : ['nav:$tab']);
+        await shoot(tester, 'home-${i + 1}-${tab.toLowerCase()}', const Home(), b, taps: i == 0 ? [] : ['nav:$tab']);
       });
     }
 
     for (final (i, label) in ['welcome', 'guard', 'block', 'ready'].indexed) {
       testWidgets('tour $label ${b.name}', (tester) async {
-        await shoot(tester, 'tour-${i + 1}-$label', Tour(owner: true, onDone: () {}), b, height: 844, taps: ['Me', 'Continue', 'Continue'].take(i).toList());
+        await shoot(tester, 'tour-${i + 1}-$label', Tour(owner: true, onDone: () {}), b, taps: ['Me', 'Continue', 'Continue'].take(i).toList());
       });
     }
 
     testWidgets('rule sheet ${b.name}', (tester) async {
-      await shoot(tester, 'home-3b-rule-sheet', const Home(), b, height: 844, taps: ['nav:Apps', '+  Add a rule', 'A site']);
+      await shoot(tester, 'home-3b-rule-sheet', const Home(), b, taps: ['nav:Apps', '+  Add a rule', 'A site']);
     });
 
     testWidgets('rules tall ${b.name}', (tester) async {
@@ -118,15 +136,35 @@ void main() {
     });
 
     testWidgets('note sheet ${b.name}', (tester) async {
-      await shoot(tester, 'home-2d-note-sheet', const Home(), b, height: 1900, taps: ['nav:Rules', '+  Seal a note']);
+      await shoot(tester, 'home-2d-note-sheet', const Home(), b, taps: ['nav:Rules', '+  Lock a note']);
+    });
+
+    testWidgets('app picker ${b.name}', (tester) async {
+      await shoot(tester, 'home-3d-app-picker', const Home(), b, taps: ['nav:Apps', '+  Protect an app']);
+    });
+
+    testWidgets('keep dialog ${b.name}', (tester) async {
+      await shoot(tester, 'home-3e-keep-dialog', const Home(), b, taps: ['nav:Apps', 'tip:Block in passes too']);
+    });
+
+    testWidgets('note shown ${b.name}', (tester) async {
+      await shoot(tester, 'home-2e-note-shown', const Home(), b, taps: ['nav:Rules', 'Show']);
+    });
+
+    testWidgets('note delete ${b.name}', (tester) async {
+      await shoot(tester, 'home-2f-note-delete', const Home(), b, taps: ['nav:Rules', 'tip:Delete note']);
+    });
+
+    testWidgets('pair ${b.name}', (tester) async {
+      await shoot(tester, 'pair', const PairScreen(), b);
     });
 
     testWidgets('length sheet ${b.name}', (tester) async {
-      await shoot(tester, 'home-2b-length-sheet', const Home(), b, height: 844, taps: ['nav:Rules', 'Length']);
+      await shoot(tester, 'home-2b-length-sheet', const Home(), b, taps: ['nav:Rules', 'Length']);
     });
 
     testWidgets('pin ${b.name}', (tester) async {
-      await shoot(tester, 'tour-2-pin', Tour(owner: true, onDone: () {}), b, height: 844, taps: ['My child', '1', '2']);
+      await shoot(tester, 'tour-2-pin', Tour(owner: true, onDone: () {}), b, taps: ['My child', '1', '2']);
     });
   }
 }

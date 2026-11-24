@@ -157,26 +157,89 @@ Future<App?> pickApp(BuildContext context, {Set<String> exclude = const {}, Stri
   final apps = (await Paladin.apps()).where((a) => !exclude.contains(a.pkg)).toList();
   if (!context.mounted) return null;
   final pal = Pal.of(context);
+  // Opens almost to the top, so a long app list isn't stuck in the bottom half of the screen.
   return showModalBottomSheet<App>(
     context: context,
     backgroundColor: pal.card,
     showDragHandle: true,
+    isScrollControlled: true,
+    useSafeArea: true,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-    builder: (context) => ListView(
+    builder: (context) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.9,
+      minChildSize: 0.5,
+      maxChildSize: 0.95,
+      builder: (context, scroll) => AppList(apps: apps, title: title, scroll: scroll),
+    ),
+  );
+}
+
+/// The app picker's list, with a search box once there are enough apps to need one.
+class AppList extends StatefulWidget {
+  const AppList({super.key, required this.apps, required this.title, required this.scroll});
+
+  final List<App> apps;
+  final String title;
+  final ScrollController scroll;
+
+  @override
+  State<AppList> createState() => _AppListState();
+}
+
+class _AppListState extends State<AppList> {
+  String query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    final q = query.trim().toLowerCase();
+    final shown = [for (final a in widget.apps) if (q.isEmpty || a.label.toLowerCase().contains(q) || a.pkg.contains(q)) a];
+    return ListView(
+      controller: widget.scroll,
+      padding: EdgeInsets.only(bottom: 16 + MediaQuery.of(context).viewInsets.bottom + MediaQuery.of(context).viewPadding.bottom),
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-          child: Text(title, style: ink(context, 20, FontWeight.w800)),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          child: Text(widget.title, style: ink(context, 20, FontWeight.w800)),
         ),
-        for (final a in apps)
+        if (widget.apps.length > 8)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: TextField(
+              autocorrect: false,
+              style: ink(context, 16),
+              onChanged: (v) => setState(() => query = v),
+              decoration: InputDecoration(
+                hintText: 'Search apps',
+                hintStyle: soft(context, 15),
+                prefixIcon: Icon(Icons.search_rounded, color: pal.soft),
+                filled: true,
+                fillColor: pal.chip,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+              ),
+            ),
+          ),
+        if (shown.isEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+            child: Text(widget.apps.isEmpty ? 'No apps to pick.' : 'No app matches that.', style: soft(context, 15)),
+          ),
+        for (final a in shown)
           ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 20),
             title: Text(a.label, style: ink(context, 16)),
             onTap: () => Navigator.pop(context, a),
           ),
       ],
-    ),
-  );
+    );
+  }
+}
+
+/// Room at the bottom of a sheet: the keyboard when it's up, otherwise the phone's navigation bar.
+double bottomInset(BuildContext context) {
+  final m = MediaQuery.of(context);
+  return m.viewInsets.bottom > 0 ? m.viewInsets.bottom : m.viewPadding.bottom;
 }
 
 /// Asks for a new rule: app or site, its name, and the wait. Returns ("app:snapchat", "7d") or null.
@@ -188,6 +251,7 @@ Future<(String, String)?> addRule(BuildContext context) {
     showDragHandle: true,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    useSafeArea: true,
     builder: (context) => const RuleSheet(),
   );
 }
@@ -224,7 +288,7 @@ class _RuleSheetState extends State<RuleSheet> {
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + bottomInset(context)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -315,6 +379,7 @@ Future<(String, String, int)?> sealNote(BuildContext context) {
     showDragHandle: true,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    useSafeArea: true,
     builder: (context) => const NoteSheet(),
   );
 }
@@ -355,14 +420,14 @@ class _NoteSheetState extends State<NoteSheet> {
     final pal = Pal.of(context);
     final ready = title.text.trim().isNotEmpty && text.text.trim().isNotEmpty;
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + bottomInset(context)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Seal a note', style: ink(context, 22, FontWeight.w800)),
+          Text('Lock a note', style: ink(context, 22, FontWeight.w800)),
           const SizedBox(height: 6),
-          Text('Sealing is instant. Reading it later waits the time you pick.', style: soft(context, 15)),
+          Text('Locking is instant. Reading it later waits the time you pick.', style: soft(context, 15)),
           const SizedBox(height: 20),
           TextField(
             controller: title,
@@ -383,7 +448,7 @@ class _NoteSheetState extends State<NoteSheet> {
             style: ink(context, 16),
             onChanged: (_) => setState(() {}),
             decoration: box(
-              'The text to seal',
+              'The text to lock',
               pal,
               suffix: IconButton(
                 tooltip: hidden ? 'Show what you type' : 'Hide what you type',
@@ -418,7 +483,7 @@ class _NoteSheetState extends State<NoteSheet> {
           const SizedBox(height: 12),
           Text('Notes stay on this phone and never sync. Removing Paladin deletes them, so keep a paper copy of anything you can\'t lose.', style: soft(context, 14)),
           const SizedBox(height: 22),
-          PButton('Seal note', onTap: ready ? () => Navigator.pop(context, (title.text.trim(), text.text, waits[wait].$2)) : null),
+          PButton('Lock note', onTap: ready ? () => Navigator.pop(context, (title.text.trim(), text.text, waits[wait].$2)) : null),
         ],
       ),
     );
@@ -634,8 +699,9 @@ Future<T?> editSheet<T>(BuildContext context, String title, Widget Function(void
     showDragHandle: true,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    useSafeArea: true,
     builder: (c) => Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 28 + MediaQuery.of(c).viewInsets.bottom),
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 28 + bottomInset(c)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
