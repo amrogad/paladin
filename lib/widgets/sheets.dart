@@ -306,6 +306,125 @@ class _RuleSheetState extends State<RuleSheet> {
   }
 }
 
+/// Asks for a new locked note: its name, its text and its wait in hours. Returns null when closed.
+Future<(String, String, int)?> sealNote(BuildContext context) {
+  final pal = Pal.of(context);
+  return showModalBottomSheet<(String, String, int)>(
+    context: context,
+    backgroundColor: pal.card,
+    showDragHandle: true,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    builder: (context) => const NoteSheet(),
+  );
+}
+
+class NoteSheet extends StatefulWidget {
+  const NoteSheet({super.key});
+
+  @override
+  State<NoteSheet> createState() => _NoteSheetState();
+}
+
+class _NoteSheetState extends State<NoteSheet> {
+  static const waits = [('1 day', 24), ('3 days', 72), ('1 week', 168), ('2 weeks', 336), ('30 days', 720)];
+  int wait = 2;
+  bool hidden = true;
+  final title = TextEditingController();
+  final text = TextEditingController();
+
+  @override
+  void dispose() {
+    title.dispose();
+    text.dispose();
+    super.dispose();
+  }
+
+  InputDecoration box(String hint, Pal pal, {Widget? suffix}) => InputDecoration(
+    hintText: hint,
+    hintStyle: soft(context, 15),
+    filled: true,
+    fillColor: pal.chip,
+    counterText: '',
+    suffixIcon: suffix,
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    final ready = title.text.trim().isNotEmpty && text.text.trim().isNotEmpty;
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.of(context).viewInsets.bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Seal a note', style: ink(context, 22, FontWeight.w800)),
+          const SizedBox(height: 6),
+          Text('Sealing is instant. Reading it later waits the time you pick.', style: soft(context, 15)),
+          const SizedBox(height: 20),
+          TextField(
+            controller: title,
+            maxLength: 60,
+            style: ink(context, 16),
+            onChanged: (_) => setState(() {}),
+            decoration: box('Name, like Signing key', pal),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: text,
+            maxLength: 4000,
+            obscureText: hidden,
+            autocorrect: false,
+            enableSuggestions: false,
+            enableIMEPersonalizedLearning: false,
+            keyboardType: TextInputType.visiblePassword,
+            style: ink(context, 16),
+            onChanged: (_) => setState(() {}),
+            decoration: box(
+              'The text to seal',
+              pal,
+              suffix: IconButton(
+                tooltip: hidden ? 'Show what you type' : 'Hide what you type',
+                onPressed: () => setState(() => hidden = !hidden),
+                icon: Icon(hidden ? Icons.visibility_rounded : Icons.visibility_off_rounded, color: pal.soft),
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text('Reading it waits', style: ink(context, 16, FontWeight.w700)),
+          const SizedBox(height: 10),
+          LayoutBuilder(
+            builder: (context, b) => Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (i, (label, _)) in waits.indexed)
+                  SizedBox(
+                    width: (b.maxWidth - 16) / 3,
+                    child: PButton(
+                      label,
+                      look: i == wait ? Look.primary : Look.secondary,
+                      height: 44,
+                      radius: 12,
+                      size: 15,
+                      onTap: () => setState(() => wait = i),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text('Notes stay on this phone and never sync. Removing Paladin deletes them, so keep a paper copy of anything you can\'t lose.', style: soft(context, 14)),
+          const SizedBox(height: 22),
+          PButton('Seal note', onTap: ready ? () => Navigator.pop(context, (title.text.trim(), text.text, waits[wait].$2)) : null),
+        ],
+      ),
+    );
+  }
+}
+
 /// Pass length or time lock as any amount: a number box, two units and a Set button.
 class LengthPicker extends StatefulWidget {
   const LengthPicker({super.key, required this.title, this.note, required this.value, required this.units, required this.onSet, this.header = true});

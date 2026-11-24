@@ -245,8 +245,32 @@ object Guard {
             scan(c, rules)
             siteRules(c, rules)
         } else {
-            set(c, "blocked").forEach { d.setApplicationHidden(admin(c), it, false) }
+            // A pass or pause lifts everything except the rules the person keeps in passes.
+            val rules = customRules(c)
+            val kept = keptRules(c, rules)
+            val waited = set(c, "waited_ok")
+            set(c, "blocked").forEach { d.setApplicationHidden(admin(c), it, ruleHours(c, it, kept) > 0 && it !in waited) }
+            if (kept.keys.any { it.startsWith("app:") }) {
+                c.packageManager.getInstalledPackages(0).map { it.packageName }.filter { ruleHours(c, it, kept) > 0 }.forEach { check(c, it, rules) }
+            }
         }
+    }
+
+    /** The person's own rules that stay in force during passes, with their hours. The last ones read are kept,
+     *  so a core that doesn't answer never drops one. */
+    fun keptRules(c: Context, rules: Map<String, Long> = customRules(c)): Map<String, Long> {
+        val p = prefs(c)
+        val v = Core.view(c)
+        val text = if (v.optBoolean("broken", false)) {
+            p.getString("keep_cache", "[]") ?: "[]"
+        } else {
+            (v.optJSONObject("settings")?.optJSONArray("keep") ?: org.json.JSONArray()).toString().also {
+                if (it != p.getString("keep_cache", null)) p.edit().putString("keep_cache", it).apply()
+            }
+        }
+        val a = org.json.JSONArray(text)
+        val names = (0 until a.length()).map { a.getString(it) }.toSet()
+        return rules.filterKeys { it in names }
     }
 
     /** The person's own rules from the shared rules, as "app:snapchat" or "site:example.com" to hours. The
@@ -497,7 +521,8 @@ object Guard {
     @Synchronized
     fun check(c: Context, pkg: String, rules: Map<String, Long> = customRules(c)) {
         if (!owner(c) || allowed(c, pkg, rules)) return
-        if (!Rules.protectionOn(c)) return
+        // During a pass only the rules kept in passes still hide apps.
+        if (!Rules.protectionOn(c) && ruleHours(c, pkg, keptRules(c, rules)) == 0L) return
         val ruled = ruleHours(c, pkg, rules) > 0
         if (!ruled && !Rules.load(c).blockInstalls) return
         val ai = try {

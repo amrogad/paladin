@@ -13,10 +13,13 @@ class App {
 
 /// One of the person's own rules: an app or site whose unblocking waits [hours] (never at [ruleNever]).
 class Rule {
-  const Rule(this.kind, this.name, this.hours);
+  const Rule(this.kind, this.name, this.hours, [this.keep = false]);
   final String kind;
   final String name;
   final int hours;
+
+  /// Stays in force during passes.
+  final bool keep;
   String get key => '$kind:$name';
   bool get never => hours >= ruleNever;
 }
@@ -31,6 +34,17 @@ String ruleWait(int hours) => switch (hours) {
   _ when hours % 24 == 0 => '${hours ~/ 24} days',
   _ => '$hours hours',
 };
+
+/// A text sealed away. [state] is sealed, waiting or open; [until] is when it opens (waiting) or seals itself
+/// again (open), in milliseconds.
+class LockedNote {
+  const LockedNote(this.id, this.title, this.hours, this.state, this.until);
+  final int id;
+  final String title;
+  final int hours;
+  final String state;
+  final int until;
+}
 
 class Device {
   const Device(this.name, this.ago);
@@ -87,7 +101,11 @@ class PaladinState {
   List<App> get trusted => [for (final a in (_m['trusted'] as List? ?? const [])) App(a['pkg'] as String, a['label'] as String)];
   List<App> get blocked => [for (final a in _m['blocked'] as List) App(a['pkg'] as String, a['label'] as String)];
   List<Rule> get customRules => [
-    for (final r in (_m['customRules'] as List? ?? const [])) Rule(r['kind'] as String, r['name'] as String, (r['hours'] as num).toInt()),
+    for (final r in (_m['customRules'] as List? ?? const [])) Rule(r['kind'] as String, r['name'] as String, (r['hours'] as num).toInt(), r['keep'] == true),
+  ];
+  List<LockedNote> get notes => [
+    for (final n in (_m['notes'] as List? ?? const []))
+      LockedNote(n['id'] as int, n['title'] as String, (n['hours'] as num).toInt(), n['state'] as String, (n['until'] as num).toInt()),
   ];
   List<Request> get requests => [
     for (final r in _m['requests'] as List) Request('${r['id']}', r['what'] as String, r['ready'] as int, r['auto'] == true, r['created'] as int? ?? 0),
@@ -101,9 +119,11 @@ String waitText(int readyMs) {
   final left = Duration(milliseconds: readyMs - DateTime.now().millisecondsSinceEpoch);
   if (left.isNegative) return 'now';
   String unit(int n, String one, String many) => '$n ${n == 1 ? one : many}';
-  final (d, h, m) = (left.inDays, left.inHours % 24, left.inMinutes % 60 + 1);
+  // Whole minutes, rounded up, so the last minute shows as "1 minute" and an hour never as "60 min".
+  final mins = (left.inSeconds + 59) ~/ 60;
+  final (d, h, m) = (mins ~/ 1440, mins ~/ 60 % 24, mins % 60);
   if (d > 0) return 'in ${unit(d, 'day', 'days')}${h > 0 ? ' ${unit(h, 'hour', 'hours')}' : ''}';
-  if (left.inHours > 0) return 'in ${unit(left.inHours, 'hour', 'hours')}${m > 0 ? ' $m min' : ''}';
+  if (mins >= 60) return 'in ${unit(mins ~/ 60, 'hour', 'hours')}${m > 0 ? ' $m min' : ''}';
   return 'in ${unit(m, 'minute', 'minutes')}';
 }
 
@@ -127,6 +147,10 @@ String requestTitle(String what) {
   if (m != null) return '${m.group(1) == 'app' ? capitalized(m.group(2)!) : m.group(2)!} rule: ${m.group(3)}';
   m = RegExp(r'^the (app|site) (\S+) never unblocks$').firstMatch(l);
   if (m != null) return '${m.group(1) == 'app' ? capitalized(m.group(2)!) : m.group(2)!} rule: never';
+  m = RegExp(r'^passes lift the rule for the (app|site) (\S+)$').firstMatch(l);
+  if (m != null) return 'Lift in passes: ${m.group(1) == 'app' ? capitalized(m.group(2)!) : m.group(2)!}';
+  m = RegExp(r'^read the note "(.+)"$').firstMatch(l);
+  if (m != null) return 'Read note: ${RegExp(r'"(.+)"$').firstMatch(w)!.group(1)}';
   m = RegExp(r'^a (\d+)-hour time lock$').firstMatch(l);
   if (m != null) return 'Time lock: ${hoursText(int.parse(m.group(1)!))}';
   m = RegExp(r'^passes of (\d+) minutes$').firstMatch(l);

@@ -78,6 +78,22 @@ class MainActivity : FlutterActivity() {
                     "remove" -> result.success(Rules.remove(c, pin))
                     "ask" -> result.success(Rules.askApp(c, call.argument<String>("pkg")!!, pin))
                     "rule" -> result.success(Rules.rule(c, call.argument<String>("name")!!, call.argument<String>("wait")!!, pin))
+                    "keep" -> result.success(Rules.keep(c, call.argument<String>("name")!!, call.argument<Boolean>("on") == true, pin))
+                    "notes" -> result.success(Notes.list(c).toString())
+                    "noteSeal" -> result.success(Notes.seal(c, call.argument<String>("title")!!, call.argument<String>("text")!!, call.argument<Int>("hours")!!))
+                    "noteAsk" -> result.success(Notes.ask(c, call.argument<Int>("id")!!))
+                    "noteClose" -> result.success(Notes.close(c, call.argument<Int>("id")!!))
+                    "noteDelete" -> result.success(Notes.delete(c, call.argument<Int>("id")!!))
+                    "noteText" -> result.success(Notes.text(c, call.argument<Int>("id")!!))
+                    // While a note is on screen, screenshots and screen recording (adb's too) show nothing.
+                    "secure" -> {
+                        if (call.argument<Boolean>("on") == true) {
+                            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                        } else {
+                            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                        }
+                        result.success("ok")
+                    }
                     "go" -> result.success(Rules.go(c, call.argument<Any>("id").toString()))
                     "cancel" -> result.success(Rules.cancel(c, call.argument<Any>("id").toString()))
                     "pairShow" -> result.success(Rules.pairGate(c, pin) ?: Core.run(c, "pair"))

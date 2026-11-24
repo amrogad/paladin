@@ -40,13 +40,19 @@ Map<String, Object?> fakeState() {
     ],
     'customRules': [
       {'kind': 'app', 'name': 'reddit', 'hours': 168},
-      {'kind': 'app', 'name': 'snapchat', 'hours': 168},
+      {'kind': 'app', 'name': 'snapchat', 'hours': 168, 'keep': true},
       {'kind': 'site', 'name': 'example.com', 'hours': 100000},
     ],
     'requests': [
       {'id': '1', 'what': 'Allow Instapay', 'ready': now - 1000, 'created': now - 90000000, 'auto': false},
       {'id': '2', 'what': 'a 2-hour time lock', 'ready': now + 76440000, 'created': now - 9960000, 'auto': true},
       {'id': 'h3a1', 'what': 'Remove the rule for the app snapchat', 'ready': now + 500000000, 'auto': true},
+      {'id': 'note:2', 'what': 'Read the note "Wifi at work"', 'ready': now + 7200000, 'created': now - 3600000, 'auto': true},
+    ],
+    'notes': [
+      {'id': 1, 'title': 'Signing key', 'hours': 168, 'state': 'sealed', 'until': 0},
+      {'id': 2, 'title': 'Wifi at work', 'hours': 3, 'state': 'waiting', 'until': now + 7200000},
+      {'id': 3, 'title': 'Old router', 'hours': 24, 'state': 'open', 'until': now + 80000000},
     ],
     'paired': true,
     'peers': 1,
@@ -101,6 +107,18 @@ void main() {
 
     testWidgets('rule sheet ${b.name}', (tester) async {
       await shoot(tester, 'home-3b-rule-sheet', const Home(), b, height: 844, taps: ['nav:Apps', '+  Add a rule', 'A site']);
+    });
+
+    testWidgets('rules tall ${b.name}', (tester) async {
+      await shoot(tester, 'home-2c-rules-notes', const Home(), b, height: 1900, taps: ['nav:Rules']);
+    });
+
+    testWidgets('apps tall ${b.name}', (tester) async {
+      await shoot(tester, 'home-3c-apps-rules', const Home(), b, height: 1200, taps: ['nav:Apps']);
+    });
+
+    testWidgets('note sheet ${b.name}', (tester) async {
+      await shoot(tester, 'home-2d-note-sheet', const Home(), b, height: 1900, taps: ['nav:Rules', '+  Seal a note']);
     });
 
     testWidgets('length sheet ${b.name}', (tester) async {

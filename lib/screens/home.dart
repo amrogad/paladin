@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../platform/models.dart';
 import '../platform/paladin.dart';
@@ -167,7 +168,7 @@ class _HomeState extends State<Home> {
         ],
       ),
     ];
-    final rules = [
+    final List<Widget> rules = [
       PCard(
         title: 'Blocking',
         children: [
@@ -225,6 +226,7 @@ class _HomeState extends State<Home> {
           ],
         ),
     ];
+    rules.add(notesCard(st));
     final apps = [
       rulesCard(st),
       PCard(
@@ -354,7 +356,9 @@ class _HomeState extends State<Home> {
     final waiting = [for (final r in st.requests) r.what.toLowerCase()];
     return PCard(
       title: 'Your own rules',
-      note: st.child ? 'Removing one needs the parent PIN.' : 'Removing one waits as long as the rule.',
+      note: st.child
+          ? 'Removing one needs the parent PIN. A pass lifts rules unless they\'re kept in passes.'
+          : 'Removing one waits as long as the rule. A pass lifts rules unless they\'re kept in passes.',
       children: [
         if (st.customRules.isEmpty) Text('No rules yet.', style: soft(context, 15)),
         for (final (i, r) in st.customRules.indexed) ...[
@@ -362,11 +366,15 @@ class _HomeState extends State<Home> {
           Builder(
             builder: (context) {
               final leaving = waiting.contains('remove the rule for the ${r.kind} ${r.name}');
-              final sub = leaving
-                  ? 'Removal pending'
-                  : r.never
-                  ? 'Never unblocks'
-                  : 'Waits ${ruleWait(r.hours)}';
+              final lifting = waiting.contains('passes lift the rule for the ${r.kind} ${r.name}');
+              final sub = [
+                leaving
+                    ? 'Removal pending'
+                    : r.never
+                    ? 'Never unblocks'
+                    : 'Waits ${ruleWait(r.hours)}',
+                if (r.keep) lifting ? 'kept in passes until Pending ends' : 'kept in passes',
+              ].join(' · ');
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Row(
@@ -382,6 +390,12 @@ class _HomeState extends State<Home> {
                         ],
                       ),
                     ),
+                    if (!leaving && !lifting)
+                      IconButton(
+                        tooltip: r.keep ? 'Let passes lift this rule' : 'Keep this rule in passes',
+                        onPressed: () => keepInPasses(r),
+                        icon: Icon(r.keep ? Icons.lock_clock_rounded : Icons.lock_clock_outlined, color: r.keep ? blue : Pal.of(context).soft, size: 22),
+                      ),
                     if (!leaving)
                       IconButton(
                         tooltip: 'Remove rule',
@@ -406,6 +420,158 @@ class _HomeState extends State<Home> {
         ),
       ],
     );
+  }
+
+  /// Keeping a rule in passes applies now; letting passes lift it again waits like removing it, so it asks first.
+  Future<void> keepInPasses(Rule r) async {
+    final name = r.kind == 'app' ? capitalized(r.name) : r.name;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(r.keep ? 'Let passes lift $name?' : 'Keep $name in passes?'),
+        content: Text(
+          r.keep
+              ? 'This waits as long as removing the rule. Until then, $name stays blocked during passes too.'
+              : 'During passes $name stays blocked like the rest of the week. This applies now.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Not now')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text(r.keep ? 'Ask' : 'Keep it')),
+        ],
+      ),
+    );
+    if (yes == true) await act('keep', {'name': r.key, 'on': !r.keep});
+  }
+
+  /// Locked notes: texts sealed away, each readable only after its own wait. Passes never open one.
+  Widget notesCard(PaladinState st) {
+    return PCard(
+      title: 'Locked notes',
+      note: 'Seal a text away, like a password. To read it, ask and wait its own wait; then it\'s open for a day. Passes never open a note.',
+      children: [
+        for (final (i, n) in st.notes.indexed) ...[
+          if (i > 0) const Line(),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(
+              children: [
+                IconTile(n.state == 'open' ? Icons.lock_open_rounded : Icons.lock_rounded),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(n.title, style: ink(context, 17)),
+                      Text(switch (n.state) {
+                        'waiting' => 'Opens ${waitText(n.until)}',
+                        'open' => 'Open, seals ${waitText(n.until)}',
+                        _ => 'Sealed · waits ${ruleWait(n.hours)}',
+                      }, style: soft(context, 13.5)),
+                    ],
+                  ),
+                ),
+                if (n.state == 'open')
+                  PButton('Show', height: 44, wide: false, radius: 12, size: 15, onTap: () => showNote(n))
+                else if (n.state == 'sealed')
+                  PButton('Ask', look: Look.secondary, height: 44, wide: false, radius: 12, size: 15, onTap: () => act('noteAsk', {'id': n.id})),
+                IconButton(
+                  tooltip: 'Delete note',
+                  onPressed: () => deleteNote(n),
+                  icon: Icon(Icons.close_rounded, color: Pal.of(context).soft, size: 22),
+                ),
+              ],
+            ),
+          ),
+        ],
+        if (st.notes.isNotEmpty) const SizedBox(height: 12),
+        PButton(
+          '+  Seal a note',
+          look: Look.secondary,
+          height: 48,
+          onTap: () async {
+            final n = await sealNote(context);
+            if (n != null) await act('noteSeal', {'title': n.$1, 'text': n.$2, 'hours': n.$3});
+          },
+        ),
+      ],
+    );
+  }
+
+  Future<void> deleteNote(LockedNote n) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Delete "${n.title}"?'),
+        content: const Text('It\'s gone for good, unread. Keep a paper copy of anything you can\'t lose.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep it')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (yes == true) await act('noteDelete', {'id': n.id});
+  }
+
+  /// Shows an open note. Screenshots and screen recording show nothing while it's on screen.
+  Future<void> showNote(LockedNote n) async {
+    final text = await Paladin.call('noteText', {'id': n.id});
+    if (!mounted) return;
+    if (text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('That note is sealed again.')));
+      await refresh();
+      return;
+    }
+    await Paladin.call('secure', {'on': true});
+    bool? again;
+    try {
+      if (!mounted) return;
+      final pal = Pal.of(context);
+      again = await showModalBottomSheet<bool>(
+        context: context,
+        backgroundColor: pal.card,
+        showDragHandle: true,
+        isScrollControlled: true,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        builder: (c) => Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(n.title, style: ink(c, 22, FontWeight.w800)),
+              const SizedBox(height: 16),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(color: pal.chip, borderRadius: BorderRadius.circular(12)),
+                child: SelectableText(text, style: ink(c, 17)),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: PButton(
+                      'Copy',
+                      look: Look.secondary,
+                      height: 48,
+                      onTap: () {
+                        Clipboard.setData(ClipboardData(text: text));
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied.')));
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(child: PButton('Seal it again', height: 48, onTap: () => Navigator.pop(c, true))),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    } finally {
+      await Paladin.call('secure', {'on': false});
+    }
+    if (again == true) await act('noteClose', {'id': n.id});
   }
 
   Widget appRow(App a, Widget trailing, {String? sub}) => Padding(

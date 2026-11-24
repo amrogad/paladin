@@ -9,6 +9,8 @@ void main() {
     expect(waitText(now - 1000), 'now');
     expect(waitText(now + const Duration(days: 7, minutes: 1).inMilliseconds), startsWith('in 7 days'));
     expect(waitText(now + const Duration(hours: 23, minutes: 30).inMilliseconds), startsWith('in 23 hours'));
+    expect(waitText(now + const Duration(hours: 1).inMilliseconds), 'in 1 hour');
+    expect(waitText(now + const Duration(minutes: 59, seconds: 30).inMilliseconds), 'in 1 hour');
   });
 
   test('pending changes get short titles', () {

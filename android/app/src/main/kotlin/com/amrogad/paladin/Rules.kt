@@ -266,6 +266,17 @@ data class Rules(
             return if (Guard.owner(c)) reply else "$reply On this phone's setup, rules follow your other devices but don't block apps or sites here."
         }
 
+        /** Whether one of the person's rules stays in force during passes. On applies now; off waits as long as
+         *  removing the rule, or needs the parent PIN on a child's phone. */
+        fun keep(c: Context, name: String, on: Boolean, pin: String?): String {
+            val value = if (on) "on" else "off"
+            val parentOk = child(c) && pinOk(c, pin)
+            if (child(c) && !parentOk && Core.run(c, "rule-loosens", "keep:${name.trim()} $value") != "no") return "That needs the parent PIN."
+            val reply = forPhone(Core.run(c, "set", "keep:${name.trim()} $value", parentOk))
+            Guard.apply(c)
+            return reply
+        }
+
         /** The shared rules name requests for the computer's 'paladin cancel'; here they're in the Pending tab. */
         private fun forPhone(reply: String): String = reply
             .replace(Regex("Cancel it with request \\S+\\."), "You can cancel it in Pending.")
@@ -333,6 +344,7 @@ data class Rules(
 
         /** Number ids are the phone's own requests; short ids starting with a letter belong to the shared rules. */
         fun cancel(c: Context, id: String): String {
+            if (id.startsWith("note:")) return Notes.close(c, id.removePrefix("note:").toIntOrNull() ?: return "No such note.")
             val n = id.toIntOrNull() ?: return Core.run(c, "cancel", id)
             cancelLocal(c, n)
             return "Cancelled."
@@ -459,7 +471,7 @@ data class Rules(
             val reqs = requests(c)
             val waiting = (0 until reqs.length()).map { i ->
                 val q = reqs.getJSONObject(i)
-                mapOf("id" to q.getInt("id").toString(), "what" to describe(c, q), "ready" to q.getLong("ready"), "created" to q.optLong("created", 0), "auto" to false)
+                mapOf<String, Any>("id" to q.getInt("id").toString(), "what" to describe(c, q), "ready" to q.getLong("ready"), "created" to q.optLong("created", 0), "auto" to false)
             }.toMutableList()
             val shared = v.getJSONArray("requests")
             for (i in 0 until shared.length()) {
@@ -467,6 +479,8 @@ data class Rules(
                 val what = q.getString("what").replaceFirstChar { it.uppercase() }
                 waiting.add(mapOf("id" to q.getString("id"), "what" to what, "ready" to q.getLong("ready") * 1000, "auto" to q.getBoolean("auto")))
             }
+            waiting.addAll(Notes.waiting(c))
+            val kept = Guard.keptRules(c).keys
             return mapOf(
                 "problems" to problems(c, v),
                 "owner" to Guard.owner(c),
@@ -498,9 +512,15 @@ data class Rules(
                 "trusted" to Guard.trustedApps(c).map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
                 "customRules" to Guard.customRules(c).toSortedMap().map { (k, h) ->
                     val (kind, name) = k.split(":", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
-                    mapOf("kind" to kind, "name" to name, "hours" to h)
+                    mapOf("kind" to kind, "name" to name, "hours" to h, "keep" to (k in kept))
                 },
                 "blocked" to Guard.set(c, "blocked").sorted().map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
+                "notes" to Notes.list(c).let { a ->
+                    (0 until a.length()).map { i ->
+                        val o = a.getJSONObject(i)
+                        mapOf("id" to o.getInt("id"), "title" to o.optString("title"), "hours" to o.optInt("hours"), "state" to o.optString("state"), "until" to o.optLong("until") * 1000)
+                    }
+                },
                 "requests" to waiting,
             )
         }
