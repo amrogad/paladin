@@ -249,7 +249,7 @@ object Guard {
             val rules = customRules(c)
             val kept = keptRules(c, rules)
             val waited = set(c, "waited_ok")
-            set(c, "blocked").forEach { d.setApplicationHidden(admin(c), it, ruleHours(c, it, kept) > 0 && it !in waited) }
+            set(c, "blocked").forEach { if (ruleHours(c, it, kept) > 0 && it !in waited) hide(c, it) else d.setApplicationHidden(admin(c), it, false) }
             if (kept.keys.any { it.startsWith("app:") }) {
                 c.packageManager.getInstalledPackages(0).map { it.packageName }.filter { ruleHours(c, it, kept) > 0 }.forEach { check(c, it, rules) }
             }
@@ -531,17 +531,36 @@ object Guard {
             return
         }
         if (ai.flags and ApplicationInfo.FLAG_SYSTEM != 0 && pkg !in SYSTEM_BROWSERS && pkg !in OTHER_BROWSERS && !ruled) return
-        dpm(c).setApplicationHidden(admin(c), pkg, true)
+        hide(c, pkg)
         val blocked = set(c, "blocked").apply { add(pkg) }
         prefs(c).edit().putStringSet("blocked", blocked).commit()
         Log.i(TAG, "blocked $pkg")
+    }
+
+    /** Android 16 keeps a hide in its policy store after the app is uninstalled, so a reinstall comes back
+     *  visible and asking to hide it again changes nothing. Showing it first makes the hide land. */
+    private fun hide(c: Context, pkg: String) {
+        val d = dpm(c)
+        d.setApplicationHidden(admin(c), pkg, true)
+        if (visible(c, pkg)) {
+            d.setApplicationHidden(admin(c), pkg, false)
+            d.setApplicationHidden(admin(c), pkg, true)
+            Log.i(TAG, "hide was stale, set again: $pkg hidden=${!visible(c, pkg)}")
+        }
+    }
+
+    private fun visible(c: Context, pkg: String) = try {
+        c.packageManager.getApplicationInfo(pkg, PackageManager.MATCH_DISABLED_COMPONENTS)
+        true
+    } catch (e: PackageManager.NameNotFoundException) {
+        false
     }
 
     fun scan(c: Context, rules: Map<String, Long> = customRules(c)) {
         c.packageManager.getInstalledPackages(0).forEach { check(c, it.packageName, rules) }
         SYSTEM_BROWSERS.forEach { check(c, it, rules) }
         OTHER_BROWSERS.forEach { check(c, it, rules) }
-        set(c, "blocked").forEach { dpm(c).setApplicationHidden(admin(c), it, true) }
+        set(c, "blocked").forEach { if (visible(c, it)) hide(c, it) }
     }
 
     /** Takes an app back off the allowed list, so it's hidden again like any new app. */
