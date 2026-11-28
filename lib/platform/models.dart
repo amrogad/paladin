@@ -95,7 +95,7 @@ class PaladinState {
   bool get dnsFilter => rules['dnsFilter'] == true;
   int get passesPerWeek => rules['passesPerWeek'] as int;
   int get passMinutes => rules['passMinutes'] as int;
-  int get delayHours => rules['delayHours'] as int;
+  int get delayMinutes => rules['delayMinutes'] as int;
   int get weekStart => rules['weekStart'] as int? ?? 24;
   List<App> get protectedApps => [for (final a in _m['protected'] as List) App(a['pkg'] as String, a['label'] as String)];
   List<App> get trusted => [for (final a in (_m['trusted'] as List? ?? const [])) App(a['pkg'] as String, a['label'] as String)];
@@ -128,12 +128,13 @@ String waitText(int readyMs) {
   return 'in ${unit(m, 'minute', 'minutes')}';
 }
 
-String delayText(int hours) => switch (hours) {
-  1 => '1 hour',
-  < 24 => '$hours hours',
-  24 => '24 hours',
-  _ when hours % 24 == 0 => '${hours ~/ 24} days',
-  _ => '$hours hours',
+/// The time lock inside a sentence ("waits 2 hours"); an instant lock reads "0 minutes".
+String delayText(int minutes) => switch (minutes) {
+  <= 0 => '0 minutes',
+  1 => '1 minute',
+  _ when minutes % 1440 == 0 => minutes == 1440 ? '1 day' : '${minutes ~/ 1440} days',
+  _ when minutes % 60 == 0 => minutes == 60 ? '1 hour' : '${minutes ~/ 60} hours',
+  _ => '$minutes minutes',
 };
 
 String capitalized(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
@@ -154,6 +155,9 @@ String requestTitle(String what) {
   if (m != null) return 'Read note: ${RegExp(r'"(.+)"$').firstMatch(w)!.group(1)}';
   m = RegExp(r'^a (\d+)-hour time lock$').firstMatch(l);
   if (m != null) return 'Time lock: ${hoursText(int.parse(m.group(1)!))}';
+  m = RegExp(r'^a time lock of (.+)$').firstMatch(l);
+  if (m != null) return 'Time lock: ${m.group(1)}';
+  if (l == 'an instant time lock') return 'Time lock: instant';
   m = RegExp(r'^passes of (\d+) minutes$').firstMatch(l);
   if (m != null) return 'Pass length: ${minutesText(int.parse(m.group(1)!))}';
   m = RegExp(r'^(\d+) passes a week$').firstMatch(l);

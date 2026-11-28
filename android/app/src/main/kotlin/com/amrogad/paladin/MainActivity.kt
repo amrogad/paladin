@@ -131,7 +131,7 @@ class MainActivity : FlutterActivity() {
                             passesPerWeek = call.argument<Int>("passesPerWeek") ?: 4,
                             passMinutes = call.argument<Int>("passMinutes") ?: 120,
                             weekStart = call.argument<Int>("weekStart") ?: 24,
-                            delayHours = call.argument<Int>("delayHours") ?: 24,
+                            delayMinutes = call.argument<Int>("delayMinutes") ?: (24 * 60),
                             protectedApps = call.argument<List<String>>("protectedApps") ?: emptyList(),
                         )
                         result.success(Rules.finishSetup(c, chosen, pin))

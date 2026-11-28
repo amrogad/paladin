@@ -490,7 +490,8 @@ class _NoteSheetState extends State<NoteSheet> {
   }
 }
 
-/// Pass length or time lock as any amount: a number box, two units and a Set button.
+/// Pass length or time lock as any amount: a number box, a unit drop-down and a Set button. A unit of size 0
+/// is "instant": no number box, and Set gives 0.
 class LengthPicker extends StatefulWidget {
   const LengthPicker({super.key, required this.title, this.note, required this.value, required this.units, required this.onSet, this.header = true});
 
@@ -498,10 +499,10 @@ class LengthPicker extends StatefulWidget {
   final String? note;
   final bool header;
 
-  /// The current value, in the smaller unit's size (minutes for passes, hours for the lock).
+  /// The current value, in minutes.
   final int value;
 
-  /// Two units with their size in the smaller unit, like ('minutes', 1), ('hours', 60).
+  /// The units with their size in minutes, like ('minutes', 1), ('hours', 60).
   final List<(String, int)> units;
   final ValueChanged<int> onSet;
 
@@ -526,8 +527,9 @@ class _LengthPickerState extends State<LengthPicker> {
   }
 
   void fill() {
-    unit = widget.value % widget.units[1].$2 == 0 ? 1 : 0;
-    box.text = '${widget.value ~/ widget.units[unit].$2}';
+    unit = bestUnit(widget.value, widget.units);
+    final size = widget.units[unit].$2;
+    box.text = size == 0 ? '1' : '${widget.value ~/ size}';
   }
 
   String shown() => lengthText(widget.value, widget.units);
@@ -548,6 +550,7 @@ class _LengthPickerState extends State<LengthPicker> {
         ],
         Row(
           children: [
+            if (widget.units[unit].$2 > 0) ...[
             SizedBox(
               width: 72,
               height: 44,
@@ -570,12 +573,29 @@ class _LengthPickerState extends State<LengthPicker> {
               ),
             ),
             const SizedBox(width: 8),
-            for (final (i, (name, _)) in widget.units.indexed) ...[
-              Expanded(
-                child: PButton(name, look: unit == i ? Look.primary : Look.secondary, height: 44, radius: 12, size: 15, onTap: () => setState(() => unit = i)),
-              ),
-              const SizedBox(width: 8),
             ],
+            Expanded(
+              child: Container(
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: pal.input, width: 1.5),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<int>(
+                    value: unit,
+                    isExpanded: true,
+                    style: ink(context, 16).copyWith(fontFamily: 'Nunito'),
+                    items: [for (final (i, (name, _)) in widget.units.indexed) DropdownMenuItem(value: i, child: Text(name))],
+                    onChanged: (v) {
+                      if (v != null) setState(() => unit = v);
+                    },
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
             PButton(
               'Set',
               look: Look.secondary,
@@ -584,10 +604,11 @@ class _LengthPickerState extends State<LengthPicker> {
               radius: 12,
               size: 15,
               onTap: () {
-                final n = int.tryParse(box.text.trim());
-                if (n == null || n <= 0) return;
+                final size = widget.units[unit].$2;
+                final n = size == 0 ? 0 : int.tryParse(box.text.trim());
+                if (n == null || (size > 0 && n <= 0)) return;
                 FocusScope.of(context).unfocus();
-                widget.onSet(n * widget.units[unit].$2);
+                widget.onSet(n * size);
               },
             ),
           ],
@@ -643,7 +664,8 @@ class _WeekStartPickerState extends State<WeekStartPicker> {
         child: DropdownButton<int>(
           value: value,
           isExpanded: true,
-          style: ink(context, 16),
+          // A drop-down replaces the inherited text style, so the app's font is named here.
+          style: ink(context, 16).copyWith(fontFamily: 'Nunito'),
           items: [for (final (v, label) in items) DropdownMenuItem(value: v, child: Text(label))],
           onChanged: (v) {
             if (v != null) onChanged(v);
@@ -680,15 +702,28 @@ class _WeekStartPickerState extends State<WeekStartPicker> {
   }
 }
 
-/// "2 hours", "90 minutes", "7 days": a length in the larger unit when it divides evenly.
+/// The largest unit the value divides into evenly; "instant" for 0 when the units have it.
+int bestUnit(int value, List<(String, int)> units) {
+  if (value <= 0) {
+    final i = units.indexWhere((u) => u.$2 == 0);
+    if (i >= 0) return i;
+  }
+  for (var i = units.length - 1; i >= 0; i--) {
+    if (units[i].$2 > 0 && value % units[i].$2 == 0) return i;
+  }
+  return units.indexWhere((u) => u.$2 > 0);
+}
+
+/// "2 hours", "90 minutes", "7 days", "Instant": a length in the largest unit it divides into evenly.
 String lengthText(int value, List<(String, int)> units) {
-  final (name, size) = value % units[1].$2 == 0 ? units[1] : units[0];
+  final (name, size) = units[bestUnit(value, units)];
+  if (size == 0) return capitalized(name);
   final n = value ~/ size;
   return '$n ${n == 1 ? name.substring(0, name.length - 1) : name}';
 }
 
-const minutesUnits = [('minutes', 1), ('hours', 60)];
-const hoursUnits = [('hours', 1), ('days', 24)];
+const minutesUnits = [('minutes', 1), ('hours', 60), ('days', 1440)];
+const lockUnits = [('instant', 0), ('minutes', 1), ('hours', 60), ('days', 1440)];
 
 /// A bottom sheet with a title and one editor; returns what the editor hands back.
 Future<T?> editSheet<T>(BuildContext context, String title, Widget Function(void Function(T) done) body, {String? note}) {

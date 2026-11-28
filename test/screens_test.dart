@@ -31,7 +31,7 @@ Map<String, Object?> fakeState() {
     'paused': false,
     'passUntil': 0,
     'passesLeft': 2,
-    'rules': {'blockInstalls': true, 'dnsFilter': true, 'passesPerWeek': 4, 'passMinutes': 120, 'delayHours': 168, 'weekStart': 152},
+    'rules': {'blockInstalls': true, 'dnsFilter': true, 'passesPerWeek': 4, 'passMinutes': 120, 'delayMinutes': 168 * 60, 'weekStart': 152},
     'protected': [
       {'pkg': 'net.quetta.browser', 'label': 'Quetta'},
       {'pkg': 'org.cygnusx1.continuum', 'label': 'Continuum'},

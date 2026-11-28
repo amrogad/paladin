@@ -138,7 +138,7 @@ class _HomeState extends State<Home> {
 
   /// The widgets of each tab: Home, Rules, Apps, Waiting, More.
   List<List<Widget>> sections(PaladinState st) {
-    final wait = delayText(st.delayHours);
+    final wait = delayText(st.delayMinutes);
     final needs = st.child ? 'Needs the parent PIN' : 'Waits $wait';
     final ready = st.requests.where((r) => r.isReady && !r.auto).length;
     final notOwner = [
@@ -218,8 +218,8 @@ class _HomeState extends State<Home> {
               title: 'Looser changes wait',
               value: wait,
               onTap: () async {
-                final v = await editLength(context, 'Time lock', st.delayHours, hoursUnits, note: 'Raising it applies now. Lowering it waits $wait.');
-                if (v != null) change('delayHours', v);
+                final v = await editLength(context, 'Time lock', st.delayMinutes, lockUnits, note: 'Raising it applies now. Lowering it waits $wait.');
+                if (v != null) change('delayMinutes', v);
               },
             ),
           ],

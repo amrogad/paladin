@@ -26,7 +26,7 @@ object Core {
         val defaults = JSONObject()
             .put("passes_per_week", r.passesPerWeek)
             .put("pass_minutes", r.passMinutes)
-            .put("delay_hours", r.delayHours)
+            .put("delay_minutes", r.delayMinutes)
             .put("site_filter", r.dnsFilter)
             .put("time_zone", TimeZone.getDefault().id)
             // A new phone's week starts Monday 00:00 in its own zone; an existing group keeps its own.
@@ -59,7 +59,7 @@ object Core {
         val r = Rules.load(c)
         JSONObject()
             .put("settings", JSONObject().put("passes_per_week", r.passesPerWeek).put("pass_minutes", r.passMinutes)
-                .put("delay_hours", maxOf(r.delayHours, 24)).put("site_filter", true))
+                .put("delay_minutes", maxOf(r.delayMinutes, 24 * 60)).put("site_filter", true))
             .put("passesLeft", 0).put("passUntil", 0).put("paused", false).put("off", false)
             .put("paired", false).put("peers", 0).put("devices", org.json.JSONArray()).put("requests", org.json.JSONArray())
             .put("broken", true)

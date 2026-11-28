@@ -17,7 +17,8 @@ data class Rules(
     val dnsFilter: Boolean = true,
     val passesPerWeek: Int = 4,
     val passMinutes: Int = 120,
-    val delayHours: Int = 24,
+    /** The time lock in minutes; 0 is instant. */
+    val delayMinutes: Int = 24 * 60,
     /** When the week's passes come back, as weekday * 24 + hour; Monday 00:00 for a new phone. */
     val weekStart: Int = 24,
     val protectedApps: List<String> = listOf(Guard.BROWSER, "org.cygnusx1.continuum"),
@@ -25,17 +26,18 @@ data class Rules(
 ) {
     fun json(): JSONObject = JSONObject()
         .put("mode", mode).put("blockInstalls", blockInstalls).put("dnsFilter", dnsFilter)
-        .put("passesPerWeek", passesPerWeek).put("passMinutes", passMinutes).put("delayHours", delayHours).put("weekStart", weekStart)
+        .put("passesPerWeek", passesPerWeek).put("passMinutes", passMinutes).put("delayMinutes", delayMinutes).put("weekStart", weekStart)
         .put("protectedApps", JSONArray(protectedApps)).put("setupDone", setupDone)
 
     companion object {
-        private const val HOUR = 60 * 60 * 1000L
+        private const val MINUTE = 60 * 1000L
+        private const val HOUR = 60 * MINUTE
         private const val DAY = 24 * HOUR
         /** Settings the core keeps, by the names the app uses. */
         private val SHARED = mapOf(
             "passesPerWeek" to "passes-per-week",
             "passMinutes" to "pass-minutes",
-            "delayHours" to "delay-hours",
+            "delayMinutes" to "delay-minutes",
             "weekStart" to "week-start",
             "dnsFilter" to "site-filter",
         )
@@ -54,7 +56,8 @@ data class Rules(
                 dnsFilter = o.optBoolean("dnsFilter", true),
                 passesPerWeek = o.optInt("passesPerWeek", 4),
                 passMinutes = o.optInt("passMinutes", 120),
-                delayHours = o.optInt("delayHours", 24),
+                // Saved before 2026-11-28 in hours.
+                delayMinutes = if (o.has("delayMinutes")) o.optInt("delayMinutes", 24 * 60) else o.optInt("delayHours", 24) * 60,
                 weekStart = o.optInt("weekStart", 24),
                 protectedApps = (0 until apps.length()).map { apps.getString(it) },
                 setupDone = o.optBoolean("setupDone", false),
@@ -69,7 +72,9 @@ data class Rules(
 
         fun siteFilterOn(c: Context): Boolean = Core.view(c).getJSONObject("settings").optBoolean("site_filter", true)
 
-        fun delayHours(c: Context): Int = Core.view(c).getJSONObject("settings").optInt("delay_hours", 24)
+        fun delayMinutes(c: Context): Int = Core.view(c).getJSONObject("settings").let { s ->
+            if (s.has("delay_minutes")) s.optInt("delay_minutes", 24 * 60) else s.optInt("delay_hours", 24) * 60
+        }
 
         // ---- the first-run tour ----
 
@@ -87,7 +92,7 @@ data class Rules(
                 val v = when (app) {
                     "passesPerWeek" -> chosen.passesPerWeek
                     "passMinutes" -> chosen.passMinutes
-                    "delayHours" -> chosen.delayHours
+                    "delayMinutes" -> chosen.delayMinutes
                     "weekStart" -> chosen.weekStart
                     else -> if (chosen.dnsFilter) 1 else 0
                 }
@@ -121,7 +126,7 @@ data class Rules(
 
         private fun gate(c: Context, kind: String, arg: String, pin: String?, wait: Long? = null): String? {
             if (child(c)) return if (pinOk(c, pin)) null else "That needs the parent PIN."
-            val (req, fresh) = request(c, kind, arg, wait ?: (delayHours(c) * HOUR))
+            val (req, fresh) = request(c, kind, arg, wait ?: (delayMinutes(c) * MINUTE))
             val whenText = waitText(req.getLong("ready") - now())
             return if (fresh) "Waiting: this happens $whenText. You can cancel it until then." else "Already waiting, $whenText. Asking again doesn't reset the clock."
         }
@@ -198,7 +203,7 @@ data class Rules(
             return when (key) {
                 "passesPerWeek" -> value.toInt() > s.optInt("passes_per_week")
                 "passMinutes" -> value.toInt() > s.optInt("pass_minutes")
-                "delayHours" -> value.toInt() < s.optInt("delay_hours")
+                "delayMinutes" -> value.toInt() < delayMinutes(c)
                 "weekStart" -> value.toInt() != s.optInt("week_day") * 24 + s.optInt("week_hour")
                 "dnsFilter" -> !value.toBoolean() && s.optBoolean("site_filter", true)
                 else -> false
@@ -240,7 +245,7 @@ data class Rules(
 
         fun remove(c: Context, pin: String?): String {
             // Remove always waits at least a day.
-            gate(c, "remove", "", pin, maxOf(delayHours(c), 24) * HOUR)?.let { return it }
+            gate(c, "remove", "", pin, maxOf(delayMinutes(c), 24 * 60) * MINUTE)?.let { return it }
             Guard.remove(c)
             val notes = if (Notes.any(c)) " Uninstalling deletes your locked notes, so open any you still need first." else ""
             return "Paladin let go of this phone. You can uninstall it now.$notes"
@@ -250,7 +255,7 @@ data class Rules(
             // An app one of the person's own rules covers waits that rule, or the time lock when that's longer.
             val hours = Guard.ruleHours(c, pkg)
             if (hours >= Guard.NEVER) return "No. Your own rule says ${Guard.label(c, pkg)} never unblocks."
-            val wait = if (hours > 0) maxOf(hours * HOUR, delayHours(c) * HOUR) else null
+            val wait = if (hours > 0) maxOf(hours * HOUR, delayMinutes(c) * MINUTE) else null
             gate(c, "app", pkg, pin, wait)?.let { return it }
             return Guard.allow(c, pkg)
         }
@@ -506,7 +511,7 @@ data class Rules(
                     "dnsFilter" to s.optBoolean("site_filter", true),
                     "passesPerWeek" to s.optInt("passes_per_week", 4),
                     "passMinutes" to s.optInt("pass_minutes", 120),
-                    "delayHours" to s.optInt("delay_hours", 24),
+                    "delayMinutes" to (if (s.has("delay_minutes")) s.optInt("delay_minutes", 24 * 60) else s.optInt("delay_hours", 24) * 60),
                     "weekStart" to s.optInt("week_day", 1) * 24 + s.optInt("week_hour", 0),
                 ),
                 "protected" to r.protectedApps.map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },

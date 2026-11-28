@@ -22,11 +22,17 @@ void main() {
     expect(requestTitle('passes reset Saturday 08:00'), 'Passes reset: Saturday 08:00');
   });
 
-  test('delays read as hours or days', () {
-    expect(delayText(1), '1 hour');
-    expect(delayText(24), '24 hours');
-    expect(delayText(72), '3 days');
-    expect(delayText(168), '7 days');
+  test('delays read as minutes, hours or days', () {
+    expect(delayText(0), '0 minutes');
+    expect(delayText(45), '45 minutes');
+    expect(delayText(60), '1 hour');
+    expect(delayText(24 * 60), '1 day');
+    expect(delayText(72 * 60), '3 days');
+    expect(lengthText(0, lockUnits), 'Instant');
+    expect(lengthText(90, lockUnits), '90 minutes');
+    expect(lengthText(120, minutesUnits), '2 hours');
+    expect(requestTitle('a time lock of 2 hours'), 'Time lock: 2 hours');
+    expect(requestTitle('an instant time lock'), 'Time lock: instant');
   });
 
   test('rule waits read as days, hours or never', () {

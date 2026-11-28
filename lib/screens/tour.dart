@@ -20,7 +20,7 @@ class Tour extends StatefulWidget {
 class _TourState extends State<Tour> {
   int page = 0;
   String mode = 'self';
-  int delayHours = 24;
+  int delayMinutes = 24 * 60;
   int passesPerWeek = 4;
   int passMinutes = 120;
   int weekStart = 24;
@@ -42,7 +42,7 @@ class _TourState extends State<Tour> {
     final reply = await Paladin.call('finishSetup', {
       'mode': mode,
       'pin': mode == 'child' ? pin : null,
-      'delayHours': delayHours,
+      'delayMinutes': delayMinutes,
       'passesPerWeek': mode == 'child' ? 0 : passesPerWeek,
       'passMinutes': passMinutes,
       'weekStart': weekStart,
@@ -204,10 +204,10 @@ class _TourState extends State<Tour> {
         children: [
           ValueRow(
             title: 'Looser changes wait',
-            value: lengthText(delayHours, hoursUnits),
+            value: lengthText(delayMinutes, lockUnits),
             onTap: () async {
-              final v = await editLength(context, 'Time lock', delayHours, hoursUnits);
-              if (v != null) setState(() => delayHours = v);
+              final v = await editLength(context, 'Time lock', delayMinutes, lockUnits);
+              if (v != null) setState(() => delayMinutes = v);
             },
           ),
         ],
@@ -314,7 +314,7 @@ class _TourState extends State<Tour> {
 
   Widget ready() {
     final rows = [
-      if (mode == 'child') ('Looser changes', 'Need the parent PIN') else ('Time lock', delayText(delayHours)),
+      if (mode == 'child') ('Looser changes', 'Need the parent PIN') else ('Time lock', lengthText(delayMinutes, lockUnits)),
       if (mode == 'self') ('Passes', '$passesPerWeek a week, $passMinutes min each'),
       if (mode == 'self') ('Passes reset', weekStartText(weekStart)),
       ('Block new apps', blockInstalls ? 'On' : 'Off'),
