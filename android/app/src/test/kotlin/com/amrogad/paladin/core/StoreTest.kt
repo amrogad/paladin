@@ -284,4 +284,18 @@ class StoreTest {
         f.writeText("{\"device\":\"x\",\"se")
         assertEquals(1, open(dir, "pc").events.size)
     }
+
+    @Test
+    fun a_line_that_doesnt_read_is_kept_aside() {
+        val dir = temp("aside")
+        val s = open(dir, "pc")
+        s.change("passes-per-week", "2", t(1), false)
+        val f = File(dir, "events.jsonl")
+        val lines = f.readText().lines().filter { it.isNotEmpty() }
+        val broken = """{"broken": tru"""
+        f.writeText(listOf(lines[0], broken, lines[1], "").joinToString("\n"))
+        val again = open(dir, "pc")
+        assertEquals(2, again.events.size)
+        assertEquals(broken + "\n", File(dir, "events.bad").readText())
+    }
 }

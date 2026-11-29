@@ -112,4 +112,18 @@ class SyncTest {
         assertEquals(168L, b.view(Clock.now() + 1).settings.rules["app:snapchat"])
         assertThrows(SyncError::class.java) { eb.join("example.com", 1, code) }
     }
+
+    @Test
+    fun a_deeply_nested_message_is_refused_without_crashing() {
+        val deep = "[".repeat(200_000)
+        // The JVM's org.json stops at its own depth limit; Android's has none and overflows, which parseValue turns into BadData.
+        assertThrows(Exception::class.java) { parseValue(deep) }
+        assertThrows(Exception::class.java) { Wire.round1(deep.toByteArray()) }
+    }
+
+    @Test
+    fun codes_typed_with_arabic_digits_read_as_plain_digits() {
+        assertEquals("123456", Wire.digits(" ١٢٣٤٥٦ "))
+        assertEquals("123456", Wire.digits("123456"))
+    }
 }

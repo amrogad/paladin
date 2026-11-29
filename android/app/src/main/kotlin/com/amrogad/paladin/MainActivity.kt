@@ -118,8 +118,17 @@ class MainActivity : FlutterActivity() {
                         if (blocked != null) {
                             result.success(blocked)
                         } else {
-                            result.success(Core.run(c, "join", "$ip $port $code"))
-                            Guard.apply(c)
+                            // Network work can't run on the main thread; the answer goes back on it.
+                            val main = android.os.Handler(android.os.Looper.getMainLooper())
+                            Thread {
+                                val said = Core.run(c, "join", "$ip $port $code")
+                                try {
+                                    Guard.apply(c)
+                                } catch (e: RuntimeException) {
+                                    android.util.Log.w(Guard.TAG, "apply after pairing", e)
+                                }
+                                main.post { result.success(said) }
+                            }.start()
                         }
                     }
                     "unpair" -> result.success(Rules.pairGate(c, pin) ?: Core.run(c, "unpair"))

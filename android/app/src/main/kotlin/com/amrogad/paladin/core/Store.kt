@@ -64,15 +64,15 @@ internal fun writeAtomic(path: File, data: ByteArray) {
 }
 
 /** A file's text with any bytes that aren't UTF-8 turned into a replacement sign, so one damaged line can't hide
- *  the lines around it. Null when the file isn't there or can't be read. */
-internal fun readText(f: File): String? = try {
-    Charsets.UTF_8.newDecoder()
+ *  the lines around it. Null only when the file isn't there: a file that's there but can't be read throws, so it
+ *  never looks like a new store. */
+internal fun readText(f: File): String? {
+    if (!f.exists()) return null
+    return Charsets.UTF_8.newDecoder()
         .onMalformedInput(CodingErrorAction.REPLACE)
         .onUnmappableCharacter(CodingErrorAction.REPLACE)
         .decode(java.nio.ByteBuffer.wrap(f.readBytes()))
         .toString()
-} catch (e: Exception) {
-    null
 }
 
 /** One device's copy of the shared rules: its events on disk, and the actions that add to them.
@@ -367,7 +367,9 @@ class Store private constructor(private val dir: File, var meta: Meta, val event
             fun read(f: File): Meta? = readText(f)?.let { t ->
                 try {
                     Meta.fromJson(parseObject(t))
-                } catch (e: Exception) {
+                } catch (e: BadData) {
+                    null
+                } catch (e: org.json.JSONException) {
                     null
                 }
             }
@@ -381,6 +383,7 @@ class Store private constructor(private val dir: File, var meta: Meta, val event
             val events = mutableListOf<Event>()
             var cut = false
             var unreadable = false
+            val bad = StringBuilder()
             readText(File(dir, "events.jsonl"))?.let { text ->
                 // A half-written last line from a power cut is dropped and the file rewritten, so the next event
                 // isn't glued onto it.
@@ -394,6 +397,7 @@ class Store private constructor(private val dir: File, var meta: Meta, val event
                     } catch (e: Exception) {
                         cut = true
                         if (i < lines.size - 1) unreadable = true
+                        bad.append(line).append("\n")
                     }
                 }
             }
@@ -407,7 +411,11 @@ class Store private constructor(private val dir: File, var meta: Meta, val event
                 meta.seq = ownMax
                 store.saveMeta()
             }
-            if (cut) store.saveEvents()
+            if (cut) {
+                // Lines that don't read are kept aside before the file is rewritten without them.
+                if (bad.isNotEmpty()) java.io.FileOutputStream(File(dir, "events.bad"), true).use { it.write(bad.toString().toByteArray()) }
+                store.saveEvents()
+            }
             if (events.isEmpty()) store.append(Kind.Genesis(defaults), now)
             return store
         }

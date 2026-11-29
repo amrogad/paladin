@@ -97,7 +97,7 @@ object Wire {
     /** Reads another device's events one by one. Events this build doesn't understand (from a newer Paladin) stop
      *  that device's list there, so nothing after them is taken out of order; the rest still syncs. */
     fun parseEvents(raw: ByteArray): Pair<List<Event>, Boolean> {
-        val items = org.json.JSONTokener(String(raw, Charsets.UTF_8)).nextValue() as? JSONArray ?: throw SyncError("not a list of events")
+        val items = parseValue(String(raw, Charsets.UTF_8)) as? JSONArray ?: throw SyncError("not a list of events")
         val list = (0 until items.length()).map { i ->
             val o = items.opt(i) as? JSONObject
             val seq = (o?.opt("seq") as? Number)?.takeIf { it is Int || it is Long }?.toLong()?.takeIf { it >= 0 } ?: 0
@@ -151,6 +151,24 @@ object Wire {
 
     const val SHOW = "paladin-show"
     const val JOIN = "paladin-join"
+
+    /** The longest any one connection may take, so a peer that trickles bytes can't hold a thread forever. */
+    const val CONNECTION_MS = 60_000L
+
+    private val closer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "paladin-deadline").apply { isDaemon = true } }
+
+    /** Runs `work` on `s`, closing the socket once the connection has taken too long. */
+    fun <T> withDeadline(s: Socket, work: () -> T): T {
+        val timer = closer.schedule({ runCatching { s.close() } }, CONNECTION_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
+        try {
+            return work()
+        } finally {
+            timer.cancel(false)
+        }
+    }
+
+    /** The code as typed, with any digits (Arabic-Indic too) read as 0 to 9. */
+    fun digits(code: String): String = code.trim().map { c -> Character.digit(c, 10).takeIf { it >= 0 }?.let { '0' + it } ?: c }.joinToString("")
 }
 
 class SyncError(message: String) : Exception(message)
@@ -162,6 +180,8 @@ class Engine private constructor(private val store: Store, private val onChange:
 
     private val offers = LinkedHashMap<String, Offer>()
     @Volatile private var pairing: Pairing? = null
+    /** Wrong codes in the current pairing window. */
+    @Volatile private var failures = 0
     private val lastSync = HashMap<String, Long>()
     private val stopped = AtomicBoolean(false)
     /** Sync connections being handled right now. */
@@ -191,23 +211,31 @@ class Engine private constructor(private val store: Store, private val onChange:
     fun paired() = key() != null
 
     /** Binds a port, trying again while the network isn't up yet (at boot). */
-    private fun <T : java.io.Closeable> bindRetrying(bind: () -> T): T? {
+    private fun <T : java.io.Closeable> bindRetrying(make: () -> T, bind: (T) -> Unit): T? {
         while (!stopped.get()) {
+            val s = make()
             try {
-                return bind().also { s -> synchronized(sockets) { sockets += s } }
+                bind(s)
+                synchronized(sockets) { sockets += s }
+                return s
             } catch (e: Exception) {
+                runCatching { s.close() }
                 Thread.sleep(15_000)
             }
         }
         return null
     }
 
+    /** A pause after a failed accept, so a socket that keeps failing can't spin the CPU. */
+    private fun breather() = runCatching { Thread.sleep(1_000) }
+
     private fun listenSync() {
-        val server = bindRetrying { ServerSocket().apply { reuseAddress = true; bind(InetSocketAddress(Wire.SYNC_PORT)) } } ?: return
+        val server = bindRetrying({ ServerSocket().apply { reuseAddress = true } }) { it.bind(InetSocketAddress(Wire.SYNC_PORT)) } ?: return
         while (!stopped.get()) {
             val s = try {
                 server.accept()
             } catch (e: Exception) {
+                breather()
                 continue
             }
             // Before pairing there is nobody to sync with; strangers are turned away before anything is read.
@@ -220,9 +248,10 @@ class Engine private constructor(private val store: Store, private val onChange:
                 try {
                     s.use {
                         it.soTimeout = 15_000
-                        exchange(it, false)
+                        Wire.withDeadline(it) { exchange(it, false) }
                     }
-                } catch (e: Exception) {
+                } catch (e: Throwable) {
+                    // Whatever a peer sends, this thread ends quietly; it must never take the guard's process down.
                 } finally {
                     busy.decrementAndGet()
                 }
@@ -245,6 +274,7 @@ class Engine private constructor(private val store: Store, private val onChange:
         }
         if (theirs.longOr("v", 0) > Wire.PROTOCOL) newerPeer = true
         val device = theirs.text("device")
+        if (device == synchronized(store) { store.meta.device }) throw SyncError("that was this device's own message")
         val name = if (theirs.has("name")) theirs.text("name") else ""
         val have = HashMap<String, Long>()
         val h = theirs.obj("have")
@@ -264,19 +294,34 @@ class Engine private constructor(private val store: Store, private val onChange:
     }
 
     internal fun syncWith(ip: InetAddress, port: Int): Int = Socket().use { s ->
-        s.connect(InetSocketAddress(ip, port), 5_000)
-        s.soTimeout = 15_000
-        exchange(s, true)
+        Wire.withDeadline(s) {
+            s.connect(InetSocketAddress(ip, port), 5_000)
+            s.soTimeout = 15_000
+            exchange(s, true)
+        }
+    }
+
+    /** Syncs on a thread of its own, one at a time, so a slow peer never holds up the beacons. */
+    private val syncing = AtomicBoolean(false)
+
+    private fun syncInBackground(ip: InetAddress, port: Int) {
+        if (!syncing.compareAndSet(false, true)) return
+        thread(isDaemon = true, name = "paladin-sync-out") {
+            try {
+                syncWith(ip, port)
+            } catch (e: Throwable) {
+            } finally {
+                syncing.set(false)
+            }
+        }
     }
 
     private fun beacons() {
-        val sock = bindRetrying {
-            DatagramSocket(null).apply {
-                reuseAddress = true
-                broadcast = true
-                soTimeout = 1_000
-                bind(InetSocketAddress(Wire.BEACON_PORT))
-            }
+        val sock = bindRetrying({ DatagramSocket(null) }) {
+            it.reuseAddress = true
+            it.broadcast = true
+            it.soTimeout = 1_000
+            it.bind(InetSocketAddress(Wire.BEACON_PORT))
         } ?: return
         var lastSent = 0L
         var sentOnce = false
@@ -301,7 +346,10 @@ class Engine private constructor(private val store: Store, private val onChange:
             } catch (e: Exception) {
                 continue
             }
-            runCatching { heard(beacon, packet.address) }
+            try {
+                heard(beacon, packet.address)
+            } catch (e: Throwable) {
+            }
         }
     }
 
@@ -322,7 +370,7 @@ class Engine private constructor(private val store: Store, private val onChange:
                 val key = key() ?: return
                 if (device == me || b.text("tag") != Wire.groupTag(key)) return
                 val recent = synchronized(lastSync) { lastSync[device]?.let { elapsed(it) < ms(15_000) } ?: false }
-                if (!recent) runCatching { syncWith(ip, port) }
+                if (!recent) syncInBackground(ip, port)
             }
             "pair" -> {
                 if (device == me) return
@@ -352,6 +400,7 @@ class Engine private constructor(private val store: Store, private val onChange:
             }
         }
         val code = "%06d".format(SecureRandom().nextInt(1_000_000))
+        failures = 0
         pairing = Pairing(code, System.nanoTime() + ms(Wire.PAIR_WINDOW_MS))
         return code
     }
@@ -361,22 +410,22 @@ class Engine private constructor(private val store: Store, private val onChange:
     }
 
     private fun listenPair() {
-        val server = bindRetrying { ServerSocket().apply { reuseAddress = true; bind(InetSocketAddress(Wire.PAIR_PORT)) } } ?: return
-        var failures = 0
+        val server = bindRetrying({ ServerSocket().apply { reuseAddress = true } }) { it.bind(InetSocketAddress(Wire.PAIR_PORT)) } ?: return
         while (!stopped.get()) {
             val s = try {
                 server.accept()
             } catch (e: Exception) {
+                breather()
                 continue
             }
             s.use {
                 val code = pairing?.takeIf { p -> elapsed(p.until) < 0 }?.code ?: return@use
                 it.soTimeout = 20_000
                 try {
-                    welcome(it, code)
+                    Wire.withDeadline(it) { welcome(it, code) }
                     pairing = null
                     failures = 0
-                } catch (e: Exception) {
+                } catch (e: Throwable) {
                     // Three wrong codes end the window, so the code can't be guessed online either.
                     failures++
                     if (failures >= 3) {
@@ -423,28 +472,33 @@ class Engine private constructor(private val store: Store, private val onChange:
             s.close()
             throw SyncError("couldn't reach the other device")
         }
-        val welcome = s.use {
-            it.soTimeout = 20_000
-            val p = Wire.participant(Wire.JOIN, code.trim())
-            val first = p.createRound1PayloadToSend()
-            p.validateRound1PayloadReceived(Wire.round1(Wire.recv(it, Wire.MAX_HELLO)))
-            Wire.send(it, Wire.round1(first))
-            val second = p.createRound2PayloadToSend()
-            p.validateRound2PayloadReceived(Wire.round2(Wire.recv(it, Wire.MAX_HELLO)))
-            Wire.send(it, Wire.round2(second))
-            val material = p.calculateKeyingMaterial()
-            Wire.send(it, Wire.round3(p.createRound3PayloadToSend(material)))
-            try {
-                p.validateRound3PayloadReceived(Wire.round3(Wire.recv(it, Wire.MAX_HELLO)), material)
-                parseObject(String(Wire.open(Wire.sha256(material.toByteArray()), Wire.recv(it)), Charsets.UTF_8))
-            } catch (e: Exception) {
-                return "That code didn't match. Check it and try again."
-            }
-        }
+        val welcome = s.use { sock ->
+            sock.soTimeout = 20_000
+            Wire.withDeadline(sock) { joinOver(sock, code) }
+        } ?: return "That code didn't match. Check it and try again."
         val events = welcome.array("events").let { a -> (0 until a.length()).map { Event.fromJson(a.getJSONObject(it)) } }
         synchronized(store) { store.join(welcome.text("group_id"), welcome.text("key"), events, Clock.now()) }
         onChange()
         return "Paired. The two devices now share their rules and passes."
+    }
+
+    /** J-PAKE from the typing side. The group's welcome, or null when the code didn't match. */
+    private fun joinOver(s: Socket, code: String): JSONObject? {
+        val p = Wire.participant(Wire.JOIN, Wire.digits(code))
+        val first = p.createRound1PayloadToSend()
+        p.validateRound1PayloadReceived(Wire.round1(Wire.recv(s, Wire.MAX_HELLO)))
+        Wire.send(s, Wire.round1(first))
+        val second = p.createRound2PayloadToSend()
+        p.validateRound2PayloadReceived(Wire.round2(Wire.recv(s, Wire.MAX_HELLO)))
+        Wire.send(s, Wire.round2(second))
+        val material = p.calculateKeyingMaterial()
+        Wire.send(s, Wire.round3(p.createRound3PayloadToSend(material)))
+        return try {
+            p.validateRound3PayloadReceived(Wire.round3(Wire.recv(s, Wire.MAX_HELLO)), material)
+            parseObject(String(Wire.open(Wire.sha256(material.toByteArray()), Wire.recv(s)), Charsets.UTF_8))
+        } catch (e: Exception) {
+            null
+        }
     }
 
     /** The other devices in this group: everyone who has written an event, with the name they gave. */

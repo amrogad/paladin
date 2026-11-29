@@ -111,7 +111,8 @@ class FixtureReplayTest {
                 assertEquals("$name: $file", want, got)
             }
         }
-        val extra = dir.walkTopDown().filter { it.isFile }.map { it.relativeTo(dir).invariantSeparatorsPath }.filter { !rust.has(it) }.toList()
+        // events.bad is the Kotlin core's own: lines that didn't read, kept aside.
+        val extra = dir.walkTopDown().filter { it.isFile }.map { it.relativeTo(dir).invariantSeparatorsPath }.filter { !rust.has(it) && it != "events.bad" }.toList()
         assertEquals("$name: files Rust didn't leave", emptyList<String>(), extra)
     }
 

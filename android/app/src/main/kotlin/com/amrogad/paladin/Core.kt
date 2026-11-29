@@ -69,17 +69,22 @@ object Core {
         }
     }
 
-    /** The Rust core's files, copied once before this core writes anything, so the update can't lose them. */
+    /** The Rust core's files, copied once before this core writes anything, so the update can't lose them. A store
+     *  this core made itself (marked by `shared-kotlin`) has nothing to keep. */
     private fun backUpOnce(files: File) {
         val from = File(files, "shared")
         val to = File(files, "shared-rust-backup")
-        if (!from.isDirectory || to.exists()) return
-        val tmp = File(files, "shared-rust-backup.tmp")
-        tmp.deleteRecursively()
-        if (!from.copyRecursively(tmp, overwrite = true) || !tmp.renameTo(to)) {
+        val mark = File(files, "shared-kotlin")
+        if (mark.exists()) return
+        if (from.isDirectory && !to.exists()) {
+            val tmp = File(files, "shared-rust-backup.tmp")
             tmp.deleteRecursively()
-            throw java.io.IOException("couldn't keep a copy of the shared rules before updating them")
+            if (!from.copyRecursively(tmp, overwrite = true) || !tmp.renameTo(to)) {
+                tmp.deleteRecursively()
+                throw java.io.IOException("couldn't keep a copy of the shared rules before updating them")
+            }
         }
+        mark.createNewFile()
     }
 
     /** True once since the last call whenever another device sent new events. */

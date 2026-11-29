@@ -47,10 +47,19 @@ internal fun JSONObject.array(key: String): JSONArray = opt(key) as? JSONArray ?
 
 internal const val BOM = '\uFEFF'
 
-/** Parses one JSON object and nothing after it, with a leading byte-order mark allowed. */
-internal fun parseObject(text: String): JSONObject {
+/** Parses one JSON value and nothing after it, with a leading byte-order mark allowed. */
+internal fun parseValue(text: String): Any? {
     val t = org.json.JSONTokener(text.trimStart(BOM))
-    val v = t.nextValue()
+    val v = try {
+        t.nextValue()
+    } catch (e: StackOverflowError) {
+        // org.json has no nesting limit, so a stranger's message of thousands of brackets would otherwise
+        // overflow the stack and take the app, and the guard with it, down.
+        throw BadData("nested too deep")
+    }
     if (t.nextClean() != 0.toChar()) throw BadData("trailing characters")
-    return v as? JSONObject ?: throw BadData("not a JSON object")
+    return v
 }
+
+/** Parses one JSON object and nothing after it, with a leading byte-order mark allowed. */
+internal fun parseObject(text: String): JSONObject = parseValue(text) as? JSONObject ?: throw BadData("not a JSON object")
