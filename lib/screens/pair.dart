@@ -106,17 +106,17 @@ class _PairScreenState extends State<PairScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          Text('Pair a device', style: ink(context, 30, FontWeight.w800).copyWith(letterSpacing: -0.4)),
+          Text('Pair a phone', style: ink(context, 30, FontWeight.w800).copyWith(letterSpacing: -0.4)),
           const SizedBox(height: 8),
           Text(
-            'Paired devices share passes, the time lock and the site filter over your home Wi-Fi. '
-            'Nothing goes through the internet. Both devices need to be on the same Wi-Fi now.',
+            'Paired phones share passes, the time lock and the site filter over your home Wi-Fi. '
+            'Nothing goes through the internet. Both phones need to be on the same Wi-Fi now.',
             style: soft(context, 16),
           ),
           const SizedBox(height: 24),
           PCard(
-            title: 'Devices showing a code',
-            note: 'On your computer, open Paladin and press Pair a phone. It shows up here.',
+            title: 'Phones showing a code',
+            note: 'On the other phone, open Paladin, tap Pair a phone, then Show a code. It shows up here.',
             children: [
               if (offers.isEmpty) Text('Looking…', style: soft(context, 15)),
               for (final (i, o) in offers.indexed) ...[
@@ -125,7 +125,7 @@ class _PairScreenState extends State<PairScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Row(
                     children: [
-                      const IconTile(Icons.computer_rounded),
+                      const IconTile(Icons.smartphone_rounded),
                       const SizedBox(width: 14),
                       Expanded(child: Text(o.name, style: ink(context, 17))),
                       PButton('Pair', height: 44, wide: false, radius: 12, size: 15, onTap: () => join(o)),
@@ -137,7 +137,7 @@ class _PairScreenState extends State<PairScreen> {
           ),
           PCard(
             title: 'Or show a code here',
-            note: 'For pairing another phone, or a computer that asks for a code.',
+            note: 'Then pick this phone on the other one and type the code there.',
             children: [
               if (code != null)
                 Padding(

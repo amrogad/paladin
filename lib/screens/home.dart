@@ -305,8 +305,10 @@ class _HomeState extends State<Home> {
     final more = [
       notesCard(st),
       PCard(
-        title: 'Other devices',
-        note: st.paired ? (st.peers > 0 ? 'Synced over Wi-Fi.' : 'Ready to sync.') : 'Share rules and passes over Wi-Fi.',
+        title: 'Other phones',
+        note: st.paired
+            ? (st.peers > 0 ? 'Synced over Wi-Fi.' : 'Ready to sync.')
+            : "Pair another phone (yours, or your child's) to share rules and passes over Wi-Fi.",
         children: [
           for (final (i, d) in st.devices.indexed) ...[
             if (i > 0) const Line(),
@@ -314,7 +316,7 @@ class _HomeState extends State<Home> {
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: Row(
                 children: [
-                  IconTile(d.name.toLowerCase().contains('phone') ? Icons.smartphone_rounded : Icons.computer_rounded),
+                  const IconTile(Icons.smartphone_rounded),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
@@ -331,7 +333,7 @@ class _HomeState extends State<Home> {
           ],
           if (st.devices.isNotEmpty) const SizedBox(height: 12),
           PButton(
-            'Pair a device',
+            'Pair a phone',
             look: Look.secondary,
             height: 48,
             onTap: () async {
