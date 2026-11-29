@@ -41,6 +41,8 @@ flutter {
 }
 
 dependencies {
+    // J-PAKE for pairing with a 6-digit code.
+    implementation("org.bouncycastle:bcprov-jdk18on:1.79")
     testImplementation("junit:junit:4.13.2")
     // Android's own org.json is only a stub in JVM tests.
     testImplementation("org.json:json:20240303")
