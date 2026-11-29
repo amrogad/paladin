@@ -1,0 +1,65 @@
+{
+  "defaults": {
+    "delay_hours": 2,
+    "delay_minutes": 120,
+    "keep": [],
+    "pass_minutes": 120,
+    "passes_per_week": 4,
+    "rules": {},
+    "site_filter": true,
+    "time_zone": "Africa/Cairo",
+    "week_day": 1,
+    "week_hour": 0
+  },
+  "end": 1794823210,
+  "files": {
+    "events.jsonl": "{\"device\":\"a1b2c3d4e5f6\",\"seq\":1,\"at\":1794736800,\"type\":\"genesis\",\"settings\":{\"delay_hours\":12,\"delay_minutes\":720,\"keep\":[],\"pass_minutes\":120,\"passes_per_week\":4,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Mars/Olympus\",\"week_day\":1,\"week_hour\":0}}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":2,\"at\":1794823210,\"type\":\"pass\",\"week\":\"w2026-11-16\",\"until\":1794830410}\n",
+    "meta.json": "{\n  \"device\": \"a1b2c3d4e5f6\",\n  \"name\": \"Redmi Note 14 Pro\",\n  \"seq\": 2,\n  \"group_key\": null,\n  \"group_id\": null,\n  \"peer_names\": {}\n}",
+    "meta.json.bak": "{\n  \"device\": \"a1b2c3d4e5f6\",\n  \"name\": \"Redmi Note 14 Pro\",\n  \"seq\": 2,\n  \"group_key\": null,\n  \"group_id\": null,\n  \"peer_names\": {}\n}"
+  },
+  "name": "bad-zone",
+  "open": "open",
+  "start": {
+    "events.jsonl": "{\"device\":\"a1b2c3d4e5f6\",\"seq\":1,\"at\":1794736800,\"type\":\"genesis\",\"settings\":{\"delay_hours\":12,\"delay_minutes\":720,\"keep\":[],\"pass_minutes\":120,\"passes_per_week\":4,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Mars/Olympus\",\"week_day\":1,\"week_hour\":0}}\n",
+    "meta.json": "{\n  \"device\": \"a1b2c3d4e5f6\",\n  \"group_id\": null,\n  \"group_key\": null,\n  \"name\": \"Redmi Note 14 Pro\",\n  \"peer_names\": {},\n  \"seq\": 1\n}"
+  },
+  "steps": [
+    {
+      "arg": "",
+      "at": 1794823200,
+      "cmd": "view",
+      "parent": false,
+      "reply": "{\"devices\":[],\"nextReset\":1795384800,\"off\":false,\"paired\":false,\"passUntil\":0,\"passesLeft\":4,\"paused\":false,\"peers\":0,\"requests\":[],\"settings\":{\"delay_hours\":12,\"delay_minutes\":720,\"keep\":[],\"pass_minutes\":120,\"passes_per_week\":4,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Mars/Olympus\",\"week_day\":1,\"week_hour\":0}}"
+    },
+    {
+      "arg": "",
+      "at": 1794823210,
+      "cmd": "pass",
+      "parent": false,
+      "reply": "Pass started: everything is off for 120 minutes, until Mon 16 Nov 14:00. 3 left this week."
+    }
+  ],
+  "view": {
+    "devices": [],
+    "nextReset": 1795384800,
+    "off": true,
+    "paired": false,
+    "passUntil": 1794830410,
+    "passesLeft": 3,
+    "paused": false,
+    "peers": 0,
+    "requests": [],
+    "settings": {
+      "delay_hours": 12,
+      "delay_minutes": 720,
+      "keep": [],
+      "pass_minutes": 120,
+      "passes_per_week": 4,
+      "rules": {},
+      "site_filter": true,
+      "time_zone": "Mars/Olympus",
+      "week_day": 1,
+      "week_hour": 0
+    }
+  }
+}

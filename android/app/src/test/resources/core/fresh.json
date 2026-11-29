@@ -1,0 +1,85 @@
+{
+  "defaults": {
+    "delay_hours": 13,
+    "delay_minutes": 780,
+    "keep": [],
+    "pass_minutes": 120,
+    "passes_per_week": 3,
+    "rules": {},
+    "site_filter": true,
+    "time_zone": "Africa/Cairo",
+    "week_day": 1,
+    "week_hour": 0
+  },
+  "end": 1794823240,
+  "files": {
+    "events.jsonl": "{\"device\":\"a1b2c3d4e5f6\",\"seq\":1,\"at\":1794823200,\"type\":\"genesis\",\"settings\":{\"delay_hours\":13,\"delay_minutes\":780,\"keep\":[],\"pass_minutes\":120,\"passes_per_week\":3,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":2,\"at\":1794823200,\"type\":\"pass\",\"week\":\"w2026-11-16\",\"until\":1794825000}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":3,\"at\":1794823210,\"type\":\"pause_ask\",\"ready\":1794823210}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":4,\"at\":1794823210,\"type\":\"pause\",\"request\":\"a1b2c3d4e5f6:3\"}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":5,\"at\":1794823230,\"type\":\"resume\"}\n",
+    "meta.json": "{\n  \"device\": \"a1b2c3d4e5f6\",\n  \"name\": \"Redmi Note 14 Pro\",\n  \"seq\": 5,\n  \"group_key\": null,\n  \"group_id\": null,\n  \"peer_names\": {}\n}",
+    "meta.json.bak": "{\n  \"device\": \"a1b2c3d4e5f6\",\n  \"name\": \"Redmi Note 14 Pro\",\n  \"seq\": 5,\n  \"group_key\": null,\n  \"group_id\": null,\n  \"peer_names\": {}\n}"
+  },
+  "name": "fresh",
+  "open": "open",
+  "start": {
+    "meta.json": "{\n  \"device\": \"a1b2c3d4e5f6\",\n  \"group_id\": null,\n  \"group_key\": null,\n  \"name\": \"Redmi Note 14 Pro\",\n  \"peer_names\": {},\n  \"seq\": 0\n}"
+  },
+  "steps": [
+    {
+      "arg": "1794825000",
+      "at": 1794823200,
+      "cmd": "import-pass",
+      "parent": true,
+      "reply": "ok"
+    },
+    {
+      "arg": "",
+      "at": 1794823210,
+      "cmd": "pause",
+      "parent": true,
+      "reply": "Paused: everything is off until resumed."
+    },
+    {
+      "arg": "",
+      "at": 1794823220,
+      "cmd": "view",
+      "parent": false,
+      "reply": "{\"devices\":[],\"nextReset\":1795384800,\"off\":true,\"paired\":false,\"passUntil\":1794825000,\"passesLeft\":2,\"paused\":true,\"peers\":0,\"requests\":[],\"settings\":{\"delay_hours\":13,\"delay_minutes\":780,\"keep\":[],\"pass_minutes\":120,\"passes_per_week\":3,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}"
+    },
+    {
+      "arg": "",
+      "at": 1794823230,
+      "cmd": "resume",
+      "parent": false,
+      "reply": "Everything is back on."
+    },
+    {
+      "arg": "",
+      "at": 1794823240,
+      "cmd": "view",
+      "parent": false,
+      "reply": "{\"devices\":[],\"nextReset\":1795384800,\"off\":false,\"paired\":false,\"passUntil\":1794823230,\"passesLeft\":2,\"paused\":false,\"peers\":0,\"requests\":[],\"settings\":{\"delay_hours\":13,\"delay_minutes\":780,\"keep\":[],\"pass_minutes\":120,\"passes_per_week\":3,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}"
+    }
+  ],
+  "view": {
+    "devices": [],
+    "nextReset": 1795384800,
+    "off": false,
+    "paired": false,
+    "passUntil": 1794823230,
+    "passesLeft": 2,
+    "paused": false,
+    "peers": 0,
+    "requests": [],
+    "settings": {
+      "delay_hours": 13,
+      "delay_minutes": 780,
+      "keep": [],
+      "pass_minutes": 120,
+      "passes_per_week": 3,
+      "rules": {},
+      "site_filter": true,
+      "time_zone": "Africa/Cairo",
+      "week_day": 1,
+      "week_hour": 0
+    }
+  }
+}

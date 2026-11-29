@@ -1,0 +1,205 @@
+{
+  "defaults": {
+    "delay_hours": 2,
+    "delay_minutes": 120,
+    "keep": [],
+    "pass_minutes": 120,
+    "passes_per_week": 4,
+    "rules": {},
+    "site_filter": true,
+    "time_zone": "Africa/Cairo",
+    "week_day": 1,
+    "week_hour": 0
+  },
+  "end": 1795083400,
+  "files": {
+    "events.jsonl": "{\"device\":\"a1b2c3d4e5f6\",\"seq\":1,\"at\":1794736800,\"type\":\"genesis\",\"settings\":{\"delay_hours\":24,\"delay_minutes\":1440,\"keep\":[],\"pass_minutes\":120,\"passes_per_week\":4,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":2,\"at\":1794823200,\"type\":\"pause_ask\",\"ready\":1794909600}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":3,\"at\":1794823240,\"type\":\"loosen\",\"key\":\"pass-minutes\",\"value\":150,\"ready\":1794909640}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":4,\"at\":1794909700,\"type\":\"pause\",\"request\":\"a1b2c3d4e5f6:2\"}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":5,\"at\":1794909740,\"type\":\"resume\"}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":6,\"at\":1794909800,\"type\":\"pause_ask\",\"ready\":1794996200}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":7,\"at\":1795082800,\"type\":\"pause_ask\",\"ready\":1795169200}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":8,\"at\":1795082900,\"type\":\"cancel\",\"target\":\"a1b2c3d4e5f6:7\"}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":9,\"at\":1795083100,\"type\":\"pause_ask\",\"ready\":1795083100}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":10,\"at\":1795083100,\"type\":\"pause\",\"request\":\"a1b2c3d4e5f6:9\"}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":11,\"at\":1795083300,\"type\":\"resume\"}\n",
+    "meta.json": "{\n  \"device\": \"a1b2c3d4e5f6\",\n  \"name\": \"Redmi Note 14 Pro\",\n  \"seq\": 11,\n  \"group_key\": null,\n  \"group_id\": null,\n  \"peer_names\": {}\n}",
+    "meta.json.bak": "{\n  \"device\": \"a1b2c3d4e5f6\",\n  \"name\": \"Redmi Note 14 Pro\",\n  \"seq\": 11,\n  \"group_key\": null,\n  \"group_id\": null,\n  \"peer_names\": {}\n}"
+  },
+  "name": "pause",
+  "open": "open",
+  "start": {
+    "events.jsonl": "{\"device\":\"a1b2c3d4e5f6\",\"seq\":1,\"at\":1794736800,\"type\":\"genesis\",\"settings\":{\"delay_hours\":24,\"delay_minutes\":1440,\"keep\":[],\"pass_minutes\":120,\"passes_per_week\":4,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}\n",
+    "meta.json": "{\n  \"device\": \"a1b2c3d4e5f6\",\n  \"group_id\": null,\n  \"group_key\": null,\n  \"name\": \"Redmi Note 14 Pro\",\n  \"peer_names\": {},\n  \"seq\": 1\n}"
+  },
+  "steps": [
+    {
+      "arg": "",
+      "at": 1794823200,
+      "cmd": "pause",
+      "parent": false,
+      "reply": "Pause is waiting, ready in 1 day. Then start it from Pending."
+    },
+    {
+      "arg": "",
+      "at": 1794823210,
+      "cmd": "pause",
+      "parent": false,
+      "reply": "Already waiting, ready in 1 day."
+    },
+    {
+      "arg": "",
+      "at": 1794823220,
+      "cmd": "view",
+      "parent": false,
+      "reply": "{\"devices\":[],\"nextReset\":1795384800,\"off\":false,\"paired\":false,\"passUntil\":0,\"passesLeft\":4,\"paused\":false,\"peers\":0,\"requests\":[{\"auto\":false,\"id\":\"r777\",\"ready\":1794909600,\"what\":\"pause\"}],\"settings\":{\"delay_hours\":24,\"delay_minutes\":1440,\"keep\":[],\"pass_minutes\":120,\"passes_per_week\":4,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}"
+    },
+    {
+      "arg": "r777",
+      "at": 1794823230,
+      "cmd": "go",
+      "parent": false,
+      "reply": "Not yet. Ready in 1 day."
+    },
+    {
+      "arg": "pass-minutes 150",
+      "at": 1794823240,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Pass length goes from 2 hours to 150 minutes in 1 day, by itself. Cancel it in Pending."
+    },
+    {
+      "arg": "r777",
+      "at": 1794823250,
+      "cmd": "go",
+      "parent": false,
+      "reply": "Not yet. Ready in 1 day."
+    },
+    {
+      "arg": "zzzz",
+      "at": 1794823260,
+      "cmd": "go",
+      "parent": false,
+      "reply": "No such request."
+    },
+    {
+      "arg": "r777",
+      "at": 1794909700,
+      "cmd": "go",
+      "parent": false,
+      "reply": "Paused: everything is off until resumed."
+    },
+    {
+      "arg": "",
+      "at": 1794909710,
+      "cmd": "view",
+      "parent": false,
+      "reply": "{\"devices\":[],\"nextReset\":1795384800,\"off\":true,\"paired\":false,\"passUntil\":0,\"passesLeft\":4,\"paused\":true,\"peers\":0,\"requests\":[],\"settings\":{\"delay_hours\":24,\"delay_minutes\":1440,\"keep\":[],\"pass_minutes\":150,\"passes_per_week\":4,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}"
+    },
+    {
+      "arg": "",
+      "at": 1794909720,
+      "cmd": "pass",
+      "parent": false,
+      "reply": "Paladin is paused, so everything is already off."
+    },
+    {
+      "arg": "",
+      "at": 1794909730,
+      "cmd": "pause",
+      "parent": false,
+      "reply": "Already paused."
+    },
+    {
+      "arg": "",
+      "at": 1794909740,
+      "cmd": "resume",
+      "parent": false,
+      "reply": "Everything is back on."
+    },
+    {
+      "arg": "",
+      "at": 1794909750,
+      "cmd": "view",
+      "parent": false,
+      "reply": "{\"devices\":[],\"nextReset\":1795384800,\"off\":false,\"paired\":false,\"passUntil\":0,\"passesLeft\":4,\"paused\":false,\"peers\":0,\"requests\":[],\"settings\":{\"delay_hours\":24,\"delay_minutes\":1440,\"keep\":[],\"pass_minutes\":150,\"passes_per_week\":4,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}"
+    },
+    {
+      "arg": "",
+      "at": 1794909800,
+      "cmd": "pause",
+      "parent": false,
+      "reply": "Pause is waiting, ready in 1 day. Then start it from Pending."
+    },
+    {
+      "arg": "",
+      "at": 1795082700,
+      "cmd": "view",
+      "parent": false,
+      "reply": "{\"devices\":[],\"nextReset\":1795384800,\"off\":false,\"paired\":false,\"passUntil\":0,\"passesLeft\":4,\"paused\":false,\"peers\":0,\"requests\":[],\"settings\":{\"delay_hours\":24,\"delay_minutes\":1440,\"keep\":[],\"pass_minutes\":150,\"passes_per_week\":4,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}"
+    },
+    {
+      "arg": "",
+      "at": 1795082800,
+      "cmd": "pause",
+      "parent": false,
+      "reply": "Pause is waiting, ready in 1 day. Then start it from Pending."
+    },
+    {
+      "arg": "qf98",
+      "at": 1795082900,
+      "cmd": "cancel",
+      "parent": false,
+      "reply": "Cancelled: pause."
+    },
+    {
+      "arg": "nope",
+      "at": 1795083000,
+      "cmd": "cancel",
+      "parent": false,
+      "reply": "No such request."
+    },
+    {
+      "arg": "",
+      "at": 1795083100,
+      "cmd": "pause",
+      "parent": true,
+      "reply": "Paused: everything is off until resumed."
+    },
+    {
+      "arg": "",
+      "at": 1795083200,
+      "cmd": "view",
+      "parent": false,
+      "reply": "{\"devices\":[],\"nextReset\":1795384800,\"off\":true,\"paired\":false,\"passUntil\":0,\"passesLeft\":4,\"paused\":true,\"peers\":0,\"requests\":[],\"settings\":{\"delay_hours\":24,\"delay_minutes\":1440,\"keep\":[],\"pass_minutes\":150,\"passes_per_week\":4,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}"
+    },
+    {
+      "arg": "",
+      "at": 1795083300,
+      "cmd": "resume",
+      "parent": false,
+      "reply": "Everything is back on."
+    },
+    {
+      "arg": "",
+      "at": 1795083400,
+      "cmd": "view",
+      "parent": false,
+      "reply": "{\"devices\":[],\"nextReset\":1795384800,\"off\":false,\"paired\":false,\"passUntil\":0,\"passesLeft\":4,\"paused\":false,\"peers\":0,\"requests\":[],\"settings\":{\"delay_hours\":24,\"delay_minutes\":1440,\"keep\":[],\"pass_minutes\":150,\"passes_per_week\":4,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}"
+    }
+  ],
+  "view": {
+    "devices": [],
+    "nextReset": 1795384800,
+    "off": false,
+    "paired": false,
+    "passUntil": 0,
+    "passesLeft": 4,
+    "paused": false,
+    "peers": 0,
+    "requests": [],
+    "settings": {
+      "delay_hours": 24,
+      "delay_minutes": 1440,
+      "keep": [],
+      "pass_minutes": 150,
+      "passes_per_week": 4,
+      "rules": {},
+      "site_filter": true,
+      "time_zone": "Africa/Cairo",
+      "week_day": 1,
+      "week_hour": 0
+    }
+  }
+}

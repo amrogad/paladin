@@ -1,0 +1,262 @@
+{
+  "defaults": {
+    "delay_hours": 2,
+    "delay_minutes": 120,
+    "keep": [],
+    "pass_minutes": 120,
+    "passes_per_week": 4,
+    "rules": {},
+    "site_filter": true,
+    "time_zone": "Africa/Cairo",
+    "week_day": 1,
+    "week_hour": 0
+  },
+  "end": 1812103290,
+  "files": {
+    "box/notes.json": "{\n  \"next\": 2,\n  \"notes\": [\n    {\n      \"id\": 2,\n      \"title\": \"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\",\n      \"sealed\": \"x\",\n      \"hours\": 1,\n      \"made\": 1794823270,\n      \"asked\": 1812103230\n    }\n  ]\n}",
+    "box/notes.json.bak": "{\n  \"next\": 2,\n  \"notes\": [\n    {\n      \"id\": 2,\n      \"title\": \"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\",\n      \"sealed\": \"x\",\n      \"hours\": 1,\n      \"made\": 1794823270,\n      \"asked\": 1812103230\n    }\n  ]\n}",
+    "events.jsonl": "{\"device\":\"a1b2c3d4e5f6\",\"seq\":1,\"at\":1794736800,\"type\":\"genesis\",\"settings\":{\"delay_hours\":2,\"delay_minutes\":120,\"keep\":[],\"pass_minutes\":120,\"passes_per_week\":4,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}\n",
+    "meta.json": "{\n  \"device\": \"a1b2c3d4e5f6\",\n  \"group_id\": null,\n  \"group_key\": null,\n  \"name\": \"Redmi Note 14 Pro\",\n  \"peer_names\": {},\n  \"seq\": 1\n}"
+  },
+  "name": "notes",
+  "open": "open",
+  "start": {
+    "events.jsonl": "{\"device\":\"a1b2c3d4e5f6\",\"seq\":1,\"at\":1794736800,\"type\":\"genesis\",\"settings\":{\"delay_hours\":2,\"delay_minutes\":120,\"keep\":[],\"pass_minutes\":120,\"passes_per_week\":4,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}\n",
+    "meta.json": "{\n  \"device\": \"a1b2c3d4e5f6\",\n  \"group_id\": null,\n  \"group_key\": null,\n  \"name\": \"Redmi Note 14 Pro\",\n  \"peer_names\": {},\n  \"seq\": 1\n}"
+  },
+  "steps": [
+    {
+      "arg": "",
+      "at": 1794823200,
+      "cmd": "notes",
+      "parent": false,
+      "reply": "[]"
+    },
+    {
+      "arg": "{\"title\":\"  Signing key \",\"sealed\":\"c2VhbGVk\",\"hours\":168}",
+      "at": 1794823210,
+      "cmd": "note-seal",
+      "parent": false,
+      "reply": "1"
+    },
+    {
+      "arg": "{\"title\":\"\",\"sealed\":\"x\",\"hours\":24}",
+      "at": 1794823220,
+      "cmd": "note-seal",
+      "parent": false,
+      "reply": "That didn't work: a note needs a name of 1 to 60 letters"
+    },
+    {
+      "arg": "{\"title\":\"a\",\"sealed\":\"\",\"hours\":24}",
+      "at": 1794823230,
+      "cmd": "note-seal",
+      "parent": false,
+      "reply": "That didn't work: a note needs some text"
+    },
+    {
+      "arg": "{\"title\":\"a\",\"sealed\":\"x\",\"hours\":0}",
+      "at": 1794823240,
+      "cmd": "note-seal",
+      "parent": false,
+      "reply": "That didn't work: a note waits 1 hour to 30 days"
+    },
+    {
+      "arg": "{\"title\":\"a\",\"sealed\":\"x\",\"hours\":721}",
+      "at": 1794823250,
+      "cmd": "note-seal",
+      "parent": false,
+      "reply": "That didn't work: a note waits 1 hour to 30 days"
+    },
+    {
+      "arg": "{\"hours\":24,\"sealed\":\"x\",\"title\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+      "at": 1794823260,
+      "cmd": "note-seal",
+      "parent": false,
+      "reply": "That didn't work: a note needs a name of 1 to 60 letters"
+    },
+    {
+      "arg": "{\"hours\":1,\"sealed\":\"x\",\"title\":\"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\"}",
+      "at": 1794823270,
+      "cmd": "note-seal",
+      "parent": false,
+      "reply": "2"
+    },
+    {
+      "arg": "{\"title\":\"no hours\",\"sealed\":\"x\"}",
+      "at": 1794823280,
+      "cmd": "note-seal",
+      "parent": false,
+      "reply": "That didn't work: a note waits 1 hour to 30 days"
+    },
+    {
+      "arg": "",
+      "at": 1794823290,
+      "cmd": "notes",
+      "parent": false,
+      "reply": "[{\"id\":1,\"title\":\"Signing key\",\"hours\":168,\"made\":1794823210,\"state\":\"sealed\",\"until\":0,\"asked\":0},{\"id\":2,\"title\":\"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\",\"hours\":1,\"made\":1794823270,\"state\":\"sealed\",\"until\":0,\"asked\":0}]"
+    },
+    {
+      "arg": "1",
+      "at": 1794823300,
+      "cmd": "note-text",
+      "parent": false,
+      "reply": ""
+    },
+    {
+      "arg": "1",
+      "at": 1794823310,
+      "cmd": "note-ask",
+      "parent": false,
+      "reply": "\"waiting\""
+    },
+    {
+      "arg": "1",
+      "at": 1794823320,
+      "cmd": "note-ask",
+      "parent": false,
+      "reply": "\"waiting\""
+    },
+    {
+      "arg": "1",
+      "at": 1794823330,
+      "cmd": "note-text",
+      "parent": false,
+      "reply": ""
+    },
+    {
+      "arg": "",
+      "at": 1794823340,
+      "cmd": "notes",
+      "parent": false,
+      "reply": "[{\"id\":1,\"title\":\"Signing key\",\"hours\":168,\"made\":1794823210,\"state\":\"waiting\",\"until\":1795428110,\"asked\":1794823310},{\"id\":2,\"title\":\"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\",\"hours\":1,\"made\":1794823270,\"state\":\"sealed\",\"until\":0,\"asked\":0}]"
+    },
+    {
+      "arg": "1",
+      "at": 1795428110,
+      "cmd": "note-text",
+      "parent": false,
+      "reply": "c2VhbGVk"
+    },
+    {
+      "arg": "",
+      "at": 1795428110,
+      "cmd": "notes",
+      "parent": false,
+      "reply": "[{\"id\":1,\"title\":\"Signing key\",\"hours\":168,\"made\":1794823210,\"state\":\"open\",\"until\":1795514510,\"asked\":1794823310},{\"id\":2,\"title\":\"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\",\"hours\":1,\"made\":1794823270,\"state\":\"sealed\",\"until\":0,\"asked\":0}]"
+    },
+    {
+      "arg": "1",
+      "at": 1795510910,
+      "cmd": "note-ask",
+      "parent": false,
+      "reply": "\"open\""
+    },
+    {
+      "arg": "1",
+      "at": 1795514510,
+      "cmd": "note-text",
+      "parent": false,
+      "reply": ""
+    },
+    {
+      "arg": "",
+      "at": 1795514510,
+      "cmd": "notes",
+      "parent": false,
+      "reply": "[{\"id\":1,\"title\":\"Signing key\",\"hours\":168,\"made\":1794823210,\"state\":\"sealed\",\"until\":0,\"asked\":0},{\"id\":2,\"title\":\"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\",\"hours\":1,\"made\":1794823270,\"state\":\"sealed\",\"until\":0,\"asked\":0}]"
+    },
+    {
+      "arg": " 2 ",
+      "at": 1812103200,
+      "cmd": "note-ask",
+      "parent": false,
+      "reply": "\"waiting\""
+    },
+    {
+      "arg": "2",
+      "at": 1812103210,
+      "cmd": "note-close",
+      "parent": false,
+      "reply": "ok"
+    },
+    {
+      "arg": "2",
+      "at": 1812103220,
+      "cmd": "note-close",
+      "parent": false,
+      "reply": "ok"
+    },
+    {
+      "arg": "2",
+      "at": 1812103230,
+      "cmd": "note-ask",
+      "parent": false,
+      "reply": "\"waiting\""
+    },
+    {
+      "arg": "1",
+      "at": 1812103240,
+      "cmd": "note-delete",
+      "parent": false,
+      "reply": "Signing key"
+    },
+    {
+      "arg": "1",
+      "at": 1812103250,
+      "cmd": "note-ask",
+      "parent": false,
+      "reply": "That didn't work: there's no note 1"
+    },
+    {
+      "arg": "x",
+      "at": 1812103260,
+      "cmd": "note-text",
+      "parent": false,
+      "reply": "That didn't work: no such note"
+    },
+    {
+      "arg": "-1",
+      "at": 1812103270,
+      "cmd": "note-close",
+      "parent": false,
+      "reply": "That didn't work: no such note"
+    },
+    {
+      "arg": "2",
+      "at": 1812103280,
+      "cmd": "note-frob",
+      "parent": false,
+      "reply": "Unknown command 'note-frob'."
+    },
+    {
+      "arg": "",
+      "at": 1812103290,
+      "cmd": "notes",
+      "parent": false,
+      "reply": "[{\"id\":2,\"title\":\"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\",\"hours\":1,\"made\":1794823270,\"state\":\"waiting\",\"until\":1812106830,\"asked\":1812103230}]"
+    }
+  ],
+  "view": {
+    "devices": [],
+    "nextReset": 1812315600,
+    "off": false,
+    "paired": false,
+    "passUntil": 0,
+    "passesLeft": 4,
+    "paused": false,
+    "peers": 0,
+    "requests": [],
+    "settings": {
+      "delay_hours": 2,
+      "delay_minutes": 120,
+      "keep": [],
+      "pass_minutes": 120,
+      "passes_per_week": 4,
+      "rules": {},
+      "site_filter": true,
+      "time_zone": "Africa/Cairo",
+      "week_day": 1,
+      "week_hour": 0
+    }
+  }
+}

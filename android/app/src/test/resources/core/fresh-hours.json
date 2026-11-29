@@ -1,0 +1,52 @@
+{
+  "defaults": {
+    "delay_hours": 12,
+    "pass_minutes": 30,
+    "passes_per_week": 2,
+    "site_filter": false,
+    "time_zone": "Asia/Dubai"
+  },
+  "end": 1794823200,
+  "files": {
+    "events.jsonl": "{\"device\":\"a1b2c3d4e5f6\",\"seq\":1,\"at\":1794823200,\"type\":\"genesis\",\"settings\":{\"delay_hours\":12,\"delay_minutes\":720,\"keep\":[],\"pass_minutes\":30,\"passes_per_week\":2,\"rules\":{},\"site_filter\":false,\"time_zone\":\"Asia/Dubai\",\"week_day\":6,\"week_hour\":8}}\n",
+    "meta.json": "{\n  \"device\": \"a1b2c3d4e5f6\",\n  \"name\": \"Redmi Note 14 Pro\",\n  \"seq\": 1,\n  \"group_key\": null,\n  \"group_id\": null,\n  \"peer_names\": {}\n}",
+    "meta.json.bak": "{\n  \"device\": \"a1b2c3d4e5f6\",\n  \"name\": \"Redmi Note 14 Pro\",\n  \"seq\": 1,\n  \"group_key\": null,\n  \"group_id\": null,\n  \"peer_names\": {}\n}"
+  },
+  "name": "fresh-hours",
+  "open": "open",
+  "start": {
+    "meta.json": "{\n  \"device\": \"a1b2c3d4e5f6\",\n  \"group_id\": null,\n  \"group_key\": null,\n  \"name\": \"Redmi Note 14 Pro\",\n  \"peer_names\": {},\n  \"seq\": 0\n}"
+  },
+  "steps": [
+    {
+      "arg": "",
+      "at": 1794823200,
+      "cmd": "view",
+      "parent": false,
+      "reply": "{\"devices\":[],\"nextReset\":1795233600,\"off\":false,\"paired\":false,\"passUntil\":0,\"passesLeft\":2,\"paused\":false,\"peers\":0,\"requests\":[],\"settings\":{\"delay_hours\":12,\"delay_minutes\":720,\"keep\":[],\"pass_minutes\":30,\"passes_per_week\":2,\"rules\":{},\"site_filter\":false,\"time_zone\":\"Asia/Dubai\",\"week_day\":6,\"week_hour\":8}}"
+    }
+  ],
+  "view": {
+    "devices": [],
+    "nextReset": 1795233600,
+    "off": false,
+    "paired": false,
+    "passUntil": 0,
+    "passesLeft": 2,
+    "paused": false,
+    "peers": 0,
+    "requests": [],
+    "settings": {
+      "delay_hours": 12,
+      "delay_minutes": 720,
+      "keep": [],
+      "pass_minutes": 30,
+      "passes_per_week": 2,
+      "rules": {},
+      "site_filter": false,
+      "time_zone": "Asia/Dubai",
+      "week_day": 6,
+      "week_hour": 8
+    }
+  }
+}

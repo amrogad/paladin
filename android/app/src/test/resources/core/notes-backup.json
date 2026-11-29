@@ -1,0 +1,82 @@
+{
+  "defaults": {
+    "delay_hours": 2,
+    "delay_minutes": 120,
+    "keep": [],
+    "pass_minutes": 120,
+    "passes_per_week": 4,
+    "rules": {},
+    "site_filter": true,
+    "time_zone": "Africa/Cairo",
+    "week_day": 1,
+    "week_hour": 0
+  },
+  "end": 1794825600,
+  "files": {
+    "box/notes.json": "{\n  \"next\": 5,\n  \"notes\": [\n    {\n      \"id\": 2,\n      \"title\": \"Old\",\n      \"sealed\": \"b2xk\",\n      \"hours\": 24,\n      \"made\": 1793959200,\n      \"asked\": null\n    },\n    {\n      \"id\": 4,\n      \"title\": \"Asked\",\n      \"sealed\": \"YXNr\",\n      \"hours\": 1,\n      \"made\": 1794391200,\n      \"asked\": 1794821400\n    },\n    {\n      \"id\": 5,\n      \"title\": \"New\",\n      \"sealed\": \"bmV3\",\n      \"hours\": 2,\n      \"made\": 1794823210,\n      \"asked\": null\n    }\n  ]\n}",
+    "box/notes.json.bak": "{\n  \"next\": 5,\n  \"notes\": [\n    {\n      \"id\": 2,\n      \"title\": \"Old\",\n      \"sealed\": \"b2xk\",\n      \"hours\": 24,\n      \"made\": 1793959200,\n      \"asked\": null\n    },\n    {\n      \"id\": 4,\n      \"title\": \"Asked\",\n      \"sealed\": \"YXNr\",\n      \"hours\": 1,\n      \"made\": 1794391200,\n      \"asked\": 1794821400\n    },\n    {\n      \"id\": 5,\n      \"title\": \"New\",\n      \"sealed\": \"bmV3\",\n      \"hours\": 2,\n      \"made\": 1794823210,\n      \"asked\": null\n    }\n  ]\n}",
+    "events.jsonl": "{\"device\":\"a1b2c3d4e5f6\",\"seq\":1,\"at\":1794736800,\"type\":\"genesis\",\"settings\":{\"delay_hours\":2,\"delay_minutes\":120,\"keep\":[],\"pass_minutes\":120,\"passes_per_week\":4,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}\n",
+    "meta.json": "{\n  \"device\": \"a1b2c3d4e5f6\",\n  \"group_id\": null,\n  \"group_key\": null,\n  \"name\": \"Redmi Note 14 Pro\",\n  \"peer_names\": {},\n  \"seq\": 1\n}"
+  },
+  "name": "notes-backup",
+  "open": "open",
+  "start": {
+    "box/notes.json": "{broken",
+    "box/notes.json.bak": "{\n  \"next\": 4,\n  \"notes\": [\n    {\n      \"hours\": 24,\n      \"id\": 2,\n      \"made\": 1793959200,\n      \"sealed\": \"b2xk\",\n      \"title\": \"Old\"\n    },\n    {\n      \"asked\": 1794821400,\n      \"hours\": 1,\n      \"id\": 4,\n      \"made\": 1794391200,\n      \"sealed\": \"YXNr\",\n      \"title\": \"Asked\"\n    }\n  ]\n}",
+    "events.jsonl": "{\"device\":\"a1b2c3d4e5f6\",\"seq\":1,\"at\":1794736800,\"type\":\"genesis\",\"settings\":{\"delay_hours\":2,\"delay_minutes\":120,\"keep\":[],\"pass_minutes\":120,\"passes_per_week\":4,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}\n",
+    "meta.json": "{\n  \"device\": \"a1b2c3d4e5f6\",\n  \"group_id\": null,\n  \"group_key\": null,\n  \"name\": \"Redmi Note 14 Pro\",\n  \"peer_names\": {},\n  \"seq\": 1\n}"
+  },
+  "steps": [
+    {
+      "arg": "",
+      "at": 1794823200,
+      "cmd": "notes",
+      "parent": false,
+      "reply": "[{\"id\":2,\"title\":\"Old\",\"hours\":24,\"made\":1793959200,\"state\":\"sealed\",\"until\":0,\"asked\":0},{\"id\":4,\"title\":\"Asked\",\"hours\":1,\"made\":1794391200,\"state\":\"waiting\",\"until\":1794825000,\"asked\":1794821400}]"
+    },
+    {
+      "arg": "{\"title\":\"New\",\"sealed\":\"bmV3\",\"hours\":2}",
+      "at": 1794823210,
+      "cmd": "note-seal",
+      "parent": false,
+      "reply": "5"
+    },
+    {
+      "arg": "4",
+      "at": 1794825600,
+      "cmd": "note-text",
+      "parent": false,
+      "reply": "YXNr"
+    },
+    {
+      "arg": "",
+      "at": 1794825600,
+      "cmd": "notes",
+      "parent": false,
+      "reply": "[{\"id\":2,\"title\":\"Old\",\"hours\":24,\"made\":1793959200,\"state\":\"sealed\",\"until\":0,\"asked\":0},{\"id\":4,\"title\":\"Asked\",\"hours\":1,\"made\":1794391200,\"state\":\"open\",\"until\":1794911400,\"asked\":1794821400},{\"id\":5,\"title\":\"New\",\"hours\":2,\"made\":1794823210,\"state\":\"sealed\",\"until\":0,\"asked\":0}]"
+    }
+  ],
+  "view": {
+    "devices": [],
+    "nextReset": 1795384800,
+    "off": false,
+    "paired": false,
+    "passUntil": 0,
+    "passesLeft": 4,
+    "paused": false,
+    "peers": 0,
+    "requests": [],
+    "settings": {
+      "delay_hours": 2,
+      "delay_minutes": 120,
+      "keep": [],
+      "pass_minutes": 120,
+      "passes_per_week": 4,
+      "rules": {},
+      "site_filter": true,
+      "time_zone": "Africa/Cairo",
+      "week_day": 1,
+      "week_hour": 0
+    }
+  }
+}

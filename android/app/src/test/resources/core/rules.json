@@ -1,0 +1,292 @@
+{
+  "defaults": {
+    "delay_hours": 2,
+    "delay_minutes": 120,
+    "keep": [],
+    "pass_minutes": 120,
+    "passes_per_week": 4,
+    "rules": {},
+    "site_filter": true,
+    "time_zone": "Africa/Cairo",
+    "week_day": 1,
+    "week_hour": 0
+  },
+  "end": 1797501600,
+  "files": {
+    "events.jsonl": "{\"device\":\"a1b2c3d4e5f6\",\"seq\":1,\"at\":1794736800,\"type\":\"genesis\",\"settings\":{\"delay_hours\":2,\"delay_minutes\":120,\"keep\":[],\"pass_minutes\":120,\"passes_per_week\":4,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":2,\"at\":1794823200,\"type\":\"set\",\"key\":\"rule:app:snapchat\",\"value\":168}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":3,\"at\":1794823220,\"type\":\"set\",\"key\":\"rule:app:snapchat\",\"value\":100000}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":4,\"at\":1794823230,\"type\":\"loosen\",\"key\":\"rule:app:snapchat\",\"value\":0,\"ready\":1797415230}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":5,\"at\":1794823250,\"type\":\"set\",\"key\":\"keep:app:snapchat\",\"value\":1}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":6,\"at\":1794823270,\"type\":\"loosen\",\"key\":\"keep:app:snapchat\",\"value\":0,\"ready\":1797415270}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":7,\"at\":1794823300,\"type\":\"set\",\"key\":\"rule:site:example.com\",\"value\":24}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":8,\"at\":1794823310,\"type\":\"set\",\"key\":\"rule:site:example.com\",\"value\":36}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":9,\"at\":1794823320,\"type\":\"loosen\",\"key\":\"rule:site:example.com\",\"value\":12,\"ready\":1794952920}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":10,\"at\":1794823330,\"type\":\"force\",\"key\":\"rule:site:example.com\",\"value\":0}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":11,\"at\":1794823400,\"type\":\"set\",\"key\":\"rule:site:reddit.com\",\"value\":720}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":12,\"at\":1794823410,\"type\":\"loosen\",\"key\":\"rule:site:reddit.com\",\"value\":1,\"ready\":1797415410}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":13,\"at\":1794823420,\"type\":\"set\",\"key\":\"keep:site:reddit.com\",\"value\":1}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":14,\"at\":1794823430,\"type\":\"force\",\"key\":\"keep:site:reddit.com\",\"value\":0}\n",
+    "meta.json": "{\n  \"device\": \"a1b2c3d4e5f6\",\n  \"name\": \"Redmi Note 14 Pro\",\n  \"seq\": 14,\n  \"group_key\": null,\n  \"group_id\": null,\n  \"peer_names\": {}\n}",
+    "meta.json.bak": "{\n  \"device\": \"a1b2c3d4e5f6\",\n  \"name\": \"Redmi Note 14 Pro\",\n  \"seq\": 14,\n  \"group_key\": null,\n  \"group_id\": null,\n  \"peer_names\": {}\n}"
+  },
+  "name": "rules",
+  "open": "open",
+  "start": {
+    "events.jsonl": "{\"device\":\"a1b2c3d4e5f6\",\"seq\":1,\"at\":1794736800,\"type\":\"genesis\",\"settings\":{\"delay_hours\":2,\"delay_minutes\":120,\"keep\":[],\"pass_minutes\":120,\"passes_per_week\":4,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}\n",
+    "meta.json": "{\n  \"device\": \"a1b2c3d4e5f6\",\n  \"group_id\": null,\n  \"group_key\": null,\n  \"name\": \"Redmi Note 14 Pro\",\n  \"peer_names\": {},\n  \"seq\": 1\n}"
+  },
+  "steps": [
+    {
+      "arg": "rule:app:Snapchat 7d",
+      "at": 1794823200,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Snapchat now waits 7 days to unblock."
+    },
+    {
+      "arg": "rule:app:snapchat 7d",
+      "at": 1794823210,
+      "cmd": "set",
+      "parent": false,
+      "reply": "That rule is already 7 days."
+    },
+    {
+      "arg": "rule:app:snapchat never",
+      "at": 1794823220,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Snapchat now never unblocks."
+    },
+    {
+      "arg": "rule:app:snapchat off",
+      "at": 1794823230,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Removing your Snapchat rule waits 30 days. Cancel it in Pending."
+    },
+    {
+      "arg": "rule:app:snapchat off",
+      "at": 1794823240,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Already waiting, applies in 30 days."
+    },
+    {
+      "arg": "keep:app:snapchat on",
+      "at": 1794823250,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Snapchat is now blocked in passes too."
+    },
+    {
+      "arg": "keep:app:snapchat on",
+      "at": 1794823260,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Snapchat is already blocked in passes too."
+    },
+    {
+      "arg": "keep:app:snapchat off",
+      "at": 1794823270,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Letting passes lift your Snapchat rule waits 30 days. Cancel it in Pending."
+    },
+    {
+      "arg": "keep:app:reddit on",
+      "at": 1794823280,
+      "cmd": "set",
+      "parent": false,
+      "reply": "There's no rule for Reddit."
+    },
+    {
+      "arg": "keep:app:snapchat maybe",
+      "at": 1794823290,
+      "cmd": "set",
+      "parent": false,
+      "reply": "'maybe' isn't on or off."
+    },
+    {
+      "arg": "rule:site:https://www.Example.com/ 24",
+      "at": 1794823300,
+      "cmd": "set",
+      "parent": false,
+      "reply": "example.com now waits 1 day to unblock."
+    },
+    {
+      "arg": "rule:site:example.com 36h",
+      "at": 1794823310,
+      "cmd": "set",
+      "parent": false,
+      "reply": "example.com now waits 36 hours to unblock."
+    },
+    {
+      "arg": "rule:site:example.com 12",
+      "at": 1794823320,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Shortening your example.com rule to 12 hours waits 1 day 12 hours. Cancel it in Pending."
+    },
+    {
+      "arg": "rule:site:example.com off",
+      "at": 1794823330,
+      "cmd": "set",
+      "parent": true,
+      "reply": "Your example.com rule is removed."
+    },
+    {
+      "arg": "rule:game:x 24",
+      "at": 1794823340,
+      "cmd": "set",
+      "parent": false,
+      "reply": "A rule is for an app or a site, named with plain letters, digits, dots or dashes."
+    },
+    {
+      "arg": "rule:app:x 24",
+      "at": 1794823350,
+      "cmd": "set",
+      "parent": false,
+      "reply": "A rule is for an app or a site, named with plain letters, digits, dots or dashes."
+    },
+    {
+      "arg": "rule:site:com 24",
+      "at": 1794823360,
+      "cmd": "set",
+      "parent": false,
+      "reply": "A rule is for an app or a site, named with plain letters, digits, dots or dashes."
+    },
+    {
+      "arg": "rule:app:tiktok 40d",
+      "at": 1794823370,
+      "cmd": "set",
+      "parent": false,
+      "reply": "'40d' isn't a wait. Use hours (36), days (7d, up to 30d), never, or off."
+    },
+    {
+      "arg": "rule:app:tiktok -3",
+      "at": 1794823380,
+      "cmd": "set",
+      "parent": false,
+      "reply": "'-3' isn't a wait. Use hours (36), days (7d, up to 30d), never, or off."
+    },
+    {
+      "arg": "rule:app:tiktok remove",
+      "at": 1794823390,
+      "cmd": "set",
+      "parent": false,
+      "reply": "There's no rule for that."
+    },
+    {
+      "arg": "rule:site:reddit.com 30d",
+      "at": 1794823400,
+      "cmd": "set",
+      "parent": false,
+      "reply": "reddit.com now waits 30 days to unblock."
+    },
+    {
+      "arg": "rule:site:reddit.com 1",
+      "at": 1794823410,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Shortening your reddit.com rule to 1 hour waits 30 days. Cancel it in Pending."
+    },
+    {
+      "arg": "keep:site:reddit.com yes",
+      "at": 1794823420,
+      "cmd": "set",
+      "parent": false,
+      "reply": "reddit.com is now blocked in passes too."
+    },
+    {
+      "arg": "keep:site:reddit.com no",
+      "at": 1794823430,
+      "cmd": "set",
+      "parent": true,
+      "reply": "Passes lift your reddit.com rule again."
+    },
+    {
+      "arg": "rule:app:snapchat never",
+      "at": 1794823440,
+      "cmd": "rule-loosens",
+      "parent": false,
+      "reply": "no"
+    },
+    {
+      "arg": "rule:app:snapchat 1",
+      "at": 1794823450,
+      "cmd": "rule-loosens",
+      "parent": false,
+      "reply": "yes"
+    },
+    {
+      "arg": "rule:app:snapchat junk",
+      "at": 1794823460,
+      "cmd": "rule-loosens",
+      "parent": false,
+      "reply": "yes"
+    },
+    {
+      "arg": "keep:app:snapchat on",
+      "at": 1794823470,
+      "cmd": "rule-loosens",
+      "parent": false,
+      "reply": "no"
+    },
+    {
+      "arg": "keep:app:snapchat off",
+      "at": 1794823480,
+      "cmd": "rule-loosens",
+      "parent": false,
+      "reply": "yes"
+    },
+    {
+      "arg": "passes-per-week 9",
+      "at": 1794823490,
+      "cmd": "rule-loosens",
+      "parent": false,
+      "reply": "yes"
+    },
+    {
+      "arg": "",
+      "at": 1794823500,
+      "cmd": "rule-loosens",
+      "parent": false,
+      "reply": "yes"
+    },
+    {
+      "arg": "",
+      "at": 1794823510,
+      "cmd": "view",
+      "parent": false,
+      "reply": "{\"devices\":[],\"nextReset\":1795384800,\"off\":false,\"paired\":false,\"passUntil\":0,\"passesLeft\":4,\"paused\":false,\"peers\":0,\"requests\":[{\"auto\":true,\"id\":\"r451\",\"ready\":1797415230,\"what\":\"remove the rule for the app Snapchat\"},{\"auto\":true,\"id\":\"r12b\",\"ready\":1797415270,\"what\":\"passes lift the rule for the app Snapchat\"},{\"auto\":true,\"id\":\"qc72\",\"ready\":1794952920,\"what\":\"the site example.com waits 12 hours to unblock\"},{\"auto\":true,\"id\":\"p328\",\"ready\":1797415410,\"what\":\"the site reddit.com waits 1 hour to unblock\"}],\"settings\":{\"delay_hours\":2,\"delay_minutes\":120,\"keep\":[\"app:snapchat\"],\"pass_minutes\":120,\"passes_per_week\":4,\"rules\":{\"app:snapchat\":100000,\"site:reddit.com\":720},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}"
+    },
+    {
+      "arg": "",
+      "at": 1795514400,
+      "cmd": "view",
+      "parent": false,
+      "reply": "{\"devices\":[],\"nextReset\":1795989600,\"off\":false,\"paired\":false,\"passUntil\":0,\"passesLeft\":4,\"paused\":false,\"peers\":0,\"requests\":[{\"auto\":true,\"id\":\"r451\",\"ready\":1797415230,\"what\":\"remove the rule for the app Snapchat\"},{\"auto\":true,\"id\":\"r12b\",\"ready\":1797415270,\"what\":\"passes lift the rule for the app Snapchat\"},{\"auto\":true,\"id\":\"p328\",\"ready\":1797415410,\"what\":\"the site reddit.com waits 1 hour to unblock\"}],\"settings\":{\"delay_hours\":2,\"delay_minutes\":120,\"keep\":[\"app:snapchat\"],\"pass_minutes\":120,\"passes_per_week\":4,\"rules\":{\"app:snapchat\":100000,\"site:example.com\":12,\"site:reddit.com\":720},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}"
+    },
+    {
+      "arg": "",
+      "at": 1797501600,
+      "cmd": "view",
+      "parent": false,
+      "reply": "{\"devices\":[],\"nextReset\":1797804000,\"off\":false,\"paired\":false,\"passUntil\":0,\"passesLeft\":4,\"paused\":false,\"peers\":0,\"requests\":[],\"settings\":{\"delay_hours\":2,\"delay_minutes\":120,\"keep\":[],\"pass_minutes\":120,\"passes_per_week\":4,\"rules\":{\"site:example.com\":12,\"site:reddit.com\":1},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}"
+    }
+  ],
+  "view": {
+    "devices": [],
+    "nextReset": 1797804000,
+    "off": false,
+    "paired": false,
+    "passUntil": 0,
+    "passesLeft": 4,
+    "paused": false,
+    "peers": 0,
+    "requests": [],
+    "settings": {
+      "delay_hours": 2,
+      "delay_minutes": 120,
+      "keep": [],
+      "pass_minutes": 120,
+      "passes_per_week": 4,
+      "rules": {
+        "site:example.com": 12,
+        "site:reddit.com": 1
+      },
+      "site_filter": true,
+      "time_zone": "Africa/Cairo",
+      "week_day": 1,
+      "week_hour": 0
+    }
+  }
+}

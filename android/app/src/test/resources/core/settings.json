@@ -1,0 +1,289 @@
+{
+  "defaults": {
+    "delay_hours": 2,
+    "delay_minutes": 120,
+    "keep": [],
+    "pass_minutes": 120,
+    "passes_per_week": 4,
+    "rules": {},
+    "site_filter": true,
+    "time_zone": "Africa/Cairo",
+    "week_day": 1,
+    "week_hour": 0
+  },
+  "end": 1794997000,
+  "files": {
+    "events.jsonl": "{\"device\":\"a1b2c3d4e5f6\",\"seq\":1,\"at\":1794736800,\"type\":\"genesis\",\"settings\":{\"delay_hours\":2,\"delay_minutes\":120,\"keep\":[],\"pass_minutes\":120,\"passes_per_week\":4,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":2,\"at\":1794823210,\"type\":\"set\",\"key\":\"passes-per-week\",\"value\":3}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":3,\"at\":1794823220,\"type\":\"loosen\",\"key\":\"passes-per-week\",\"value\":5,\"ready\":1794830420}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":4,\"at\":1794823250,\"type\":\"set\",\"key\":\"pass-minutes\",\"value\":90}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":5,\"at\":1794823260,\"type\":\"loosen\",\"key\":\"delay-minutes\",\"value\":30,\"ready\":1794830460}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":6,\"at\":1794823270,\"type\":\"loosen\",\"key\":\"site-filter\",\"value\":0,\"ready\":1794830470}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":7,\"at\":1794823345,\"type\":\"loosen\",\"key\":\"week-start\",\"value\":152,\"ready\":1794830545}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":8,\"at\":1794823370,\"type\":\"cancel\",\"target\":\"a1b2c3d4e5f6:5\"}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":9,\"at\":1794823390,\"type\":\"set\",\"key\":\"delay-minutes\",\"value\":2880}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":10,\"at\":1794996300,\"type\":\"loosen\",\"key\":\"delay-minutes\",\"value\":60,\"ready\":1795169100}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":11,\"at\":1794996500,\"type\":\"set\",\"key\":\"pass-minutes\",\"value\":45}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":12,\"at\":1794996600,\"type\":\"set\",\"key\":\"site-filter\",\"value\":1}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":13,\"at\":1794996700,\"type\":\"force\",\"key\":\"delay-minutes\",\"value\":0}\n{\"device\":\"a1b2c3d4e5f6\",\"seq\":14,\"at\":1794996800,\"type\":\"loosen\",\"key\":\"passes-per-week\",\"value\":6,\"ready\":1794996800}\n",
+    "meta.json": "{\n  \"device\": \"a1b2c3d4e5f6\",\n  \"name\": \"Redmi Note 14 Pro\",\n  \"seq\": 14,\n  \"group_key\": null,\n  \"group_id\": null,\n  \"peer_names\": {}\n}",
+    "meta.json.bak": "{\n  \"device\": \"a1b2c3d4e5f6\",\n  \"name\": \"Redmi Note 14 Pro\",\n  \"seq\": 14,\n  \"group_key\": null,\n  \"group_id\": null,\n  \"peer_names\": {}\n}"
+  },
+  "name": "settings",
+  "open": "open",
+  "start": {
+    "events.jsonl": "{\"device\":\"a1b2c3d4e5f6\",\"seq\":1,\"at\":1794736800,\"type\":\"genesis\",\"settings\":{\"delay_hours\":2,\"delay_minutes\":120,\"keep\":[],\"pass_minutes\":120,\"passes_per_week\":4,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}\n",
+    "meta.json": "{\n  \"device\": \"a1b2c3d4e5f6\",\n  \"group_id\": null,\n  \"group_key\": null,\n  \"name\": \"Redmi Note 14 Pro\",\n  \"peer_names\": {},\n  \"seq\": 1\n}"
+  },
+  "steps": [
+    {
+      "arg": "",
+      "at": 1794823200,
+      "cmd": "view",
+      "parent": false,
+      "reply": "{\"devices\":[],\"nextReset\":1795384800,\"off\":false,\"paired\":false,\"passUntil\":0,\"passesLeft\":4,\"paused\":false,\"peers\":0,\"requests\":[],\"settings\":{\"delay_hours\":2,\"delay_minutes\":120,\"keep\":[],\"pass_minutes\":120,\"passes_per_week\":4,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}"
+    },
+    {
+      "arg": "passes-per-week 3",
+      "at": 1794823210,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Passes per week is now 3."
+    },
+    {
+      "arg": "passes-per-week 5",
+      "at": 1794823220,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Passes per week goes from 3 to 5 in 2 hours, by itself. Cancel it in Pending."
+    },
+    {
+      "arg": "passes-per-week 5",
+      "at": 1794823230,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Already waiting, applies in 2 hours."
+    },
+    {
+      "arg": "pass-minutes 300",
+      "at": 1794823240,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Passes can add up to 12 hours a week at most (5 passes of 300 minutes would be more)."
+    },
+    {
+      "arg": "pass-minutes 90",
+      "at": 1794823250,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Pass length is now 90 minutes."
+    },
+    {
+      "arg": "time-lock 30",
+      "at": 1794823260,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Time lock goes from 2 hours to 30 minutes in 2 hours, by itself. Cancel it in Pending."
+    },
+    {
+      "arg": "site-filter off",
+      "at": 1794823270,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Site filter goes from on to off in 2 hours, by itself. Cancel it in Pending."
+    },
+    {
+      "arg": "site-filter on",
+      "at": 1794823280,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Site filter is already on."
+    },
+    {
+      "arg": "bogus 3",
+      "at": 1794823290,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Unknown setting 'bogus'."
+    },
+    {
+      "arg": "passes-per-week abc",
+      "at": 1794823300,
+      "cmd": "set",
+      "parent": false,
+      "reply": "'abc' is not a number."
+    },
+    {
+      "arg": "passes-per-week 99",
+      "at": 1794823310,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Passes per week must be between 0 and 14."
+    },
+    {
+      "arg": "time-lock 99999999",
+      "at": 1794823320,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Time lock must be between instant and 30 days."
+    },
+    {
+      "arg": "week-start sat 8",
+      "at": 1794823330,
+      "cmd": "set",
+      "parent": false,
+      "reply": "'sat' isn't a time in the week. Use a day and an hour, like 'sat 8'."
+    },
+    {
+      "arg": "week-start someday",
+      "at": 1794823340,
+      "cmd": "set",
+      "parent": false,
+      "reply": "'someday' isn't a time in the week. Use a day and an hour, like 'sat 8'."
+    },
+    {
+      "arg": "week-start 152",
+      "at": 1794823345,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Passes reset goes from Monday 00:00 to Saturday 08:00 in 2 hours, by itself. Cancel it in Pending."
+    },
+    {
+      "arg": "passes-per-week",
+      "at": 1794823350,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Give a setting and a value."
+    },
+    {
+      "arg": "",
+      "at": 1794823360,
+      "cmd": "view",
+      "parent": false,
+      "reply": "{\"devices\":[],\"nextReset\":1795384800,\"off\":false,\"paired\":false,\"passUntil\":0,\"passesLeft\":3,\"paused\":false,\"peers\":0,\"requests\":[{\"auto\":true,\"id\":\"r5e4\",\"ready\":1794830420,\"what\":\"5 passes a week\"},{\"auto\":true,\"id\":\"r2be\",\"ready\":1794830460,\"what\":\"a time lock of 30 minutes\"},{\"auto\":true,\"id\":\"r12b\",\"ready\":1794830470,\"what\":\"site filter off\"},{\"auto\":true,\"id\":\"qf98\",\"ready\":1794830545,\"what\":\"passes reset Saturday 08:00\"}],\"settings\":{\"delay_hours\":2,\"delay_minutes\":120,\"keep\":[],\"pass_minutes\":90,\"passes_per_week\":3,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}"
+    },
+    {
+      "arg": "r2be",
+      "at": 1794823370,
+      "cmd": "cancel",
+      "parent": false,
+      "reply": "Cancelled: a time lock of 30 minutes."
+    },
+    {
+      "arg": "",
+      "at": 1794823380,
+      "cmd": "view",
+      "parent": false,
+      "reply": "{\"devices\":[],\"nextReset\":1795384800,\"off\":false,\"paired\":false,\"passUntil\":0,\"passesLeft\":3,\"paused\":false,\"peers\":0,\"requests\":[{\"auto\":true,\"id\":\"r5e4\",\"ready\":1794830420,\"what\":\"5 passes a week\"},{\"auto\":true,\"id\":\"r12b\",\"ready\":1794830470,\"what\":\"site filter off\"},{\"auto\":true,\"id\":\"qf98\",\"ready\":1794830545,\"what\":\"passes reset Saturday 08:00\"}],\"settings\":{\"delay_hours\":2,\"delay_minutes\":120,\"keep\":[],\"pass_minutes\":90,\"passes_per_week\":3,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}"
+    },
+    {
+      "arg": "time-lock 2880",
+      "at": 1794823390,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Time lock is now 2 days."
+    },
+    {
+      "arg": "",
+      "at": 1794823400,
+      "cmd": "view",
+      "parent": false,
+      "reply": "{\"devices\":[],\"nextReset\":1795384800,\"off\":false,\"paired\":false,\"passUntil\":0,\"passesLeft\":3,\"paused\":false,\"peers\":0,\"requests\":[{\"auto\":true,\"id\":\"r5e4\",\"ready\":1794996020,\"what\":\"5 passes a week\"},{\"auto\":true,\"id\":\"r12b\",\"ready\":1794996070,\"what\":\"site filter off\"},{\"auto\":true,\"id\":\"qf98\",\"ready\":1794996145,\"what\":\"passes reset Saturday 08:00\"}],\"settings\":{\"delay_hours\":48,\"delay_minutes\":2880,\"keep\":[],\"pass_minutes\":90,\"passes_per_week\":3,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}"
+    },
+    {
+      "arg": "r5e4",
+      "at": 1794823410,
+      "cmd": "go",
+      "parent": false,
+      "reply": "Not yet. Ready in 1 day 23 hours."
+    },
+    {
+      "arg": "",
+      "at": 1794834000,
+      "cmd": "view",
+      "parent": false,
+      "reply": "{\"devices\":[],\"nextReset\":1795384800,\"off\":false,\"paired\":false,\"passUntil\":0,\"passesLeft\":3,\"paused\":false,\"peers\":0,\"requests\":[{\"auto\":true,\"id\":\"r5e4\",\"ready\":1794996020,\"what\":\"5 passes a week\"},{\"auto\":true,\"id\":\"r12b\",\"ready\":1794996070,\"what\":\"site filter off\"},{\"auto\":true,\"id\":\"qf98\",\"ready\":1794996145,\"what\":\"passes reset Saturday 08:00\"}],\"settings\":{\"delay_hours\":48,\"delay_minutes\":2880,\"keep\":[],\"pass_minutes\":90,\"passes_per_week\":3,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":1,\"week_hour\":0}}"
+    },
+    {
+      "arg": "",
+      "at": 1794996200,
+      "cmd": "view",
+      "parent": false,
+      "reply": "{\"devices\":[],\"nextReset\":1795240800,\"off\":false,\"paired\":false,\"passUntil\":0,\"passesLeft\":5,\"paused\":false,\"peers\":0,\"requests\":[],\"settings\":{\"delay_hours\":48,\"delay_minutes\":2880,\"keep\":[],\"pass_minutes\":90,\"passes_per_week\":5,\"rules\":{},\"site_filter\":false,\"time_zone\":\"Africa/Cairo\",\"week_day\":6,\"week_hour\":8}}"
+    },
+    {
+      "arg": "delay-hours 1",
+      "at": 1794996300,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Time lock goes from 2 days to 1 hour in 2 days, by itself. Cancel it in Pending."
+    },
+    {
+      "arg": "delay 48",
+      "at": 1794996400,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Time lock is already 2 days."
+    },
+    {
+      "arg": "pass-length 45",
+      "at": 1794996500,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Pass length is now 45 minutes."
+    },
+    {
+      "arg": "dns-filter yes",
+      "at": 1794996600,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Site filter is now on."
+    },
+    {
+      "arg": "time-lock 0",
+      "at": 1794996700,
+      "cmd": "set",
+      "parent": true,
+      "reply": "Time lock is now instant."
+    },
+    {
+      "arg": "passes-per-week 6",
+      "at": 1794996800,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Passes per week goes from 5 to 6 in now, by itself. Cancel it in Pending."
+    },
+    {
+      "arg": "time-lock 0",
+      "at": 1794996900,
+      "cmd": "set",
+      "parent": false,
+      "reply": "Time lock is already instant."
+    },
+    {
+      "arg": "",
+      "at": 1794997000,
+      "cmd": "view",
+      "parent": false,
+      "reply": "{\"devices\":[],\"nextReset\":1795240800,\"off\":false,\"paired\":false,\"passUntil\":0,\"passesLeft\":6,\"paused\":false,\"peers\":0,\"requests\":[{\"auto\":true,\"id\":\"p64e\",\"ready\":1795169100,\"what\":\"a time lock of 1 hour\"}],\"settings\":{\"delay_hours\":1,\"delay_minutes\":0,\"keep\":[],\"pass_minutes\":45,\"passes_per_week\":6,\"rules\":{},\"site_filter\":true,\"time_zone\":\"Africa/Cairo\",\"week_day\":6,\"week_hour\":8}}"
+    }
+  ],
+  "view": {
+    "devices": [],
+    "nextReset": 1795240800,
+    "off": false,
+    "paired": false,
+    "passUntil": 0,
+    "passesLeft": 6,
+    "paused": false,
+    "peers": 0,
+    "requests": [
+      {
+        "auto": true,
+        "id": "p64e",
+        "ready": 1795169100,
+        "what": "a time lock of 1 hour"
+      }
+    ],
+    "settings": {
+      "delay_hours": 1,
+      "delay_minutes": 0,
+      "keep": [],
+      "pass_minutes": 45,
+      "passes_per_week": 6,
+      "rules": {},
+      "site_filter": true,
+      "time_zone": "Africa/Cairo",
+      "week_day": 6,
+      "week_hour": 8
+    }
+  }
+}
