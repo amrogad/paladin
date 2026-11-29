@@ -443,7 +443,7 @@ data class Rules(
             return when (r.optString("kind", "app")) {
                 "app" -> "Allow ${Guard.label(c, arg)}"
                 "remove" -> "Remove Paladin"
-                "pair" -> "Pair a device"
+                "pair" -> "Pair a phone"
                 "setting" -> {
                     val (key, value) = arg.split("=", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
                     when (key) {

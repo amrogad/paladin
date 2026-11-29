@@ -23,6 +23,11 @@ android {
         versionName = flutter.versionName
     }
 
+    packaging {
+        // Bouncy Castle's data files for algorithms Paladin never uses.
+        resources.excludes += setOf("org/bouncycastle/pqc/**", "org/bouncycastle/x509/**")
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("debug")
