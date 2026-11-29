@@ -72,7 +72,28 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('paladin'), (call) async {
       if (call.method == 'state') return fakeState();
       if (call.method == 'apps') {
-        return [for (final n in ['Calculator', 'Camera', 'Chrome', 'Clock', 'Contacts', 'Drive', 'Files', 'Gmail', 'Maps', 'Messages', 'Photos', 'Play Store', 'Settings', 'Spotify', 'Steam', 'WhatsApp', 'YouTube']) {'pkg': 'com.example.${n.toLowerCase().replaceAll(' ', '')}', 'label': n}];
+        return [
+          for (final n in [
+            'Calculator',
+            'Camera',
+            'Chrome',
+            'Clock',
+            'Contacts',
+            'Drive',
+            'Files',
+            'Gmail',
+            'Maps',
+            'Messages',
+            'Photos',
+            'Play Store',
+            'Settings',
+            'Spotify',
+            'Steam',
+            'WhatsApp',
+            'YouTube',
+          ])
+            {'pkg': 'com.example.${n.toLowerCase().replaceAll(' ', '')}', 'label': n},
+        ];
       }
       if (call.method == 'noteText') return 'Tr0ub4dor&3-horse-battery';
       if (call.method == 'pairOffers') return '[]';

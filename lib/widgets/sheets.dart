@@ -194,7 +194,10 @@ class _AppListState extends State<AppList> {
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     final q = query.trim().toLowerCase();
-    final shown = [for (final a in widget.apps) if (q.isEmpty || a.label.toLowerCase().contains(q) || a.pkg.contains(q)) a];
+    final shown = [
+      for (final a in widget.apps)
+        if (q.isEmpty || a.label.toLowerCase().contains(q) || a.pkg.contains(q)) a,
+    ];
     return ListView(
       controller: widget.scroll,
       padding: EdgeInsets.only(bottom: 16 + MediaQuery.of(context).viewInsets.bottom + MediaQuery.of(context).viewPadding.bottom),
@@ -481,7 +484,10 @@ class _NoteSheetState extends State<NoteSheet> {
             ),
           ),
           const SizedBox(height: 12),
-          Text('Notes stay on this phone and never sync. Removing Paladin deletes them, so keep a paper copy of anything you can\'t lose.', style: soft(context, 14)),
+          Text(
+            'Notes stay on this phone and never sync. Removing Paladin deletes them, so keep a paper copy of anything you can\'t lose.',
+            style: soft(context, 14),
+          ),
           const SizedBox(height: 22),
           PButton('Lock note', onTap: ready ? () => Navigator.pop(context, (title.text.trim(), text.text, waits[wait].$2)) : null),
         ],
@@ -551,28 +557,28 @@ class _LengthPickerState extends State<LengthPicker> {
         Row(
           children: [
             if (widget.units[unit].$2 > 0) ...[
-            SizedBox(
-              width: 72,
-              height: 44,
-              child: TextField(
-                controller: box,
-                keyboardType: TextInputType.number,
-                textAlign: TextAlign.center,
-                style: ink(context, 16),
-                decoration: InputDecoration(
-                  contentPadding: EdgeInsets.zero,
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: pal.input, width: 1.5),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: blue, width: 2),
+              SizedBox(
+                width: 72,
+                height: 44,
+                child: TextField(
+                  controller: box,
+                  keyboardType: TextInputType.number,
+                  textAlign: TextAlign.center,
+                  style: ink(context, 16),
+                  decoration: InputDecoration(
+                    contentPadding: EdgeInsets.zero,
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: pal.input, width: 1.5),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: blue, width: 2),
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
+              const SizedBox(width: 8),
             ],
             Expanded(
               child: Container(
