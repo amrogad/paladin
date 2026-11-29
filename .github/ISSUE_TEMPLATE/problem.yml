@@ -1,0 +1,25 @@
+name: Something is broken
+description: Paladin isn't working as it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: home
+    attributes:
+      label: What Paladin says
+      description: What the home screen says. It never includes sites.
+      render: text
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+  - type: dropdown
+    id: tier
+    attributes:
+      label: Tier
+      options: [Standard, Strong]
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+    validations:
+      required: true
