@@ -380,20 +380,26 @@ class Store private constructor(private val dir: File, var meta: Meta, val event
             }
             val events = mutableListOf<Event>()
             var cut = false
+            var unreadable = false
             readText(File(dir, "events.jsonl"))?.let { text ->
                 // A half-written last line from a power cut is dropped and the file rewritten, so the next event
                 // isn't glued onto it.
                 cut = text.isNotEmpty() && !text.endsWith('\n')
-                for (raw in text.split('\n')) {
+                val lines = text.split('\n')
+                for ((i, raw) in lines.withIndex()) {
                     val line = raw.removeSuffix("\r")
                     if (line.isBlank()) continue
                     try {
                         events += Event.fromJson(parseObject(line))
                     } catch (e: Exception) {
                         cut = true
+                        if (i < lines.size - 1) unreadable = true
                     }
                 }
             }
+            // Whole lines and not one event that reads: starting over would drop every rule, so it doesn't open.
+            // Only a half-written first event (a power cut on the very first save) starts a new store.
+            if (events.isEmpty() && unreadable) throw BadData("the shared rules file can't be read, so nothing was changed")
             val store = Store(dir, meta, events)
             // After a crash between saving an event and the counter, the counter catches up, so no two events share an id.
             val ownMax = events.filter { it.device == meta.device }.maxOfOrNull { it.seq } ?: 0

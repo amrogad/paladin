@@ -263,4 +263,25 @@ class StoreTest {
         assertEquals(2, again.events.size)
         assertEquals(2L, again.view(t(2)).settings.passesPerWeek)
     }
+
+    @Test
+    fun a_rules_file_with_nothing_readable_is_never_started_over() {
+        val dir = temp("unreadable")
+        val s = open(dir, "pc")
+        s.change("passes-per-week", "2", t(1), false)
+        val f = File(dir, "events.jsonl")
+        val junk = listOf("garbage", "more garbage", "").joinToString("\n")
+        f.writeText(junk)
+        try {
+            open(dir, "pc")
+            throw AssertionError("opened")
+        } catch (e: BadData) {
+        }
+        assertEquals(junk, f.readText())
+        // An empty file, or only a half-written first event, is a new store, as before.
+        f.writeText("")
+        assertEquals(1, open(dir, "pc").events.size)
+        f.writeText("{\"device\":\"x\",\"se")
+        assertEquals(1, open(dir, "pc").events.size)
+    }
 }
