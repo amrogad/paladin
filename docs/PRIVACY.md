@@ -14,7 +14,7 @@ The site filter uses Android's accessibility service to read the address bar of 
 
 ## What leaves the phone
 
-- Wi-Fi sync between paired phones. It stays on your local network and is encrypted with a key only those phones hold. A parent's phone gets the child's phone's rules and its model name, never what the child browses. A child's phone never gets the parent's own rules.
+- Wi-Fi sync between paired phones. It stays on your local network and is encrypted with a key only those phones hold. A parent's phone gets the child's phone's rules, its model name, the names of its apps (so the parent can block, protect or allow them) and anything that isn't working on it, never what the child browses. A child's phone never gets the parent's own rules.
 - Nothing else. The site filter needs no internet.
 
 ## Questions

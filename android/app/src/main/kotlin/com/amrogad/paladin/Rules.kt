@@ -73,6 +73,17 @@ data class Rules(
 
         fun protectedApps(c: Context): List<String> = if (child(c)) texts(Core.view(c).getJSONObject("settings").optJSONArray("protect")) else load(c).protectedApps
 
+        /** A child's phone set up before these moved into its shared rules kept them on the phone. They move over
+         *  once, as they were, so updating never changes what's blocked. */
+        fun moveChildSettings(c: Context) {
+            val p = Guard.prefs(c)
+            if (!child(c) || p.getBoolean("child_settings_moved", false)) return
+            val r = load(c)
+            Core.run(c, "set", "block-installs ${if (r.blockInstalls) "on" else "off"}", parentOk = true)
+            for (pkg in r.protectedApps) Core.run(c, "set", "protect:$pkg on", parentOk = true)
+            p.edit().putBoolean("child_settings_moved", true).commit()
+        }
+
         /** Apps a parent allowed on this child's phone. */
         fun parentAllowed(c: Context): List<String> = if (child(c)) texts(Core.view(c).getJSONObject("settings").optJSONArray("allow")) else emptyList()
 
@@ -112,6 +123,7 @@ data class Rules(
             if (chosen.mode == "child") {
                 Core.run(c, "set", "block-installs ${if (chosen.blockInstalls) "on" else "off"}", parentOk = alone)
                 for (pkg in chosen.protectedApps) Core.run(c, "set", "protect:$pkg on", parentOk = alone)
+                Guard.prefs(c).edit().putBoolean("child_settings_moved", true).commit()
             }
             // Back from a parent's phone that was paused when it stopped protecting itself.
             if (alone && Core.view(c).optBoolean("paused", false)) Core.run(c, "resume")

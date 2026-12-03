@@ -6,13 +6,13 @@ Standard sets up in minutes and works on any phone, but someone determined can s
 
 ## Can I use it on my child's phone?
 
-Yes. Pick "My child" in the first-run tour. Loosening then needs the parent PIN instead of waiting the time lock.
+Yes. Pick "For my child" in the first-run tour. Loosening then needs the parent PIN instead of waiting the time lock.
 
-To manage it from your own phone, install Paladin there too and pick "A parent's phone" (or keep "Me" if you use Paladin yourself). Then pair the two: on the child's phone, More, Pair with a parent's phone (it asks for the PIN). Your phone lists the child's phone; give it your child's name, and tap it to pause it, switch its site filter, or block apps, sites and words. Changes apply at once and reach it over your home Wi-Fi.
+To manage it from your own phone, install Paladin there too. Pick "For me" if you use Paladin yourself, or "To manage my children" if you don't. Then pair the two: on the child's phone, More, Pair with a parent's phone (it asks for the PIN). On your phone, switch to My children at the top. Tap your child's phone, give it your child's name, and you get the same screens as your own Paladin for that phone: pause it, switch its site filter or new-app blocking, block apps, sites and words, protect apps, or allow a blocked app. Changes apply at once and reach it over your home Wi-Fi. Switching between Me and My children never waits; your own rules and lock stay as they are.
 
-## Can a parent's phone use Paladin too?
+## Can a phone that only manages children use Paladin too?
 
-Yes. A parent's phone blocks nothing at first. Tap "Use Paladin for myself too" to set it up for yourself; it keeps managing the children's phones. To go back, pause Paladin (that waits your time lock), then tap "Stop protecting this phone".
+Yes. It blocks nothing at first. Tap "Protect this phone too" to set it up for yourself; it keeps managing the children's phones. To go back, pause Paladin (that waits your time lock), then tap "Stop protecting this phone".
 
 ## I build or reinstall my own apps. Do they wait every time?
 

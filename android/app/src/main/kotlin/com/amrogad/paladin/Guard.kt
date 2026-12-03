@@ -71,6 +71,7 @@ object Guard {
 
     @Synchronized
     fun setup(c: Context) {
+        Rules.moveChildSettings(c)
         if (!owner(c)) {
             Standard.apply(c)
             Tick.schedule(c)
@@ -415,12 +416,12 @@ object Guard {
     }
 
     @Synchronized
-    fun check(c: Context, pkg: String, rules: Map<String, Long> = customRules(c)) {
+    fun check(c: Context, pkg: String, rules: Map<String, Long> = customRules(c), block: Boolean = Rules.blockInstalls(c)) {
         if (!owner(c) || allowed(c, pkg, rules)) return
         // During a pass only the rules kept in passes still hide apps.
         if (!Rules.protectionOn(c) && ruleHours(c, pkg, keptRules(c, rules)) == 0L) return
         val ruled = ruleHours(c, pkg, rules) > 0
-        if (!ruled && !Rules.blockInstalls(c)) return
+        if (!ruled && !block) return
         val ai = try {
             c.packageManager.getApplicationInfo(pkg, PackageManager.MATCH_UNINSTALLED_PACKAGES)
         } catch (e: PackageManager.NameNotFoundException) {
@@ -453,9 +454,10 @@ object Guard {
     }
 
     fun scan(c: Context, rules: Map<String, Long> = customRules(c)) {
-        c.packageManager.getInstalledPackages(0).forEach { check(c, it.packageName, rules) }
-        SYSTEM_BROWSERS.forEach { check(c, it, rules) }
-        OTHER_BROWSERS.forEach { check(c, it, rules) }
+        val block = Rules.blockInstalls(c)
+        c.packageManager.getInstalledPackages(0).forEach { check(c, it.packageName, rules, block) }
+        SYSTEM_BROWSERS.forEach { check(c, it, rules, block) }
+        OTHER_BROWSERS.forEach { check(c, it, rules, block) }
         set(c, "blocked").forEach { if (visible(c, it)) hide(c, it) }
     }
 

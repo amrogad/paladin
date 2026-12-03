@@ -7,13 +7,13 @@ An Android app that blocks adult content and puts every way of loosening it behi
 
 - Free and offline, with no account and no server.
 - It never records what you browse.
-- For your own phone, or your child's, with a parent PIN instead of the lock. A parent's phone can manage the children's phones over home Wi-Fi.
+- For your own phone, or your child's, with a parent PIN instead of the lock. Your phone can manage your children's phones over home Wi-Fi.
 
 <p>
   <img src="docs/screenshots/phone-home.png" width="220" alt="Home screen: protection is on, and how long looser changes wait">
   <img src="docs/screenshots/phone-rules.png" width="220" alt="Your own rules for apps and sites">
   <img src="docs/screenshots/phone-add-rule.png" width="220" alt="Adding a rule with how long unblocking waits">
-  <img src="docs/screenshots/phone-child.png" width="220" alt="A child's phone managed from the parent's phone: pause, site filter and what's blocked">
+  <img src="docs/screenshots/phone-child.png" width="220" alt="A child's phone managed from the parent's phone: what's blocked, protected apps and blocked apps to allow">
 </p>
 
 ## The time lock
@@ -36,7 +36,7 @@ Blocking more applies at once. Anything looser waits, so a weak moment has time 
 | Your own rules | Block an app, a site or a word with its own wait to unblock: a day, a week, 30 days or never. A word is blocked in addresses and searches. Removing a rule waits as long as the rule. |
 | Locked notes | Seal away a text, like a password. It opens after its own wait and seals itself again a day later. |
 | Pairing | Pair phones over Wi-Fi with a 6-digit code. Two of your own phones share one set of rules. A child's phone keeps its own rules, and the parent's phone manages them. Nothing goes through the internet. |
-| Parent's phone | Lists the children's phones, each by the name you give it. Tap one to pause it, switch its site filter, or block apps, sites and words on it. Nothing is blocked on the parent's phone unless the parent turns Paladin on for themselves too. |
+| My children | A switch at the top, Me or My children, lists the children's phones, each by the name you give it. Tap one and it opens the same screens as your own Paladin, for that phone: pause it, its site filter, blocking new apps, what's blocked, protected apps, and allowing a blocked app. Changes apply at once. A phone set up only to manage children blocks nothing itself. |
 | Pause and removal | A pause turns everything off until you resume. While paused, Paladin can remove itself cleanly. |
 
 ## Standard or Strong
