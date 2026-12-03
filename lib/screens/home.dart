@@ -10,10 +10,13 @@ import 'phone.dart';
 import 'standard.dart';
 
 class Home extends StatefulWidget {
-  const Home({super.key, this.onReload});
+  const Home({super.key, this.onReload, this.group});
 
   /// Runs when this phone's setup changes, so the app can show the setup tour again.
   final VoidCallback? onReload;
+
+  /// A child's phone managed from here, by its group: the same screens, for that phone's rules.
+  final String? group;
 
   @override
   State<Home> createState() => _HomeState();
@@ -23,6 +26,11 @@ class _HomeState extends State<Home> {
   PaladinState? s;
   Timer? timer;
   int tab = 0;
+
+  /// Showing the children's phones instead of this phone's own Paladin.
+  bool kids = false;
+
+  bool get managed => widget.group != null;
 
   @override
   void initState() {
@@ -39,15 +47,34 @@ class _HomeState extends State<Home> {
 
   Future<void> refresh() async {
     try {
-      final next = await Paladin.state();
+      final next = await Paladin.state(group: widget.group);
       if (mounted) setState(() => s = next);
     } catch (_) {
       // The last good state stays on screen; the next refresh tries again.
     }
   }
 
+  /// On a child's phone's screens, an action changes that phone's rules, at once.
+  Future<void> actFor(String method, Map<String, Object?> args) async {
+    final (action, value) = switch (method) {
+      'change' => (args['key'] == 'dnsFilter' ? 'siteFilter' : '${args['key']}', '${args['value']}'),
+      'rule' => ('rule', '${args['name']} ${args['wait']}'),
+      'ask' => ('allow', '${args['pkg']}'),
+      _ => (method, ''),
+    };
+    String reply;
+    try {
+      reply = await Paladin.call('kid', {'group': widget.group, 'action': action, 'value': value});
+    } catch (_) {
+      reply = "That didn't work. Nothing was changed; try again.";
+    }
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(reply)));
+    await refresh();
+  }
+
   /// Runs an action. On a child's phone, a loosening action asks for the parent PIN and tries again.
   Future<void> act(String method, [Map<String, Object?> args = const {}]) async {
+    if (managed) return actFor(method, args);
     String reply;
     try {
       reply = await Paladin.call(method, args);
@@ -117,13 +144,14 @@ class _HomeState extends State<Home> {
     await refresh();
   }
 
-  Future<void> openPhone({required String id, String? group}) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => PhoneScreen(id: id, group: group),
-      ),
-    );
+  Future<void> openPhone(String id) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => PhoneScreen(id: id)));
+    await refresh();
+  }
+
+  /// A child's phone opens the same screens as this phone's own Paladin, with that phone's rules.
+  Future<void> openChild(String group) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => Home(group: group)));
     await refresh();
   }
 
@@ -135,55 +163,125 @@ class _HomeState extends State<Home> {
         title: k.phone.title,
         sub: [if (k.phone.title != k.phone.name) k.phone.name, k.paused ? 'Paused' : k.phone.when].join(' · '),
         icon: Icons.child_care_rounded,
-        onTap: () => openPhone(id: k.phone.id, group: k.group),
+        onTap: () => openChild(k.group),
       ),
     ],
   ];
 
-  /// A parent's phone: nothing is blocked on it, so it's one page about the children's phones.
-  Widget parentPage(PaladinState st) => Backdrop(
+  /// The children's phones. On a parent's phone that's all there is, since nothing is blocked on it; on a phone
+  /// set up for its owner, it's what the switch at the top shows next to Me.
+  Widget childrenPage(PaladinState st, {required bool parentOnly}) => Backdrop(
     child: RefreshIndicator(
       onRefresh: refresh,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [
           const Header(),
+          if (!parentOnly) ...[const SizedBox(height: 12), ModeSwitch(kids: true, onChanged: (v) => setState(() => kids = v))],
           const SizedBox(height: 16),
           PCard(
             title: "Your children's phones",
             note: st.children.isEmpty
                 ? "Set up Paladin on your child's phone for a child, then pair it with this one. You'll manage its rules from here."
-                : 'Tap one to see and change its rules. Changes reach it over your home Wi-Fi.',
+                : 'Tap one to see and change its rules. Changes apply at once and reach it over your home Wi-Fi.',
             children: [
               ...childRows(st),
               if (st.children.isNotEmpty) const SizedBox(height: 12),
               PButton("+  Add a child's phone", look: Look.secondary, height: 48, onTap: () => openPair(st)),
             ],
           ),
-          PCard(
-            title: 'For yourself',
-            note: "Paladin doesn't block anything on this phone. It can protect you too, with a time lock you choose.",
-            children: [
-              PButton(
-                'Use Paladin for myself too',
-                look: Look.secondary,
-                height: 48,
-                onTap: () async {
-                  final reply = await Paladin.call('useForMyself');
-                  if (reply == 'ok') {
-                    widget.onReload?.call();
-                  } else if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(reply)));
-                  }
-                },
-              ),
-            ],
-          ),
-          MoreList(rows: [('Remove Paladin', 'Lets go of this phone now', removeWithConfirm)]),
+          if (parentOnly) ...[
+            PCard(
+              title: 'For yourself',
+              note: "Paladin doesn't block anything on this phone. It can protect you too, with a time lock you choose.",
+              children: [
+                PButton(
+                  'Protect this phone too',
+                  look: Look.secondary,
+                  height: 48,
+                  onTap: () async {
+                    final reply = await Paladin.call('useForMyself');
+                    if (reply == 'ok') {
+                      widget.onReload?.call();
+                    } else if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(reply)));
+                    }
+                  },
+                ),
+              ],
+            ),
+            MoreList(rows: [('Remove Paladin', 'Lets go of this phone now', removeWithConfirm)]),
+          ],
         ],
       ),
     ),
   );
+
+  /// The top of a child's phone's screens: its name (renamable), its model and when it was last heard from.
+  Widget childTop(PaladinState st) {
+    final p = st.phone;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const BackLink(),
+          const SizedBox(height: 8),
+          PhoneTitle(
+            title: p?.title ?? "Child's phone",
+            sub: [if (p != null && p.title != p.name) p.name, heardText(st.heard)].join(' · '),
+            onRename: renameChild,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> renameChild() async {
+    final p = s?.phone;
+    if (p == null) return;
+    final name = await askPhoneName(context, p);
+    if (name == null) return;
+    final reply = await Paladin.call('rename', {'id': p.id, 'name': name});
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(reply)));
+    await refresh();
+  }
+
+  Future<void> stopManaging() async {
+    final who = s?.phone?.title ?? 'this phone';
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Stop managing $who?'),
+        content: const Text('That phone keeps its rules. To manage it again, pair the two phones again.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Not now')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Stop')),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    final reply = await Paladin.call('unmanage', {'group': widget.group});
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(reply)));
+    Navigator.pop(context);
+  }
+
+  Future<void> pauseChild() async {
+    final who = s?.phone?.title ?? 'this phone';
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Pause $who?'),
+        content: const Text('Everything is off on that phone until you turn it back on.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Not now')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Pause')),
+        ],
+      ),
+    );
+    if (yes == true) await act('pause');
+  }
 
   /// While paused: this phone stops protecting itself and stays a parent's phone for the children's phones.
   Future<void> stopProtecting() async {
@@ -204,9 +302,13 @@ class _HomeState extends State<Home> {
   @override
   Widget build(BuildContext context) {
     final st = s;
-    if (st != null && st.parent) return parentPage(st);
+    if (st != null && !managed && st.parent) return childrenPage(st, parentOnly: true);
+    if (st != null && !managed && !st.child && kids) return childrenPage(st, parentOnly: false);
     final pal = Pal.of(context);
     final waiting = st?.requests.length ?? 0;
+    // A child's phone never waits, so its screens have no Pending tab.
+    final shown = managed ? const [0, 1, 2, 4] : const [0, 1, 2, 3, 4];
+    final switcher = st != null && !managed && !st.child;
     return Backdrop(
       bottom: NavigationBar(
         selectedIndex: tab,
@@ -241,13 +343,18 @@ class _HomeState extends State<Home> {
             label: 'Pending',
           ),
           const NavigationDestination(icon: Icon(Icons.more_horiz_rounded), selectedIcon: Icon(Icons.more_horiz_rounded), label: 'More'),
-        ],
+        ].indexed.where((d) => shown.contains(d.$1)).map((d) => d.$2).toList(),
       ),
       child: RefreshIndicator(
         onRefresh: refresh,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-          children: [const Header(), const SizedBox(height: 16), if (st != null) ...sections(st)[tab]],
+          children: [
+            if (managed && st != null) childTop(st) else const Header(),
+            if (switcher) ...[const SizedBox(height: 12), ModeSwitch(kids: false, onChanged: (v) => setState(() => kids = v))],
+            const SizedBox(height: 16),
+            if (st != null) ...sections(st)[shown[tab]],
+          ],
         ),
       ),
     );
@@ -260,21 +367,21 @@ class _HomeState extends State<Home> {
     final ready = st.requests.where((r) => r.isReady && !r.auto).length;
     final home = [
       statusCard(st),
-      PCard(
-        title: 'Pending changes',
-        children: [
-          Text(switch ((st.requests.length, ready)) {
-            (0, _) => 'Nothing is waiting.',
-            (final n, 0) => '$n change${n == 1 ? '' : 's'} counting down.',
-            (final n, final r) => '$n change${n == 1 ? '' : 's'} waiting, $r ready now.',
-          }, style: soft(context, 15)),
-          if (st.requests.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            PButton('See pending changes', look: Look.secondary, height: 48, onTap: () => setState(() => tab = 3)),
+      if (!managed)
+        PCard(
+          title: 'Pending changes',
+          children: [
+            Text(switch ((st.requests.length, ready)) {
+              (0, _) => 'Nothing is waiting.',
+              (final n, 0) => '$n change${n == 1 ? '' : 's'} counting down.',
+              (final n, final r) => '$n change${n == 1 ? '' : 's'} waiting, $r ready now.',
+            }, style: soft(context, 15)),
+            if (st.requests.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              PButton('See pending changes', look: Look.secondary, height: 48, onTap: () => setState(() => tab = 3)),
+            ],
           ],
-        ],
-      ),
-      if (st.children.isNotEmpty) PCard(title: "Your children's phones", children: childRows(st)),
+        ),
     ];
     final List<Widget> rules = [
       PCard(
@@ -291,7 +398,7 @@ class _HomeState extends State<Home> {
           ),
         ],
       ),
-      if (!st.child)
+      if (!st.child && !managed)
         PCard(
           title: 'Time lock',
           note: 'Stricter changes apply now. Looser ones wait.',
@@ -311,7 +418,7 @@ class _HomeState extends State<Home> {
       rulesCard(st),
       PCard(
         title: 'Protected apps',
-        note: 'Can\'t be cleared, stopped or uninstalled.',
+        note: managed ? "Can't be cleared, stopped or uninstalled on that phone." : 'Can\'t be cleared, stopped or uninstalled.',
         children: [
           for (final (i, a) in st.protectedApps.indexed) ...[
             if (i > 0) const Line(),
@@ -330,42 +437,47 @@ class _HomeState extends State<Home> {
             look: Look.secondary,
             height: 48,
             onTap: () async {
-              final app = await pickApp(context, exclude: {for (final a in st.protectedApps) a.pkg});
+              final app = await pickApp(context, exclude: {for (final a in st.protectedApps) a.pkg}, from: managed ? st.apps : null);
               if (app != null) change('protect', app.pkg);
             },
           ),
         ],
       ),
-      PCard(
-        title: 'Trusted apps',
-        note: 'Reinstalls from the same developer pass at once.',
-        children: [
-          for (final (i, a) in st.trusted.indexed) ...[
-            if (i > 0) const Line(),
-            appRow(
-              a,
-              IconButton(
-                tooltip: 'Stop trusting',
-                onPressed: () => act('untrust', {'pkg': a.pkg}),
-                icon: const Icon(Icons.key_rounded, color: blue, size: 22),
+      if (!managed)
+        PCard(
+          title: 'Trusted apps',
+          note: 'Reinstalls from the same developer pass at once.',
+          children: [
+            for (final (i, a) in st.trusted.indexed) ...[
+              if (i > 0) const Line(),
+              appRow(
+                a,
+                IconButton(
+                  tooltip: 'Stop trusting',
+                  onPressed: () => act('untrust', {'pkg': a.pkg}),
+                  icon: const Icon(Icons.key_rounded, color: blue, size: 22),
+                ),
               ),
+            ],
+            const SizedBox(height: 12),
+            PButton(
+              '+  Trust an app',
+              look: Look.secondary,
+              height: 48,
+              onTap: () async {
+                final app = await pickApp(context, exclude: {for (final a in st.trusted) a.pkg}, title: 'Pick an app to trust');
+                if (app != null) await act('trust', {'pkg': app.pkg});
+              },
             ),
           ],
-          const SizedBox(height: 12),
-          PButton(
-            '+  Trust an app',
-            look: Look.secondary,
-            height: 48,
-            onTap: () async {
-              final app = await pickApp(context, exclude: {for (final a in st.trusted) a.pkg}, title: 'Pick an app to trust');
-              if (app != null) await act('trust', {'pkg': app.pkg});
-            },
-          ),
-        ],
-      ),
+        ),
       PCard(
         title: 'Blocked apps',
-        note: st.child ? 'Allowing one needs the parent PIN.' : 'Allowing one waits $wait.',
+        note: managed
+            ? (st.heard == null ? 'They show here once that phone syncs over your home Wi-Fi.' : 'Allowing one applies at once.')
+            : st.child
+            ? 'Allowing one needs the parent PIN.'
+            : 'Allowing one waits $wait.',
         children: [
           if (st.blocked.isEmpty) Text('Nothing blocked.', style: soft(context, 15)),
           for (final (i, a) in st.blocked.indexed) ...[
@@ -384,35 +496,38 @@ class _HomeState extends State<Home> {
         ],
       ),
     ];
-    final more = [
-      notesCard(st),
-      PCard(
-        title: st.child ? "Parents' phones" : 'Other phones',
-        note: st.child
-            ? (st.devices.isEmpty ? "Pair this phone with a parent's phone to manage its rules from there." : "They manage this phone's rules over Wi-Fi.")
-            : (st.devices.isEmpty && st.children.isEmpty
-                  ? "Pair your child's phone to manage its rules from here, or another phone of yours to share your rules."
-                  : 'Synced over Wi-Fi.'),
-        children: [
-          for (final (i, d) in st.devices.indexed) ...[
-            if (i > 0) const Line(),
-            PhoneRow(
-              title: d.title,
-              sub: [if (d.title != d.name) d.name, st.child ? d.when : 'Shares your rules · ${d.when}'].join(' · '),
-              onTap: () => openPhone(id: d.id),
+    final more = managed
+        ? <Widget>[
+            MoreList(rows: [('Rename', 'Give this phone your child\'s name', renameChild), ('Stop managing this phone', 'It keeps its rules', stopManaging)]),
+          ]
+        : [
+            notesCard(st),
+            PCard(
+              title: st.child ? "Parents' phones" : 'Other phones',
+              note: st.child
+                  ? (st.devices.isEmpty
+                        ? "Pair this phone with a parent's phone to manage its rules from there."
+                        : "They manage this phone's rules over Wi-Fi.")
+                  : (st.devices.isEmpty ? "Pair another phone of yours to share your rules. Children's phones are under My children." : 'Synced over Wi-Fi.'),
+              children: [
+                for (final (i, d) in st.devices.indexed) ...[
+                  if (i > 0) const Line(),
+                  PhoneRow(
+                    title: d.title,
+                    sub: [if (d.title != d.name) d.name, st.child ? d.when : 'Shares your rules · ${d.when}'].join(' · '),
+                    onTap: () => openPhone(d.id),
+                  ),
+                ],
+                if (st.devices.isNotEmpty) const SizedBox(height: 12),
+                PButton(st.child ? "Pair with a parent's phone" : 'Pair a phone', look: Look.secondary, height: 48, onTap: () => openPair(st)),
+              ],
             ),
-          ],
-          if (!st.child) ...[if (st.devices.isNotEmpty && st.children.isNotEmpty) const Line(), ...childRows(st)],
-          if (st.devices.isNotEmpty || (!st.child && st.children.isNotEmpty)) const SizedBox(height: 12),
-          PButton(st.child ? "Pair with a parent's phone" : 'Pair a phone', look: Look.secondary, height: 48, onTap: () => openPair(st)),
-        ],
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(4, 4, 0, 8),
-        child: Text('More', style: soft(context, 14).copyWith(fontWeight: FontWeight.w600)),
-      ),
-      MoreList(rows: [('Pause Paladin', needs, () => act('pause'))]),
-    ];
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 4, 0, 8),
+              child: Text('More', style: soft(context, 14).copyWith(fontWeight: FontWeight.w600)),
+            ),
+            MoreList(rows: [('Pause Paladin', needs, () => act('pause'))]),
+          ];
     return [home, rules, apps, waitingTab, more];
   }
 
@@ -420,8 +535,12 @@ class _HomeState extends State<Home> {
   Widget rulesCard(PaladinState st) {
     final waiting = [for (final r in st.requests) r.what.toLowerCase()];
     return PCard(
-      title: 'Your own rules',
-      note: st.child ? 'Removing one needs the parent PIN.' : 'Removing one waits as long as the rule.',
+      title: managed ? 'Blocked for ${st.phone?.title ?? 'this phone'}' : 'Your own rules',
+      note: managed
+          ? 'Apps, sites and words. They stay blocked until you take them off.'
+          : st.child
+          ? 'Removing one needs the parent PIN.'
+          : 'Removing one waits as long as the rule.',
       children: [
         if (st.customRules.isEmpty) Text('No rules yet.', style: soft(context, 15)),
         for (final (i, r) in st.customRules.indexed) ...[
@@ -432,7 +551,7 @@ class _HomeState extends State<Home> {
               final sub = leaving
                   ? 'Removal pending'
                   : r.never
-                  ? 'Never unblocks'
+                  ? (managed ? 'Until you take it off' : 'Never unblocks')
                   : 'Waits ${ruleWait(r.hours)}';
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
@@ -467,11 +586,11 @@ class _HomeState extends State<Home> {
         ],
         const SizedBox(height: 12),
         PButton(
-          '+  Add a rule',
+          managed ? '+  Block something' : '+  Add a rule',
           look: Look.secondary,
           height: 48,
           onTap: () async {
-            final rule = await addRule(context);
+            final rule = await addRule(context, child: managed ? (st.phone?.title ?? 'this phone') : null, apps: managed ? st.apps : null);
             if (rule != null) await act('rule', {'name': rule.$1, 'wait': rule.$2});
           },
         ),
@@ -704,6 +823,7 @@ class _HomeState extends State<Home> {
   }
 
   Widget statusCard(PaladinState st) {
+    if (managed) return childStatus(st);
     final String title;
     final String note;
     if (st.paused) {
@@ -751,6 +871,29 @@ class _HomeState extends State<Home> {
             },
           ),
         ],
+      ],
+    );
+  }
+
+  /// A child's phone, seen from here: on or paused, what isn't working on it, and the switch between the two.
+  Widget childStatus(PaladinState st) {
+    final (title, note) = st.paused
+        ? ('Paused', 'Everything is off on that phone until you turn it back on.')
+        : st.problems.isNotEmpty
+        ? ('On, but something needs you', st.problems.first)
+        : st.heard == null
+        ? ('Protection is on', 'Not heard from yet. Its apps show here once it syncs over your home Wi-Fi.')
+        : ('Protection is on', 'Changes you make here apply at once.');
+    return PCard(
+      padding: const EdgeInsets.all(22),
+      children: [
+        const Logo(height: 46),
+        const SizedBox(height: 18),
+        Text(title, style: ink(context, 28, FontWeight.w800).copyWith(letterSpacing: -0.4)),
+        const SizedBox(height: 4),
+        Text(note, style: soft(context, 15)),
+        const SizedBox(height: 20),
+        if (st.paused) PButton('Turn everything back on', onTap: () => act('resume')) else PButton('Pause this phone', look: Look.secondary, onTap: pauseChild),
       ],
     );
   }

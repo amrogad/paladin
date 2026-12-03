@@ -129,6 +129,18 @@ class PaladinState {
   /// A parent's phone: it blocks nothing itself and manages the children's phones.
   bool get parent => _m['mode'] == 'parent';
 
+  /// A child's phone, seen from a phone that manages it: every change applies at once.
+  bool get managed => _m['mode'] == 'managed';
+
+  /// The managed child's phone itself.
+  Device? get phone => _m['phone'] == null ? null : Device.from(_m['phone'] as Map);
+
+  /// When the managed child's phone last reported, in milliseconds, or null before it ever did.
+  int? get heard => _m['heard'] as int?;
+
+  /// The managed child's apps, as it last reported them.
+  List<App> get apps => [for (final a in (_m['apps'] as List? ?? const [])) App(a['pkg'] as String, a['label'] as String)];
+
   /// Another phone of the owner's may pair and share the rules now (its request waited the time lock).
   bool get pairOpen => _m['pairOpen'] == true;
   List<ChildPhone> get children => [for (final c in (_m['children'] as List? ?? const [])) ChildPhone.from(c as Map)];
@@ -156,6 +168,18 @@ class PaladinState {
   bool get paired => _m['paired'] == true;
   List<Device> get devices => [for (final d in (_m['devices'] as List? ?? const [])) Device.from(d as Map)];
   int get peers => _m['peers'] as int? ?? 0;
+}
+
+/// "Heard from just now", "Heard from 5 min ago", or "Not heard from yet".
+String heardText(int? ms) {
+  if (ms == null) return 'Not heard from yet';
+  final s = (DateTime.now().millisecondsSinceEpoch - ms) ~/ 1000;
+  return switch (s) {
+    < 90 => 'Heard from just now',
+    < 3600 => 'Heard from ${s ~/ 60} min ago',
+    < 86400 => 'Heard from ${s ~/ 3600} h ago',
+    _ => 'Heard from ${s ~/ 86400} d ago',
+  };
 }
 
 String waitText(int readyMs) {

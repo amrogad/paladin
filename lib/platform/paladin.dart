@@ -8,7 +8,9 @@ import 'models.dart';
 class Paladin {
   static const _channel = MethodChannel('paladin');
 
-  static Future<PaladinState> state() async => PaladinState(Map<String, dynamic>.from(await _channel.invokeMethod('state') as Map));
+  /// This phone's state, or with [group], a child's phone managed from here.
+  static Future<PaladinState> state({String? group}) async =>
+      PaladinState(Map<String, dynamic>.from(await _channel.invokeMethod('state', group == null ? null : {'group': group}) as Map));
 
   static Future<List<App>> apps() async {
     final list = await _channel.invokeListMethod<Map<dynamic, dynamic>>('apps') ?? [];

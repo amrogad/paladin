@@ -93,6 +93,47 @@ Map<String, Object?> fakeState() {
   };
 }
 
+/// A child's phone managed from this one, as the Kotlin side describes it.
+Map<String, Object?> kidState() => {
+  'group': 'g1',
+  'phone': {'id': 'c1', 'name': 'Redmi 13C', 'label': 'Omar', 'role': 'child', 'ago': 40},
+  'heard': DateTime.now().millisecondsSinceEpoch - 300000,
+  'apps': [
+    {'pkg': 'com.example.roblox', 'label': 'Roblox'},
+    {'pkg': 'com.example.youtube', 'label': 'YouTube'},
+    {'pkg': 'com.example.whatsapp', 'label': 'WhatsApp'},
+  ],
+  'setupDone': true,
+  'mode': 'managed',
+  'owner': true,
+  'problems': <String>[],
+  'shieldOff': false,
+  'on': true,
+  'paused': false,
+  'passUntil': 0,
+  'paired': true,
+  'peers': 1,
+  'devices': <Object>[],
+  'children': <Object>[],
+  'pairOpen': false,
+  'rules': {'blockInstalls': true, 'dnsFilter': true, 'delayMinutes': 0},
+  'protected': [
+    {'pkg': 'com.example.whatsapp', 'label': 'WhatsApp'},
+  ],
+  'trusted': <Object>[],
+  'customRules': [
+    {'kind': 'app', 'name': 'tiktok', 'hours': 100000},
+    {'kind': 'site', 'name': 'roblox.com', 'hours': 100000},
+    {'kind': 'word', 'name': 'casino', 'hours': 100000},
+  ],
+  'blocked': [
+    {'pkg': 'com.example.discord', 'label': 'Discord'},
+  ],
+  'notesBroken': false,
+  'notes': <Object>[],
+  'requests': <Object>[],
+};
+
 void main() {
   setUpAll(() async {
     const fonts = 'assets/fonts';
@@ -103,7 +144,7 @@ void main() {
 
   setUp(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('paladin'), (call) async {
-      if (call.method == 'state') return fakeState();
+      if (call.method == 'state') return (call.arguments as Map?)?['group'] == null ? fakeState() : kidState();
       if (call.method == 'apps') {
         return [
           for (final n in [
@@ -173,13 +214,13 @@ void main() {
 
     for (final (i, label) in ['welcome', 'guard', 'block', 'filter', 'ready'].indexed) {
       testWidgets('tour $label ${b.name}', (tester) async {
-        await shoot(tester, 'tour-${i + 1}-$label', Tour(owner: true, onDone: () {}), b, taps: ['Me', 'Continue', 'Continue', 'Not now'].take(i).toList());
+        await shoot(tester, 'tour-${i + 1}-$label', Tour(owner: true, onDone: () {}), b, taps: ['For me', 'Continue', 'Continue', 'Not now'].take(i).toList());
       });
     }
 
     for (final (i, label) in ['choose', 'filter', 'protection'].indexed) {
       testWidgets('standard $label ${b.name}', (tester) async {
-        await shoot(tester, 'standard-${i + 1}-$label', Tour(owner: false, onDone: () {}), b, taps: ['Me', 'Standard', 'Not now'].take(i + 1).toList());
+        await shoot(tester, 'standard-${i + 1}-$label', Tour(owner: false, onDone: () {}), b, taps: ['For me', 'Standard', 'Not now'].take(i + 1).toList());
       });
     }
 
@@ -245,18 +286,18 @@ void main() {
       await shoot(tester, 'parent-1-home', const Home(), b);
     });
 
-    testWidgets('child phone ${b.name}', (tester) async {
-      await shoot(tester, 'parent-2-child-phone', const PhoneScreen(id: 'c1', group: 'g1'), b, height: 1200);
+    testWidgets('my children ${b.name}', (tester) async {
+      await shoot(tester, 'parent-0-my-children', const Home(), b, taps: ['My children']);
     });
 
+    for (final (i, tab) in ['Home', 'Rules', 'Apps', 'More'].indexed) {
+      testWidgets('child $tab ${b.name}', (tester) async {
+        await shoot(tester, 'parent-2${'abcd'[i]}-child-${tab.toLowerCase()}', const Home(group: 'g1'), b, height: 1200, taps: i == 0 ? [] : ['nav:$tab']);
+      });
+    }
+
     testWidgets('block for child ${b.name}', (tester) async {
-      await shoot(
-        tester,
-        'parent-3-block-sheet',
-        const PhoneScreen(id: 'c1', group: 'g1'),
-        b,
-        taps: ['+  Block something'],
-      );
+      await shoot(tester, 'parent-3-block-sheet', const Home(group: 'g1'), b, taps: ['nav:Apps', '+  Block something']);
     });
 
     testWidgets('add a child ${b.name}', (tester) async {
@@ -278,7 +319,7 @@ void main() {
     });
 
     testWidgets('pin ${b.name}', (tester) async {
-      await shoot(tester, 'tour-2-pin', Tour(owner: true, onDone: () {}), b, taps: ['My child', '1', '2']);
+      await shoot(tester, 'tour-2-pin', Tour(owner: true, onDone: () {}), b, taps: ['For my child', '1', '2']);
     });
   }
 }

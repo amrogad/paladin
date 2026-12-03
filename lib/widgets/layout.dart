@@ -288,6 +288,73 @@ class BackLink extends StatelessWidget {
   );
 }
 
+/// A phone's name at the top of its page, the model and last sync under it, and a pencil to rename it.
+class PhoneTitle extends StatelessWidget {
+  const PhoneTitle({super.key, required this.title, required this.sub, required this.onRename});
+
+  final String title;
+  final String sub;
+  final VoidCallback onRename;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        children: [
+          Expanded(child: Text(title, style: ink(context, 30, FontWeight.w800).copyWith(letterSpacing: -0.4))),
+          IconButton(
+            tooltip: 'Rename',
+            onPressed: onRename,
+            icon: Icon(Icons.edit_rounded, color: Pal.of(context).soft),
+          ),
+        ],
+      ),
+      const SizedBox(height: 4),
+      Text(sub, style: soft(context, 15)),
+    ],
+  );
+}
+
+/// Me or My children, at the top of a phone set up for its owner. It only changes what's on screen.
+class ModeSwitch extends StatelessWidget {
+  const ModeSwitch({super.key, required this.kids, required this.onChanged});
+
+  final bool kids;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    Widget side(String label, bool value) {
+      final on = kids == value;
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: on,
+          child: InkWell(
+            onTap: on ? null : () => onChanged(value),
+            borderRadius: BorderRadius.circular(11),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: on ? pal.card : Colors.transparent, borderRadius: BorderRadius.circular(11)),
+              child: Text(label, style: on ? ink(context, 15.5, FontWeight.w700) : soft(context, 15.5).copyWith(fontWeight: FontWeight.w600)),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      height: 46,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: pal.chip, borderRadius: BorderRadius.circular(14)),
+      child: Row(children: [side('Me', false), side('My children', true)]),
+    );
+  }
+}
+
 /// A phone in a list: an icon, its name, a line under it, and a chevron when it opens.
 class PhoneRow extends StatelessWidget {
   const PhoneRow({super.key, required this.title, required this.sub, this.icon = Icons.smartphone_rounded, this.onTap});

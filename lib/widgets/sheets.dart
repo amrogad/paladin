@@ -153,8 +153,9 @@ class _PinPadState extends State<PinPad> {
   }
 }
 
-Future<App?> pickApp(BuildContext context, {Set<String> exclude = const {}, String title = 'Pick an app to protect'}) async {
-  final apps = (await Paladin.apps()).where((a) => !exclude.contains(a.pkg)).toList();
+/// Picks one of this phone's apps, or one of [from] (a child's phone's apps).
+Future<App?> pickApp(BuildContext context, {Set<String> exclude = const {}, String title = 'Pick an app to protect', List<App>? from}) async {
+  final apps = (from ?? await Paladin.apps()).where((a) => !exclude.contains(a.pkg)).toList();
   if (!context.mounted) return null;
   final pal = Pal.of(context);
   // Opens almost to the top, so a long app list isn't stuck in the bottom half of the screen.
@@ -239,6 +240,31 @@ class _AppListState extends State<AppList> {
   }
 }
 
+/// Asks for a paired phone's name on this phone, like a child's name. Empty goes back to its model.
+Future<String?> askPhoneName(BuildContext context, Device p) async {
+  final controller = TextEditingController(text: p.label ?? '');
+  final name = await showDialog<String>(
+    context: context,
+    builder: (c) => AlertDialog(
+      backgroundColor: Pal.of(c).card,
+      title: const Text('Rename'),
+      content: TextField(
+        controller: controller,
+        autofocus: true,
+        maxLength: 40,
+        textCapitalization: TextCapitalization.words,
+        decoration: InputDecoration(hintText: p.name, border: const OutlineInputBorder()),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(c, controller.text), child: const Text('Save')),
+      ],
+    ),
+  );
+  controller.dispose();
+  return name;
+}
+
 /// Room at the bottom of a sheet: the keyboard when it's up, otherwise the phone's navigation bar.
 double bottomInset(BuildContext context) {
   final m = MediaQuery.of(context);
@@ -248,7 +274,7 @@ double bottomInset(BuildContext context) {
 /// Asks for a new rule: an app, a site or a word, its name, and the wait. Returns ("app:snapchat", "7d") or null.
 /// A rule for this phone, or with [child] set, something blocked on that child's phone (no wait: it stays blocked
 /// until the parent takes it off).
-Future<(String, String)?> addRule(BuildContext context, {String? child}) {
+Future<(String, String)?> addRule(BuildContext context, {String? child, List<App>? apps}) {
   final pal = Pal.of(context);
   return showModalBottomSheet<(String, String)>(
     context: context,
@@ -257,15 +283,18 @@ Future<(String, String)?> addRule(BuildContext context, {String? child}) {
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     useSafeArea: true,
-    builder: (context) => RuleSheet(child: child),
+    builder: (context) => RuleSheet(child: child, apps: apps),
   );
 }
 
 class RuleSheet extends StatefulWidget {
-  const RuleSheet({super.key, this.child});
+  const RuleSheet({super.key, this.child, this.apps});
 
   /// The child's name, when blocking something on a child's phone.
   final String? child;
+
+  /// The child's phone's apps to pick from, when blocking something on it.
+  final List<App>? apps;
 
   @override
   State<RuleSheet> createState() => _RuleSheetState();
@@ -349,7 +378,7 @@ class _RuleSheetState extends State<RuleSheet> {
                   radius: 12,
                   size: 15,
                   onTap: () async {
-                    final app = await pickApp(context, title: 'Pick an app for the rule');
+                    final app = await pickApp(context, title: 'Pick an app for the rule', from: widget.apps);
                     if (app != null) setState(() => name.text = app.pkg);
                   },
                 ),

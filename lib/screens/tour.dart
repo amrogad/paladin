@@ -170,11 +170,11 @@ class _TourState extends State<Tour> {
         title('Welcome to Paladin'),
         body('Blocks adult content. Offline, no account.'),
         const SizedBox(height: 48),
-        Text('Who is this phone for?', style: ink(context, 19, FontWeight.w800)),
+        Text('How will you use Paladin here?', style: ink(context, 19, FontWeight.w800)),
         const SizedBox(height: 14),
-        who('self', Icons.person_outline_rounded, 'Me', 'Looser changes wait a time lock you set.'),
-        who('child', Icons.family_restroom_rounded, 'My child', 'Lock settings with a parent PIN.'),
-        who('parent', Icons.supervisor_account_rounded, "A parent's phone", "Manage your children's phones from here. Nothing is blocked on it."),
+        who('self', Icons.person_outline_rounded, 'For me', "Looser changes wait a time lock you set. You can manage your children's phones too."),
+        who('child', Icons.family_restroom_rounded, 'For my child', 'Lock settings with a parent PIN.'),
+        who('parent', Icons.supervisor_account_rounded, 'To manage my children', "Only manage your children's phones. Nothing is blocked on this one."),
       ],
     );
   }
