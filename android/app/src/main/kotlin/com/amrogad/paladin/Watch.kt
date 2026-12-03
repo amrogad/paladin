@@ -25,7 +25,6 @@ class Watch : Service() {
             if (i.action == Intent.ACTION_PACKAGE_FULLY_REMOVED) {
                 Guard.forget(c, pkg)
             } else {
-                Guard.reconfigure(c, pkg)
                 Guard.check(c, pkg)
             }
             // A new browser gets its address bar checked from the start.

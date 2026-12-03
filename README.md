@@ -44,7 +44,7 @@ Blocking more applies at once. Anything looser waits, so a weak moment has time 
 | | Standard | Strong |
 | --- | --- | --- |
 | Setup | Installs like any app | One-time setup as device owner, over USB or with a QR code on a freshly reset phone |
-| Site filter | Through Android's accessibility service | The same, and Google searches stay on SafeSearch |
+| Site filter | Through Android's accessibility service | The same |
 | Turning it off | Possible in Settings for someone determined. Accessibility and device admin make it slow, and Paladin says when it happens. | Not possible, and it can't be uninstalled. Switching the site filter off in Settings hides the browsers until it's back on. |
 | New apps | Open as usual | Hidden until you allow them |
 | Browser | As it is | Locked down |

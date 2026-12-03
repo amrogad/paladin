@@ -11,7 +11,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.UserManager
 import android.util.Log
-import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
 
@@ -48,7 +47,6 @@ object Guard {
     /** The Private DNS filters Paladin set before 0.5.0, so they can be let go. */
     private val OLD_DNS = setOf("family.dns.mullvad.net", "family.adguard-dns.com")
     const val BROWSER = "net.quetta.browser"
-    const val EDGE = "com.microsoft.emmx"
     const val TAILSCALE = "com.tailscale.ipn"
     /** Browsers that ship with phones. They're system apps, so the new-app check skips them; these stay hidden
      *  unless allowed by name, even when Play reinstalls or Settings re-enables them. */
@@ -56,31 +54,8 @@ object Guard {
         "com.android.chrome", "com.mi.globalbrowser", "com.android.browser", "com.sec.android.app.sbrowser",
         "com.heytap.browser", "com.huawei.browser", "com.hihonor.baidu.browser", "com.opera.browser",
     )
-    /** Reddit's adult-content settings, and the old site that has no NSFW hiding. */
-    private val REDDIT_BLOCKS = listOf("reddit.com/settings", "reddit.com/prefs", "reddit.com/over18", "old.reddit.com", "np.reddit.com", "i.reddit.com")
-    /** enhanced-h264ify, SponsorBlock and uBlock Origin (Quetta's own blocker is weak). */
-    private val BROWSER_EXTENSIONS = listOf("omkfmpieigblcllmkgbflkikinpkodlk", "mnjggcdmjocbbbhaepdhchncahnbgone", "cjpalhdlnbpafiamejdnhcphjbkeiagm")
-
-    /** What each browser is told: Google searches stay on SafeSearch, and no extensions beyond the ones picked
-     *  here, since an extension can show a page without its address. Site rules join Reddit's blocked pages. */
-    private fun browserConfig(c: Context, rules: Map<String, Long> = customRules(c)): Map<String, Bundle> {
-        val blocks = JSONArray(REDDIT_BLOCKS + rules.keys.filter { it.startsWith("site:") }.map { it.removePrefix("site:") }).toString()
-        return browserConfig(blocks)
-    }
-
-    private fun browserConfig(blocks: String): Map<String, Bundle> = mapOf(
-        BROWSER to Bundle().apply {
-            putBoolean("ForceGoogleSafeSearch", true)
-            putString("ExtensionInstallBlocklist", """["*"]""")
-            putString("ExtensionInstallAllowlist", BROWSER_EXTENSIONS.joinToString(",", "[", "]") { "\"$it\"" })
-            putString("URLBlocklist", blocks)
-        },
-        EDGE to Bundle().apply {
-            putBoolean("ForceGoogleSafeSearch", true)
-            putString("ExtensionSettings", """{"*":{"installation_mode":"blocked"}}""")
-            putString("URLBlocklist", blocks)
-        },
-    )
+    /** Browsers that older versions gave managed settings to. Paladin's own filter does that work now. */
+    private val CONFIGURED_BROWSERS = listOf(BROWSER, "com.microsoft.emmx")
 
     @Volatile private var watching = false
     fun watchStarted() { watching = true }
@@ -122,7 +97,10 @@ object Guard {
         pruneAllowed(c)
         val d = dpm(c)
         d.setShortSupportMessage(admin(c), "Paladin blocked this.")
-        browserConfig(c).forEach { (pkg, config) -> d.setApplicationRestrictions(admin(c), pkg, config) }
+        if (!prefs(c).getBoolean("browser_config_gone", false)) {
+            CONFIGURED_BROWSERS.forEach { d.setApplicationRestrictions(admin(c), it, Bundle()) }
+            prefs(c).edit().putBoolean("browser_config_gone", true).commit()
+        }
         releaseDns(c)
         // The time lock counts on the clock, so the date and time can't be changed by hand.
         d.addUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_DATE_TIME)
@@ -185,19 +163,12 @@ object Guard {
         false
     }
 
-    /** A browser that comes back (reinstalled) gets its managed settings again. */
-    fun reconfigure(c: Context, pkg: String) {
-        if (!owner(c)) return
-        browserConfig(c)[pkg]?.let { dpm(c).setApplicationRestrictions(admin(c), pkg, it) }
-    }
-
     /** Every 15 minutes, and when the app opens: everything is put back in line, a full sweep included. */
     @Synchronized
     fun sweep(c: Context) {
         if (!owner(c)) return
         prefs(c).edit().putLong("swept_at", System.currentTimeMillis()).apply()
         pruneAllowed(c)
-        browserConfig(c).forEach { (pkg, config) -> dpm(c).setApplicationRestrictions(admin(c), pkg, config) }
         for (r in strongRestrictions(c)) dpm(c).addUserRestriction(admin(c), r)
         apply(c)
     }
@@ -234,7 +205,6 @@ object Guard {
                 prefs(c).edit().putStringSet("blocked", blocked - free.toSet()).commit()
             }
             scan(c, rules)
-            siteRules(c, rules)
         } else {
             // A pass or pause lifts everything except the rules the person keeps in passes.
             val rules = customRules(c)
@@ -345,14 +315,6 @@ object Guard {
         free.forEach { dpm(c).setApplicationHidden(admin(c), it, false) }
         prefs(c).edit().putStringSet("blocked", blocked - free).commit()
         Log.i(TAG, "a rule was removed, apps back: $free")
-    }
-
-    /** Site rules go to the browsers' blocked pages; only pushed when they change. */
-    private fun siteRules(c: Context, rules: Map<String, Long>) {
-        val sites = rules.keys.filter { it.startsWith("site:") }.sorted().joinToString(",")
-        if (sites == prefs(c).getString("sites_pushed", "")) return
-        browserConfig(c, rules).forEach { (pkg, config) -> dpm(c).setApplicationRestrictions(admin(c), pkg, config) }
-        prefs(c).edit().putString("sites_pushed", sites).commit()
     }
 
     /** The site filter is Paladin's accessibility service. While it's switched off, browsers stay hidden, so
@@ -529,7 +491,7 @@ object Guard {
         d.clearUserRestriction(admin(c), UserManager.DISALLOW_FACTORY_RESET)
         for (r in strongRestrictions(c)) d.clearUserRestriction(admin(c), r)
         Tick.cancel(c)
-        browserConfig("[]").keys.forEach { d.setApplicationRestrictions(admin(c), it, Bundle()) }
+        CONFIGURED_BROWSERS.forEach { d.setApplicationRestrictions(admin(c), it, Bundle()) }
         c.stopService(Intent(c, Watch::class.java))
         // The site filter lets go too.
         prefs(c).edit().putBoolean("released", true).commit()

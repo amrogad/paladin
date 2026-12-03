@@ -71,6 +71,17 @@ class SiteCheckTest {
     }
 
     @Test
+    fun redditsAdultSettingsAndOldSiteAreBlockedWithTheFilterOn() {
+        assertTrue(adult("reddit.com/settings/preferences"))
+        assertTrue(adult("https://www.reddit.com/prefs"))
+        assertTrue(adult("old.reddit.com/r/pics"))
+        assertTrue(adult("www.reddit.com/over18?dest=x"))
+        assertFalse(adult("reddit.com/r/settingsfans"))
+        assertFalse(adult("reddit.com/r/flutterdev"))
+        assertFalse(builtIn.blocks("reddit.com/settings", false, emptySet(), emptySet()))
+    }
+
+    @Test
     fun theSiteIsReadFromWhatTheAddressBarShows() {
         assertEquals("x.com", SiteCheck.host("view-source:https://x.com/a"))
         assertEquals("x.com", SiteCheck.host("x.com/p?u=http://y.com"))

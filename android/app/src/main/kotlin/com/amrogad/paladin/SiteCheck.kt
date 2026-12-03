@@ -29,7 +29,7 @@ class SiteCheck(sites: Sequence<String> = emptySequence()) {
 
     /** [filter] adds the built-in adult sites and words to the person's own [ruleSites] and [ruleWords]. */
     fun blocks(address: String, filter: Boolean, ruleSites: Set<String>, ruleWords: Set<String>): Boolean {
-        host(address)?.let { if (listed(it, filter, ruleSites)) return true }
+        host(address)?.let { if (listed(it, filter, ruleSites) || (filter && redditSetting(it, address))) return true }
         if (!filter && ruleWords.isEmpty()) return false
         val words = words(address)
         if (filter && PHRASES.any { phrase -> phrase.all { it in words } }) return true
@@ -62,6 +62,17 @@ class SiteCheck(sites: Sequence<String> = emptySequence()) {
             "nude pics", "nude photos",
             "سكس", "سكسي", "بورن", "بورنو", "اباحي", "اباحيه",
         ).map { normal(it).split(' ') }
+
+        /** Old Reddit, which has no NSFW hiding, and Reddit's settings, where it's switched off. */
+        private val OLD_REDDIT = setOf("old.reddit.com", "np.reddit.com", "i.reddit.com")
+        private val REDDIT_SETTINGS = listOf("settings", "prefs", "over18")
+
+        private fun redditSetting(host: String, address: String): Boolean {
+            if (host in OLD_REDDIT) return true
+            if (host != "reddit.com" && !host.endsWith(".reddit.com")) return false
+            val path = address.trim().substringAfter("://").substringAfter('/', "").lowercase(Locale.ROOT)
+            return REDDIT_SETTINGS.any { path == it || path.startsWith("$it/") || path.startsWith("$it?") }
+        }
 
         /** FNV-1a. */
         private fun hash(s: String): Long {
