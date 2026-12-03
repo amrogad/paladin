@@ -5,21 +5,19 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
-    /** Answers for the Standard tier's permission screens, sent when Android's own screen closes. */
+    /** The answer to the Standard tier's uninstall protection screen, sent when Android's own screen closes. */
     private var waiting: io.flutter.plugin.common.MethodChannel.Result? = null
 
     @Deprecated("FlutterActivity still routes results through this")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == VPN || requestCode == ADMIN) {
-            if (requestCode == VPN && resultCode == RESULT_OK) Standard.apply(applicationContext)
+        if (requestCode == ADMIN) {
             waiting?.success(resultCode == RESULT_OK)
             waiting = null
         }
     }
 
     companion object {
-        private const val VPN = 41
         private const val ADMIN = 42
     }
 
@@ -44,17 +42,6 @@ class MainActivity : FlutterActivity() {
             try {
                 when (call.method) {
                     "state" -> result.success(Rules.state(c))
-                    "allowFilter" -> {
-                        val ask = Filter.consent(c)
-                        if (ask == null) {
-                            Standard.apply(c)
-                            result.success(true)
-                        } else {
-                            waiting = result
-                            @Suppress("DEPRECATION")
-                            startActivityForResult(ask, VPN)
-                        }
-                    }
                     "openShield" -> {
                         Shield.openSettings(this)
                         result.success(true)

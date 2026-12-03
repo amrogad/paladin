@@ -250,8 +250,8 @@ data class Rules(
             if (child(c) && !parentOk && ruleLoosens(c, name, wait)) return "That needs the parent PIN."
             val reply = forPhone(Core.run(c, "set", "rule:${name.trim()} ${wait.trim()}", parentOk))
             Guard.apply(c)
-            // Without device owner Paladin can't hide apps or set the browser's blocked pages.
-            return if (Guard.owner(c)) reply else "$reply On this phone's setup, rules follow your other devices but don't block apps or sites here."
+            // Without device owner Paladin can't hide apps; sites and words it blocks in the browser either way.
+            return if (Guard.owner(c) || !name.trim().startsWith("app:")) reply else "$reply On this phone's setup, app rules follow your other devices but can't block apps here."
         }
 
         /** The shared rules name requests for the computer's 'paladin cancel'; here they're in the Pending tab. */
@@ -433,11 +433,9 @@ data class Rules(
             val out = mutableListOf<String>()
             if (!Guard.owner(c)) return Standard.problems(c, v)
             if (v.optBoolean("off", false)) return out
+            // First, since Home shows the first problem with a button to fix it.
+            if (siteFilterOn(c) && !Shield.enabled(c)) out += "The site filter is off, so browsers are hidden until it's back on."
             if (v.optBoolean("broken", false)) out += "Paladin's shared rules didn't open, so it uses its strictest settings until they do."
-            if (siteFilterOn(c)) {
-                val host = Guard.dpm(c).getGlobalPrivateDnsHost(Guard.admin(c))
-                if (host != Guard.DNS && host != Guard.BACKUP_DNS) out += "The site filter (Private DNS) isn't set right now. Paladin puts it back within a minute."
-            }
             if (!Guard.watchRunning()) out += "Paladin's guard isn't running. It restarts by itself within 15 minutes, or when you reopen Paladin."
             return out
         }
@@ -463,6 +461,9 @@ data class Rules(
                 "owner" to Guard.owner(c),
                 "tier" to if (Guard.owner(c)) "strong" else "standard",
                 "standard" to Standard.state(c),
+                // The filter is needed but Android's accessibility setting for it is off. On Standard it also guards
+                // Settings, so it's needed even with the adult filter off.
+                "shieldOff" to (!v.optBoolean("off", false) && !Standard.released(c) && !Shield.enabled(c) && (!Guard.owner(c) || s.optBoolean("site_filter", true))),
                 "setupDone" to r.setupDone,
                 "mode" to r.mode,
                 "on" to !v.optBoolean("off", false),

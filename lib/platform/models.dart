@@ -81,6 +81,12 @@ class PaladinState {
   bool get owner => _m['owner'] == true;
   Map<String, Object?> get standard => Map<String, Object?>.from(_m['standard'] as Map? ?? const {});
   List<String> get problems => [for (final p in (_m['problems'] as List? ?? const [])) '$p'];
+
+  /// The site filter is needed but switched off in Android's accessibility settings.
+  bool get shieldOff => _m['shieldOff'] == true;
+
+  /// Standard only: device admin, which keeps Paladin from being uninstalled, is off.
+  bool get protectionOff => !owner && standard['protection'] == false && standard['released'] != true;
   bool get setupDone => _m['setupDone'] == true;
   bool get child => _m['mode'] == 'child';
   bool get on => _m['on'] == true;

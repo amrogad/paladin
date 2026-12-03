@@ -8,10 +8,14 @@ Paladin collects nothing. There is no account, no server and no analytics.
 - Locked notes. Their text is encrypted with a key that never leaves the phone's keystore, and removing Paladin deletes them.
 - Paladin keeps no log of the sites you visit or the searches you make.
 
+## The site filter
+
+The site filter uses Android's accessibility service to read the address bar of your browsers. It checks the address and any search words against a list built into the app, on the phone, and forgets them at once. It never reads the pages themselves, your messages or other apps. On the Standard setup it also reads the words on Settings screens, only to step back from one that would switch Paladin off.
+
 ## What leaves the phone
 
-- Site names, so they can be filtered. On the Strong tier, Private DNS points at Mullvad's family filter, or AdGuard Family if that's down. On the Standard tier, a DNS-only VPN sends each lookup to Cloudflare Family, then AdGuard Family. As with any DNS, the service sees the name being looked up, not the page.
 - Wi-Fi sync between paired phones. It stays on your local network and is encrypted with a key only those phones hold.
+- Nothing else. The site filter needs no internet.
 
 ## Questions
 

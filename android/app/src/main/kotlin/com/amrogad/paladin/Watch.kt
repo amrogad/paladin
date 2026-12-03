@@ -9,12 +9,15 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.database.ContentObserver
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
+import android.provider.Settings
 import android.util.Log
 
-/** Stays running so a new app is hidden the moment it lands, and keeps the DNS filter answering. */
+/** Stays running so a new app is hidden the moment it lands, a new browser is filtered from the start, and
+ *  switching the filter off in Android's settings is noticed at once. */
 class Watch : Service() {
     private val packages = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
@@ -29,18 +32,17 @@ class Watch : Service() {
             Shield.changed()
         }
     }
-    private val ticker = HandlerThread("dns")
+    private val ticker = HandlerThread("guard")
     private var multicast: android.net.wifi.WifiManager.MulticastLock? = null
     private lateinit var handler: Handler
     private val tick = object : Runnable {
         override fun run() {
             try {
                 Rules.tick(this@Watch)
-                Guard.dnsTick(this@Watch)
                 if (Guard.sweepDue(this@Watch)) Guard.sweep(this@Watch)
                 passEndingSoon()
             } catch (e: RuntimeException) {
-                Log.w(Guard.TAG, "dns tick", e)
+                Log.w(Guard.TAG, "guard tick", e)
             }
             handler.postDelayed(this, 30_000)
         }
@@ -73,16 +75,18 @@ class Watch : Service() {
         ticker.start()
         handler = Handler(ticker.looper)
         handler.post(tick)
-        // A new network (Wi-Fi to mobile data, a pass that ended offline) gets the DNS filter checked at once.
-        getSystemService(android.net.ConnectivityManager::class.java).registerDefaultNetworkCallback(network, handler)
+        contentResolver.registerContentObserver(Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES), false, accessibility)
     }
 
-    private val network = object : android.net.ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(n: android.net.Network) {
-            try {
-                Guard.dnsTick(this@Watch)
-            } catch (e: RuntimeException) {
-                Log.w(Guard.TAG, "dns on network change", e)
+    /** The site filter switched on or off in Android's settings: browsers are hidden or come back. */
+    private val accessibility by lazy {
+        object : ContentObserver(handler) {
+            override fun onChange(selfChange: Boolean) {
+                try {
+                    Guard.apply(this@Watch)
+                } catch (e: RuntimeException) {
+                    Log.w(Guard.TAG, "apply after the filter changed", e)
+                }
             }
         }
     }
@@ -95,10 +99,7 @@ class Watch : Service() {
     override fun onDestroy() {
         Guard.watchStopped()
         unregisterReceiver(packages)
-        try {
-            getSystemService(android.net.ConnectivityManager::class.java).unregisterNetworkCallback(network)
-        } catch (e: IllegalArgumentException) {
-        }
+        contentResolver.unregisterContentObserver(accessibility)
         multicast?.release()
         ticker.quitSafely()
         super.onDestroy()

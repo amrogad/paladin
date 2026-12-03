@@ -6,6 +6,7 @@ import '../platform/models.dart';
 import '../platform/paladin.dart';
 import '../widgets/widgets.dart';
 import 'pair.dart';
+import 'standard.dart';
 
 class Home extends StatefulWidget {
   const Home({super.key});
@@ -158,16 +159,7 @@ class _HomeState extends State<Home> {
     final wait = delayText(st.delayMinutes);
     final needs = st.child ? 'Needs the parent PIN' : 'Waits $wait';
     final ready = st.requests.where((r) => r.isReady && !r.auto).length;
-    final notOwner = [
-      if (!st.owner)
-        const PCard(
-          title: 'Paladin is not in charge of this phone',
-          note: 'It needs a one-time setup from a computer before it can block anything. See the setup guide.',
-          children: [],
-        ),
-    ];
     final home = [
-      ...notOwner,
       statusCard(st),
       PCard(
         title: 'Pending changes',
@@ -654,9 +646,51 @@ class _HomeState extends State<Home> {
           PButton('Turn everything back on', onTap: () => act('resume')),
           const SizedBox(height: 10),
           PButton('Remove Paladin', look: Look.secondary, onTap: removeWithConfirm),
+        ] else if (st.on && st.shieldOff) ...[
+          const SizedBox(height: 20),
+          PButton('Turn on the site filter', onTap: () => turnOnFilter(standard: !st.owner)),
+        ] else if (st.on && st.protectionOff) ...[
+          const SizedBox(height: 20),
+          PButton(
+            'Turn on uninstall protection',
+            onTap: () async {
+              await Paladin.ask('allowProtection');
+              await refresh();
+            },
+          ),
         ],
       ],
     );
+  }
+
+  /// Says what the filter reads before sending anyone to Android's setting, as on the setup page.
+  Future<void> turnOnFilter({required bool standard}) async {
+    final yes = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Pal.of(context).card,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (c) => SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + bottomInset(c)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Turn on the site filter', style: ink(c, 22, FontWeight.w800)),
+            ...shieldDisclosure(c, standard: standard),
+            const SizedBox(height: 12),
+            Text('Android opens its accessibility settings: open Paladin there and switch it on.', style: soft(c, 14)),
+            const SizedBox(height: 24),
+            PButton('Agree and turn on', onTap: () => Navigator.pop(c, true)),
+            const SizedBox(height: 4),
+            PButton('Not now', look: Look.plain, onTap: () => Navigator.pop(c, false)),
+          ],
+        ),
+      ),
+    );
+    if (yes == true) await Paladin.ask('openShield');
   }
 }
 

@@ -59,9 +59,11 @@ class _TourState extends State<Tour> {
       0 => (welcome(), null),
       1 when mode == 'child' => (pinPage(), null),
       1 => (guard(), ('Continue', () => go(2))),
-      // Blocking new apps and protecting apps need device owner, so Standard skips that page.
+      // Blocking new apps and protecting apps need device owner, so Standard skips that page. It turned the
+      // site filter on in its own setup.
       2 when !widget.owner => (ready(), ('Turn Paladin on', finish)),
-      2 => (blocks(), ('Continue', () => go(3))),
+      2 => (blocks(), ('Continue', () => go(dnsFilter ? 3 : 4))),
+      3 => (ShieldStep(standard: false, onDone: () => go(4)), null),
       _ => (ready(), ('Turn Paladin on', finish)),
     };
     return PopScope(
@@ -75,7 +77,12 @@ class _TourState extends State<Tour> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              StepHeader(step: page + 1, onBack: page == 0 ? null : back),
+              // Strong shows the filter page only with the filter on; Standard skips the blocking and filter pages.
+              StepHeader(
+                step: widget.owner && page == 4 && !dnsFilter ? 4 : page + 1,
+                total: widget.owner ? (dnsFilter ? 5 : 4) : 3,
+                onBack: page == 0 ? null : back,
+              ),
               const SizedBox(height: 24),
               Expanded(child: body),
               if (error != null)
@@ -99,7 +106,7 @@ class _TourState extends State<Tour> {
       });
       return;
     }
-    go(page - 1);
+    go(page == 4 && !dnsFilter ? 2 : page - 1);
   }
 
   Widget title(String t) => Text(t, style: ink(context, 30, FontWeight.w800).copyWith(letterSpacing: -0.4, height: 1.15));

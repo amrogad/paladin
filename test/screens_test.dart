@@ -24,6 +24,9 @@ Future<void> loadFont(String family, List<String> files) async {
 /// Set by a test that needs the paused Home.
 var paused = false;
 
+/// Set by a test that needs the site filter switched off in Android's settings.
+var filterOff = false;
+
 Map<String, Object?> fakeState() {
   final now = DateTime.now().millisecondsSinceEpoch;
   return {
@@ -32,6 +35,8 @@ Map<String, Object?> fakeState() {
     'mode': 'self',
     'on': !paused,
     'paused': paused,
+    'shieldOff': filterOff,
+    'problems': [if (filterOff) "The site filter is off, so browsers are hidden until it's back on."],
     'passUntil': 0,
     'rules': {'blockInstalls': true, 'dnsFilter': true, 'delayMinutes': 168 * 60},
     'protected': [
@@ -140,11 +145,29 @@ void main() {
       });
     }
 
-    for (final (i, label) in ['welcome', 'guard', 'block', 'ready'].indexed) {
+    for (final (i, label) in ['welcome', 'guard', 'block', 'filter', 'ready'].indexed) {
       testWidgets('tour $label ${b.name}', (tester) async {
-        await shoot(tester, 'tour-${i + 1}-$label', Tour(owner: true, onDone: () {}), b, taps: ['Me', 'Continue', 'Continue'].take(i).toList());
+        await shoot(tester, 'tour-${i + 1}-$label', Tour(owner: true, onDone: () {}), b, taps: ['Me', 'Continue', 'Continue', 'Not now'].take(i).toList());
       });
     }
+
+    for (final (i, label) in ['choose', 'filter', 'protection'].indexed) {
+      testWidgets('standard $label ${b.name}', (tester) async {
+        await shoot(tester, 'standard-${i + 1}-$label', Tour(owner: false, onDone: () {}), b, taps: ['Standard', 'Not now'].take(i).toList());
+      });
+    }
+
+    testWidgets('filter off ${b.name}', (tester) async {
+      filterOff = true;
+      addTearDown(() => filterOff = false);
+      await shoot(tester, 'home-1d-filter-off', const Home(), b);
+    });
+
+    testWidgets('filter sheet ${b.name}', (tester) async {
+      filterOff = true;
+      addTearDown(() => filterOff = false);
+      await shoot(tester, 'home-1e-filter-sheet', const Home(), b, taps: ['Turn on the site filter']);
+    });
 
     testWidgets('rule sheet ${b.name}', (tester) async {
       await shoot(tester, 'home-3b-rule-sheet', const Home(), b, taps: ['nav:Apps', '+  Add a rule', 'A site']);

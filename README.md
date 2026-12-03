@@ -30,7 +30,7 @@ Blocking more applies at once. Anything looser waits, so a weak moment has time 
 
 | Feature | What it does |
 | --- | --- |
-| Site filter | Blocks adult sites by name in every app, through a family DNS filter. |
+| Site filter | Reads your browsers' address bar on the phone and goes back from adult sites and searches. It knows about 100,000 adult sites, and adult search words in English and Arabic. |
 | App lock | Strong only. Hides new apps until you allow them. Apps you pick can't be cleared, stopped or uninstalled. |
 | Your own rules | Block an app or site with its own wait to unblock: a day, a week, 30 days or never. Removing a rule waits as long as the rule. |
 | Locked notes | Seal away a text, like a password. It opens after its own wait and seals itself again a day later. |
@@ -42,8 +42,8 @@ Blocking more applies at once. Anything looser waits, so a weak moment has time 
 | | Standard | Strong |
 | --- | --- | --- |
 | Setup | Installs like any app | One-time setup as device owner, over USB or with a QR code on a freshly reset phone |
-| Site filter | A DNS-only VPN | Private DNS, locked to a family filter |
-| Turning it off | Possible in Settings for someone determined. Accessibility and device admin make it slow, and Paladin says when it happens. | Not possible. It can't be uninstalled either. |
+| Site filter | Through Android's accessibility service | The same, and Google searches stay on SafeSearch |
+| Turning it off | Possible in Settings for someone determined. Accessibility and device admin make it slow, and Paladin says when it happens. | Not possible, and it can't be uninstalled. Switching the site filter off in Settings hides the browsers until it's back on. |
 | New apps | Open as usual | Hidden until you allow them |
 | Browser | As it is | Locked down |
 
@@ -58,11 +58,13 @@ Most blockers lose to the person who installed them, at 2 a.m., with the phone i
 | Android's `testOnly` flag | A device owner installed with it can be removed with one adb command. Release builds don't set it, and only the release key can replace the installed app. |
 | Ask on the other phone | Paired phones share one log of changes, and the lock is checked when it's read. A request waits the same lock on both phones. |
 | Damage the saved file | Protection stays on with the phone's own settings, and Paladin says something needs fixing. It never starts over with defaults. |
+| Change the DNS or use a VPN | The filter reads the address in the browser, so the network doesn't matter. |
 
 ## Known limitations
 
 - Strong needs a phone with no accounts at setup. You sign out, set it up and sign back in. Apps that can't sign out (WhatsApp) get uninstalled with their data kept, then put back.
-- The filter works on site names. An adult page on a general site gets through unless a rule catches it.
+- The filter reads the address bar of the browsers it knows: Chrome and the browsers built on it, Samsung Internet, Firefox, Opera, DuckDuckGo and Yandex. Apps with a browser of their own inside aren't checked.
+- An adult page on a general site gets through unless its address, its search words or a rule of yours catches it. A blocked page can show for a moment before Paladin goes back.
 - Standard can be switched off by someone determined. It makes that slow; only Strong stops it.
 
 ## How it's built
@@ -71,7 +73,7 @@ Most blockers lose to the person who installed them, at 2 a.m., with the phone i
 flowchart LR
   UI[Flutter UI] -- method channel --> KT
   subgraph KT[Kotlin]
-    GUARD[Device owner guard,<br/>DNS VPN, accessibility]
+    GUARD[Device owner guard,<br/>site filter]
     CORE[Shared rules:<br/>event log, time lock,<br/>locked notes]
     SYNC[Wi-Fi sync]
     GUARD --> CORE
@@ -87,7 +89,7 @@ flowchart LR
 | Part | Stack |
 | --- | --- |
 | Screens | Flutter (Dart), golden screenshots in light and dark |
-| Device policy, VPN, accessibility | Kotlin, Android DevicePolicyManager, VpnService |
+| Device policy, site filter | Kotlin, Android DevicePolicyManager and AccessibilityService; the adult site list is HaGeZi's NSFW list |
 | Shared rules and notes | Kotlin, org.json, java.time; locked notes sealed with the Android keystore |
 | Pairing and sync | J-PAKE (Bouncy Castle) over a 6-digit code, AES-256-GCM, UDP beacons on the local network |
 
@@ -98,11 +100,11 @@ lib/screens/           home tabs, first-run tour, pairing, Standard setup
 lib/widgets/           theme and shared widgets
 lib/platform/          the method channel to Kotlin and the state models
 android/app/src/main/kotlin/com/amrogad/paladin/
-                       device owner guard, rules, DNS VPN, accessibility shield
+                       device owner guard, rules, site filter
   core/                shared rules, store, locked notes, Wi-Fi sync
 android/app/src/test/  JVM tests for the core, with recorded fixtures
 test/                  widget tests and screenshots
-scripts/               QR provisioning for the Strong tier
+scripts/               QR provisioning for the Strong tier, the adult site list's update
 docs/                  FAQ, privacy, notices, screenshots
 ```
 
@@ -116,7 +118,7 @@ cd android && ./gradlew :app:testDebugUnitTest && cd ..
 flutter build apk
 ```
 
-`flutter test --update-goldens --tags shots` renders every screen to `build/shots/`.
+`flutter test --update-goldens --tags shots` renders every screen to `build/shots/`. `scripts/update-adult-sites.sh` refreshes the built-in adult site list before a release.
 
 ## Documents
 

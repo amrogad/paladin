@@ -7,8 +7,6 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Bundle
 import android.os.UserManager
@@ -46,12 +44,9 @@ object Guard {
         "com.google.android.dialer", "com.android.contacts", "com.google.android.contacts", "com.android.mms",
         "com.google.android.apps.messaging", "com.android.emergency",
     )
-    /** The two family filters by address, for testing whether this network lets them through. */
-    private const val DNS_IP = "194.242.2.6"
-    private const val BACKUP_DNS_IP = "94.140.14.15"
     private const val SWEEP = 15 * 60 * 1000L
-    const val DNS = "family.dns.mullvad.net"
-    const val BACKUP_DNS = "family.adguard-dns.com"
+    /** The Private DNS filters Paladin set before 0.5.0, so they can be let go. */
+    private val OLD_DNS = setOf("family.dns.mullvad.net", "family.adguard-dns.com")
     const val BROWSER = "net.quetta.browser"
     const val EDGE = "com.microsoft.emmx"
     const val TAILSCALE = "com.tailscale.ipn"
@@ -66,8 +61,8 @@ object Guard {
     /** enhanced-h264ify, SponsorBlock and uBlock Origin (Quetta's own blocker is weak). */
     private val BROWSER_EXTENSIONS = listOf("omkfmpieigblcllmkgbflkikinpkodlk", "mnjggcdmjocbbbhaepdhchncahnbgone", "cjpalhdlnbpafiamejdnhcphjbkeiagm")
 
-    /** What each browser is told: no secure DNS of its own, and no extensions beyond the ones picked here,
-     *  since an extension could carry a proxy past the DNS filter. Site rules join Reddit's blocked pages. */
+    /** What each browser is told: Google searches stay on SafeSearch, and no extensions beyond the ones picked
+     *  here, since an extension can show a page without its address. Site rules join Reddit's blocked pages. */
     private fun browserConfig(c: Context, rules: Map<String, Long> = customRules(c)): Map<String, Bundle> {
         val blocks = JSONArray(REDDIT_BLOCKS + rules.keys.filter { it.startsWith("site:") }.map { it.removePrefix("site:") }).toString()
         return browserConfig(blocks)
@@ -75,23 +70,15 @@ object Guard {
 
     private fun browserConfig(blocks: String): Map<String, Bundle> = mapOf(
         BROWSER to Bundle().apply {
-            putString("DnsOverHttpsMode", "off")
+            putBoolean("ForceGoogleSafeSearch", true)
             putString("ExtensionInstallBlocklist", """["*"]""")
             putString("ExtensionInstallAllowlist", BROWSER_EXTENSIONS.joinToString(",", "[", "]") { "\"$it\"" })
             putString("URLBlocklist", blocks)
-            // A proxy set in Wi-Fi settings would resolve names itself, past the DNS filter.
-            putString("ProxyMode", "direct")
         },
         EDGE to Bundle().apply {
-            putString("DnsOverHttpsMode", "off")
+            putBoolean("ForceGoogleSafeSearch", true)
             putString("ExtensionSettings", """{"*":{"installation_mode":"blocked"}}""")
             putString("URLBlocklist", blocks)
-            putString("ProxyMode", "direct")
-        },
-        // Tailscale stays for work, but it may not take over DNS or send traffic out through an exit node.
-        TAILSCALE to Bundle().apply {
-            putString("UseTailscaleDNSSettings", "never")
-            putString("ExitNodesPicker", "hide")
         },
     )
 
@@ -112,7 +99,7 @@ object Guard {
         if (!owner(c)) {
             Standard.apply(c)
             Tick.schedule(c)
-            // The guard's 30-second round also brings the Standard filter back the moment a pass ends.
+            // The guard keeps Wi-Fi sync listening and points the site filter at each new browser.
             if (Rules.load(c).setupDone && !Standard.released(c)) {
                 try {
                     c.startForegroundService(Intent(c, Watch::class.java))
@@ -128,11 +115,13 @@ object Guard {
             prefs(c).edit().putStringSet("allowed", all).putBoolean("baseline", true)
                 .putLong("owner_at", System.currentTimeMillis()).putBoolean("pass_fix", true).putBoolean("week_fix", true).commit()
         }
+        // Made owner again after a removal: the site filter comes back too.
+        if (prefs(c).getBoolean("released", false)) prefs(c).edit().remove("released").commit()
         pruneAllowed(c)
         val d = dpm(c)
         d.setShortSupportMessage(admin(c), "Paladin blocked this.")
         browserConfig(c).forEach { (pkg, config) -> d.setApplicationRestrictions(admin(c), pkg, config) }
-        d.addUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
+        releaseDns(c)
         // The time lock counts on the clock, so the date and time can't be changed by hand.
         d.addUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_DATE_TIME)
         // A factory reset would remove Paladin without the 24-hour wait that removing it takes.
@@ -141,7 +130,7 @@ object Guard {
         // would be a phone inside the phone with none of these rules.
         for (r in strongRestrictions(c)) d.addUserRestriction(admin(c), r)
         d.setAutoTimeEnabled(admin(c), true)
-        // Paladin's own messages (a network that blocks the filter) need this on Android 13 and later.
+        // Paladin's own notifications need this on Android 13 and later.
         if (Build.VERSION.SDK_INT >= 33) {
             d.setPermissionGrantState(admin(c), c.packageName, android.Manifest.permission.POST_NOTIFICATIONS, DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED)
         }
@@ -162,9 +151,19 @@ object Guard {
         Tick.schedule(c)
     }
 
-    /** The Strong-tier restrictions beyond Private DNS, the clock and factory reset. A VPN set up in Settings
-     *  would skip the DNS filter, but Tailscale is allowed for work, so VPN setup is only
-     *  locked while Tailscale isn't on the phone. */
+    /** Before 0.5.0 the site filter was Private DNS, locked, with VPN setup locked too and Tailscale kept off
+     *  DNS. Paladin now reads browser addresses itself, so all of that is let go, once. */
+    private fun releaseDns(c: Context) {
+        if (prefs(c).getBoolean("dns_released", false)) return
+        val d = dpm(c)
+        if (d.getGlobalPrivateDnsHost(admin(c)) in OLD_DNS) d.setGlobalPrivateDnsModeOpportunistic(admin(c))
+        d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
+        d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_VPN)
+        d.setApplicationRestrictions(admin(c), TAILSCALE, Bundle())
+        prefs(c).edit().putBoolean("dns_released", true).commit()
+    }
+
+    /** The Strong-tier restrictions beyond the clock and factory reset. */
     private fun strongRestrictions(c: Context): List<String> {
         val list = mutableListOf(
             UserManager.DISALLOW_SAFE_BOOT,
@@ -174,7 +173,6 @@ object Guard {
         )
         if (Build.VERSION.SDK_INT >= 34) list += "no_add_clone_profile"
         if (Build.VERSION.SDK_INT >= 35) list += UserManager.DISALLOW_ADD_PRIVATE_PROFILE
-        if (!installed(c, TAILSCALE)) list += UserManager.DISALLOW_CONFIG_VPN
         return list
     }
 
@@ -221,17 +219,7 @@ object Guard {
         (wasProtected - protectedApps.toSet()).forEach { d.setUninstallBlocked(admin(c), it, false) }
         protectedApps.forEach { d.setUninstallBlocked(admin(c), it, true) }
         prefs(c).edit().putStringSet("uninstall_blocked", protectedApps.toSet()).commit()
-        val wantDns = on && Rules.siteFilterOn(c)
-        val host = d.getGlobalPrivateDnsHost(admin(c))
-        val app = c.applicationContext
-        if (wantDns && host != DNS && host != BACKUP_DNS) {
-            Thread {
-                val res = dpm(app).setGlobalPrivateDnsModeSpecifiedHost(admin(app), DNS)
-                Log.i(TAG, "private dns $DNS result $res")
-            }.start()
-        } else if (!wantDns && host != null) {
-            d.setGlobalPrivateDnsModeOpportunistic(admin(c))
-        }
+        browsersWithoutFilter(c, on && Rules.siteFilterOn(c) && !Shield.enabled(c))
         if (on) {
             val rules = customRules(c)
             forgetForNewRules(c, rules)
@@ -365,78 +353,21 @@ object Guard {
         prefs(c).edit().putString("sites_pushed", sites).commit()
     }
 
-    /** Falls back to the second filter when the first stops answering, and tries the first again every 15 minutes. */
-    @Synchronized
-    fun dnsTick(c: Context) {
-        if (!owner(c) || !Rules.protectionOn(c) || !Rules.siteFilterOn(c)) return
-        val current = dpm(c).getGlobalPrivateDnsHost(admin(c))
-        if (current != DNS && current != BACKUP_DNS) {
-            // Lost after a pass that ended offline, or a set that failed: put the filter back.
-            val r = dpm(c).setGlobalPrivateDnsModeSpecifiedHost(admin(c), DNS)
-            Log.i(TAG, "private dns was $current, set back: $r")
-            return
-        }
-        val cm = c.getSystemService(ConnectivityManager::class.java)
-        val n = cm.activeNetwork ?: return
-        cm.getLinkProperties(n) ?: return
-        val host = dpm(c).getGlobalPrivateDnsHost(admin(c))
-        val now = System.currentTimeMillis()
-        val p = prefs(c)
-        val ok = cm.getNetworkCapabilities(n)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
-        if (!ok) {
-            val bad = p.getInt("dns_bad", 0) + 1
-            p.edit().putInt("dns_bad", bad).apply()
-            if (bad < 2) return
-            // A plain outage changes nothing. Only when the filter itself can't be reached does the backup
-            // take over, and a network that blocks both (some hotel and office Wi-Fi) gets a message: the
-            // phone stays filtered rather than open.
-            val mainUp = reachable(n, DNS_IP, 853)
-            val backupUp = reachable(n, BACKUP_DNS_IP, 853)
-            when {
-                host == DNS && !mainUp && backupUp -> {
-                    val r = dpm(c).setGlobalPrivateDnsModeSpecifiedHost(admin(c), BACKUP_DNS)
-                    p.edit().putInt("dns_bad", 0).putLong("dns_backup_at", now).apply()
-                    Log.i(TAG, "dns down, backup result $r")
-                }
-                !mainUp && !backupUp && reachable(n, "1.1.1.1", 443) -> tellBlockedNetwork(c)
-            }
-            return
-        }
-        p.edit().putInt("dns_bad", 0).putBoolean("told_blocked", false).apply()
-        if (host == BACKUP_DNS && now - p.getLong("dns_backup_at", 0) > 15 * 60 * 1000) {
-            val r = dpm(c).setGlobalPrivateDnsModeSpecifiedHost(admin(c), DNS)
-            p.edit().putLong("dns_backup_at", now).apply()
-            Log.i(TAG, "dns retry main result $r")
-        }
-    }
-
-    private fun reachable(n: android.net.Network, ip: String, port: Int): Boolean = try {
-        n.socketFactory.createSocket().use { s ->
-            s.connect(java.net.InetSocketAddress(java.net.InetAddress.getByName(ip), port), 3000)
-            true
-        }
-    } catch (e: Exception) {
-        false
-    }
-
-    /** Once per network: this network blocks the filter, so the phone has no internet here. */
-    private fun tellBlockedNetwork(c: Context) {
-        val p = prefs(c)
-        if (p.getBoolean("told_blocked", false)) return
-        p.edit().putBoolean("told_blocked", true).apply()
-        val nm = c.getSystemService(android.app.NotificationManager::class.java)
-        nm.createNotificationChannel(android.app.NotificationChannel("network", "Network problems", android.app.NotificationManager.IMPORTANCE_DEFAULT))
-        val n = android.app.Notification.Builder(c, "network")
-            .setSmallIcon(android.R.drawable.ic_lock_lock)
-            .setContentTitle("This network blocks Paladin's filter")
-            .setContentText("So there's no internet here. Use mobile data, or start a pass if you need this network.")
-            .setStyle(android.app.Notification.BigTextStyle().bigText("So there's no internet here. Use mobile data, or start a pass if you need this network."))
-            .setAutoCancel(true)
-            .build()
-        try {
-            nm.notify(2, n)
-        } catch (e: SecurityException) {
-            Log.w(TAG, "no notification permission", e)
+    /** The site filter is Paladin's accessibility service. While it's switched off, browsers stay hidden, so
+     *  switching it off never opens the web; they come back as soon as it's on again. */
+    private fun browsersWithoutFilter(c: Context, hideThem: Boolean) {
+        val d = dpm(c)
+        val hidden = set(c, "filter_hidden")
+        if (hideThem) {
+            val browsers = Shield.browsers(c) - NEVER_HIDE
+            if (browsers.isEmpty()) return
+            browsers.forEach { d.setApplicationHidden(admin(c), it, true) }
+            prefs(c).edit().putStringSet("filter_hidden", hidden + browsers).commit()
+            Log.i(TAG, "site filter off, browsers hidden: $browsers")
+        } else if (hidden.isNotEmpty()) {
+            val blocked = set(c, "blocked")
+            hidden.filter { it !in blocked }.forEach { d.setApplicationHidden(admin(c), it, false) }
+            prefs(c).edit().putStringSet("filter_hidden", emptySet()).commit()
         }
     }
 
@@ -590,15 +521,16 @@ object Guard {
         val d = dpm(c)
         d.setUserControlDisabledPackages(admin(c), emptyList())
         set(c, "uninstall_blocked").forEach { d.setUninstallBlocked(admin(c), it, false) }
-        set(c, "blocked").forEach { d.setApplicationHidden(admin(c), it, false) }
-        d.setGlobalPrivateDnsModeOpportunistic(admin(c))
-        d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
+        (set(c, "blocked") + set(c, "filter_hidden")).forEach { d.setApplicationHidden(admin(c), it, false) }
+        releaseDns(c)
         d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_DATE_TIME)
         d.clearUserRestriction(admin(c), UserManager.DISALLOW_FACTORY_RESET)
-        for (r in strongRestrictions(c) + UserManager.DISALLOW_CONFIG_VPN) d.clearUserRestriction(admin(c), r)
+        for (r in strongRestrictions(c)) d.clearUserRestriction(admin(c), r)
         Tick.cancel(c)
         browserConfig("[]").keys.forEach { d.setApplicationRestrictions(admin(c), it, Bundle()) }
         c.stopService(Intent(c, Watch::class.java))
+        // The site filter lets go too.
+        prefs(c).edit().putBoolean("released", true).commit()
         d.clearDeviceOwnerApp(c.packageName)
     }
 
@@ -632,6 +564,6 @@ object Guard {
     }
 
     fun statusText(c: Context): String =
-        "owner=${owner(c)} dns=${dpm(c).getGlobalPrivateDnsHost(admin(c))} on=${Rules.protectionOn(c)} " +
+        "owner=${owner(c)} shield=${Shield.enabled(c)} on=${Rules.protectionOn(c)} " +
             "allowed=${set(c, "allowed").size} blocked=${set(c, "blocked").sorted()}"
 }

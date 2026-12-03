@@ -36,9 +36,13 @@ Something you want to reach, just not on impulse, like a password. Locking is in
 
 Put both on the same Wi-Fi. On one phone, go to More, Pair a phone, Show a code. On the other, pick that phone and type the code. Pairing waits the time lock once, then stays open for an hour.
 
+## Why does Paladin need accessibility?
+
+It's how the site filter reads a browser's address bar. Paladin checks the address on the phone and forgets it, and it never reads pages, messages or other apps. Without it, nothing blocks adult sites on Standard, and on Strong the browsers stay hidden until it's back on.
+
 ## Does Paladin see what I browse?
 
-No. Nothing is logged. See [PRIVACY.md](PRIVACY.md).
+Only the address, for the moment it takes to check it. Nothing is logged or sent. See [PRIVACY.md](PRIVACY.md).
 
 ## Something is broken
 

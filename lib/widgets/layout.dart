@@ -209,11 +209,12 @@ class Footer extends StatelessWidget {
   );
 }
 
-/// Back, "Step n of 4" and the progress segments at the top of each tour page.
+/// Back, "Step n of m" and the progress segments at the top of each tour page.
 class StepHeader extends StatelessWidget {
-  const StepHeader({super.key, required this.step, this.onBack});
+  const StepHeader({super.key, required this.step, required this.total, this.onBack});
 
   final int step;
+  final int total;
   final VoidCallback? onBack;
 
   @override
@@ -240,14 +241,14 @@ class StepHeader extends StatelessWidget {
                   ),
                 ),
               const Spacer(),
-              Text('Step $step of 4', style: soft(context, 15)),
+              Text('Step $step of $total', style: soft(context, 15)),
             ],
           ),
         ),
         const SizedBox(height: 12),
         Row(
           children: [
-            for (var i = 1; i <= 4; i++) ...[
+            for (var i = 1; i <= total; i++) ...[
               if (i > 1) const SizedBox(width: 6),
               Expanded(
                 child: Container(

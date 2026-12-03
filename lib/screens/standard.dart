@@ -47,112 +47,27 @@ class _StandardSetupState extends State<StandardSetup> with WidgetsBindingObserv
     } catch (_) {}
   }
 
-  bool get filterOk => st['filterAllowed'] == true;
-  bool get shieldOk => st['shield'] == true;
   bool get protectionOk => st['protection'] == true;
-
-  Widget title(String t) => Text(t, style: ink(context, 30, FontWeight.w800).copyWith(letterSpacing: -0.4, height: 1.15));
-  Widget body(String t) => Padding(
-    padding: const EdgeInsets.only(top: 8),
-    child: Text(t, style: soft(context, 17)),
-  );
-
-  Widget done(bool ok, String yes) => ok
-      ? Padding(
-          padding: const EdgeInsets.only(top: 16),
-          child: Row(
-            children: [
-              const Icon(Icons.check_circle_rounded, color: blue, semanticLabel: 'Done'),
-              const SizedBox(width: 8),
-              Expanded(child: Text(yes, style: ink(context, 16, FontWeight.w600))),
-            ],
-          ),
-        )
-      : const SizedBox.shrink();
-
-  Widget reason(String why, String undo) => PCard(
-    children: [
-      Text('Why', style: ink(context, 16, FontWeight.w700)),
-      const SizedBox(height: 4),
-      Text(why, style: soft(context, 15)),
-      const SizedBox(height: 12),
-      Text('How to undo it', style: ink(context, 16, FontWeight.w700)),
-      const SizedBox(height: 4),
-      Text(undo, style: soft(context, 15)),
-    ],
-  );
 
   @override
   Widget build(BuildContext context) {
     final (content, button) = switch (page) {
       0 => (choose(), null),
       _ when strong => (strongSteps(), null),
-      1 => (
-        ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            title('The site filter'),
-            body(
-              'Paladin filters the names of sites through a family DNS service that blocks adult sites. Android shows this as a VPN, but only site names go through it: everything else goes out as usual, and nothing is recorded.',
-            ),
-            const SizedBox(height: 20),
-            reason(
-              'Without it there is nothing to block adult sites on this phone.',
-              'Ask to remove Paladin in Paladin; it waits your time lock, then lets go.',
-            ),
-            done(filterOk, 'The filter is allowed.'),
-            const SizedBox(height: 12),
-            Text(
-              'For the firmest setup: Settings, Network, VPN, Paladin, then switch on Always-on VPN and Block connections without VPN.',
-              style: soft(context, 15),
-            ),
-          ],
-        ),
-        filterOk
-            ? ('Continue', () => setState(() => page = 2))
-            : (
-                'Allow the filter',
-                () async {
-                  await Paladin.ask('allowFilter');
-                  await refresh();
-                },
-              ),
-      ),
+      1 => (ShieldStep(standard: true, onDone: () => setState(() => page = 2)), null),
       2 => (
         ListView(
           padding: EdgeInsets.zero,
           children: [
-            title('Keep it from being switched off'),
-            body(
-              "Android's accessibility setting lets Paladin step back from a Settings screen that would switch it off, and point you here, where switching off waits your time lock.",
-            ),
+            stepTitle(context, 'Uninstall protection'),
+            stepBody(context, 'As a device admin, Paladin can\'t be uninstalled until it\'s let go.'),
             const SizedBox(height: 20),
-            reason(
-              'In a weak moment, switching the filter off in Settings takes two taps. This makes it a request that waits.',
-              'Ask to remove Paladin in Paladin. Once the wait is over, Paladin stops stepping in, and you can switch the setting off.',
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'It reads only the words on Settings and installer screens. If your phone says this setting is restricted, open Paladin\'s app info, tap the three dots, and choose Allow restricted settings first.',
-              style: soft(context, 14),
-            ),
-            done(shieldOk, 'Accessibility is on for Paladin.'),
-          ],
-        ),
-        shieldOk ? ('Continue', () => setState(() => page = 3)) : ('Open the setting', () => Paladin.ask('openShield')),
-      ),
-      3 => (
-        ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            title('Uninstall protection'),
-            body('As a device admin, Paladin can\'t be uninstalled until it\'s let go.'),
-            const SizedBox(height: 20),
-            reason(
+            whyCard(
+              context,
               'Otherwise uninstalling would remove every protection at once, with no wait.',
-              'Ask to remove Paladin. When the wait is over, it lets go and you can uninstall it like any app.',
+              'Pause Paladin, which waits your time lock. While it\'s paused, you can remove it and uninstall it like any app.',
             ),
-            done(protectionOk, 'Uninstall protection is on.'),
+            if (protectionOk) doneRow(context, 'Uninstall protection is on.'),
             const SizedBox(height: 12),
             Text(
               'Standard protection can still be switched off by someone determined in Android\'s Settings. Paladin says so on its home screen whenever that happens.',
@@ -183,7 +98,7 @@ class _StandardSetupState extends State<StandardSetup> with WidgetsBindingObserv
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              StepHeader(step: page + 1, onBack: page == 0 ? null : () => setState(() => page = strong ? 0 : page - 1)),
+              StepHeader(step: page + 1, total: strong ? 2 : 3, onBack: page == 0 ? null : () => setState(() => page = strong ? 0 : page - 1)),
               const SizedBox(height: 24),
               Expanded(child: content),
               if (button != null) ...[const SizedBox(height: 12), PButton(button.$1, onTap: button.$2)],
@@ -238,8 +153,8 @@ class _StandardSetupState extends State<StandardSetup> with WidgetsBindingObserv
         const SizedBox(height: 16),
         const Align(alignment: Alignment.centerLeft, child: Logo(height: 50)),
         const SizedBox(height: 36),
-        title('How firm should Paladin be?'),
-        body('Both block adult sites. They differ in how hard Paladin is to switch off.'),
+        stepTitle(context, 'How firm should Paladin be?'),
+        stepBody(context, 'Both block adult sites. They differ in how hard Paladin is to switch off.'),
         const SizedBox(height: 32),
         option(
           false,
@@ -260,8 +175,9 @@ class _StandardSetupState extends State<StandardSetup> with WidgetsBindingObserv
   Widget strongSteps() => ListView(
     padding: EdgeInsets.zero,
     children: [
-      title('Strong mode needs a computer once'),
-      body(
+      stepTitle(context, 'Strong mode needs a computer once'),
+      stepBody(
+        context,
         'Android lets an app run a phone\'s settings only through a one-time setup: from a computer over USB, on a phone with no accounts signed in, or by scanning a code right after a factory reset.',
       ),
       const SizedBox(height: 20),
@@ -288,7 +204,132 @@ class _StandardSetupState extends State<StandardSetup> with WidgetsBindingObserv
           ),
         ],
       ),
-      body('Changed your mind? Go back and pick Standard.'),
+      stepBody(context, 'Changed your mind? Go back and pick Standard.'),
     ],
   );
 }
+
+/// The site filter is Android's accessibility service. Google Play wants the app to say plainly what it reads
+/// and to get a clear yes before sending anyone to that setting, so this page does both.
+class ShieldStep extends StatefulWidget {
+  const ShieldStep({super.key, required this.standard, required this.onDone});
+
+  /// On Standard the service also guards Settings, so the page says that too.
+  final bool standard;
+  final VoidCallback onDone;
+
+  @override
+  State<ShieldStep> createState() => _ShieldStepState();
+}
+
+class _ShieldStepState extends State<ShieldStep> with WidgetsBindingObserver {
+  bool on = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed) refresh();
+  }
+
+  Future<void> refresh() async {
+    try {
+      final s = await Paladin.state();
+      if (mounted) setState(() => on = s.standard['shield'] == true);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              stepTitle(context, 'The site filter'),
+              ...shieldDisclosure(context, standard: widget.standard),
+              const SizedBox(height: 20),
+              whyCard(
+                context,
+                widget.standard
+                    ? 'Without it, nothing blocks adult sites on this phone.'
+                    : 'Without it, browsers stay hidden, since nothing else checks the sites they open.',
+                widget.standard
+                    ? 'Pause Paladin, which waits your time lock. While it\'s paused, you can remove it and switch the setting off.'
+                    : 'Turn off Filter adult sites in Paladin. That waits your time lock.',
+              ),
+              if (on)
+                doneRow(context, 'The site filter is on.')
+              else
+                Text(
+                  'Android opens its accessibility settings: open Paladin there and switch it on. If your phone says the setting is restricted, open Paladin\'s app info, tap the three dots, and choose Allow restricted settings first.',
+                  style: soft(context, 14),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (on)
+          PButton('Continue', onTap: widget.onDone)
+        else ...[
+          PButton('Agree and turn on', onTap: () => Paladin.ask('openShield')),
+          const SizedBox(height: 4),
+          PButton('Not now', look: Look.plain, onTap: widget.onDone),
+        ],
+      ],
+    );
+  }
+}
+
+/// What Paladin reads with Android's accessibility setting, and what it never does with it.
+List<Widget> shieldDisclosure(BuildContext context, {required bool standard}) => [
+  stepBody(
+    context,
+    'Paladin uses Android\'s accessibility service to read the address bar of your browsers. When the site or the search is adult, or matches one of your rules, Paladin goes back from the page.',
+  ),
+  if (standard) stepBody(context, 'It also reads the words on Settings screens, to step back from one that would switch Paladin off.'),
+  stepBody(context, 'Everything is checked on this phone. Nothing is saved or sent anywhere, and Paladin never reads the pages themselves, your messages or other apps.'),
+];
+
+Widget stepTitle(BuildContext context, String t) => Text(t, style: ink(context, 30, FontWeight.w800).copyWith(letterSpacing: -0.4, height: 1.15));
+
+Widget stepBody(BuildContext context, String t) => Padding(
+  padding: const EdgeInsets.only(top: 8),
+  child: Text(t, style: soft(context, 17)),
+);
+
+Widget whyCard(BuildContext context, String why, String undo) => PCard(
+  children: [
+    Text('Why', style: ink(context, 16, FontWeight.w700)),
+    const SizedBox(height: 4),
+    Text(why, style: soft(context, 15)),
+    const SizedBox(height: 12),
+    Text('How to undo it', style: ink(context, 16, FontWeight.w700)),
+    const SizedBox(height: 4),
+    Text(undo, style: soft(context, 15)),
+  ],
+);
+
+Widget doneRow(BuildContext context, String yes) => Padding(
+  padding: const EdgeInsets.only(top: 16),
+  child: Row(
+    children: [
+      const Icon(Icons.check_circle_rounded, color: blue, semanticLabel: 'Done'),
+      const SizedBox(width: 8),
+      Expanded(child: Text(yes, style: ink(context, 16, FontWeight.w600))),
+    ],
+  ),
+);
