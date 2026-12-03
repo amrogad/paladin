@@ -72,7 +72,7 @@ class SyncTest {
         val ea = Engine.offline(a) { changed++ }
         val eb = Engine.offline(b)
         ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
-            val other = thread { server.accept().use { eb.exchange(it, false) } }
+            val other = thread { server.accept().use { eb.exchange(it) } }
             ea.syncWith(InetAddress.getLoopbackAddress(), server.localPort)
             other.join()
         }
@@ -111,6 +111,125 @@ class SyncTest {
         // Joining kept the phone's own rule.
         assertEquals(168L, b.view(Clock.now() + 1).settings.rules["app:snapchat"])
         assertThrows(SyncError::class.java) { eb.join("example.com", 1, code) }
+    }
+
+    private fun kids(name: String) = Files.createTempDirectory("paladin-kids-$name").toFile().also { dirs += it }
+
+    /** Pairs `show` (showing the code) with `type` over a local socket; returns both sides' words. */
+    private fun pair(show: Engine, type: Engine): Pair<String?, String> {
+        val code = show.offerPairing()
+        var shown: String? = null
+        var typed = ""
+        ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+            val other = thread { shown = runCatching { server.accept().use { show.welcome(it, code) } }.getOrNull() }
+            typed = type.join("127.0.0.1", server.localPort, code)
+            other.join()
+        }
+        return shown to typed
+    }
+
+    @Test
+    fun what_each_phone_is_for_decides_the_pairing() {
+        assertTrue(Pairs.of(Role.SELF, true, Role.SELF, true) is Pairs.Share)
+        assertTrue(Pairs.of(Role.SELF, false, Role.SELF, true) is Pairs.No)
+        assertTrue(Pairs.of(Role.SELF, true, Role.SELF, false) is Pairs.No)
+        assertTrue(Pairs.of(Role.CHILD, false, Role.PARENT, false) is Pairs.TheyManage)
+        assertTrue(Pairs.of(Role.SELF, false, Role.CHILD, false) is Pairs.WeManage)
+        assertTrue(Pairs.of(Role.CHILD, true, Role.CHILD, true) is Pairs.No)
+        assertTrue(Pairs.of(Role.PARENT, true, Role.SELF, true) is Pairs.No)
+        assertTrue(Pairs.of(Role.SELF, true, "", true) is Pairs.No)
+    }
+
+    @Test
+    fun a_parent_who_types_the_code_gets_a_copy_of_the_childs_rules_only() {
+        val parent = store("parent")
+        val child = store("child")
+        parent.change("rule:word:secret", "never", Clock.now(), false)
+        child.change("rule:app:tiktok", "never", Clock.now(), false)
+        val ep = Engine.offline(parent, kids("p"), { Role.PARENT }, { false })
+        val ec = Engine.offline(child, null, { Role.CHILD }, { false })
+        val (shown, typed) = pair(ec, ep)
+        assertTrue(typed, typed.startsWith("Paired. You now manage child"))
+        assertTrue("$shown", shown!!.startsWith("Paired. parent can now manage"))
+        val gid = child.meta.groupId!!
+        assertEquals(listOf(gid), ep.kidGroups())
+        val copy = ep.kid(gid)!!
+        // The child's phone kept its own rules, and the parent's never went to it.
+        assertEquals(RULE_NEVER, copy.view(Clock.now() + 1).settings.rules["app:tiktok"])
+        assertEquals(null, child.view(Clock.now() + 1).settings.rules["word:secret"])
+        assertEquals(null, parent.meta.groupKey)
+        assertEquals(Role.PARENT, child.meta.peerRoles[copy.meta.device])
+        assertEquals(Role.CHILD, copy.meta.peerRoles[child.meta.device])
+    }
+
+    @Test
+    fun a_child_who_types_the_code_sends_its_rules_and_a_parents_change_reaches_it() {
+        val me = store("me")
+        val child = store("child")
+        val em = Engine.offline(me, kids("m"), { Role.SELF }, { false })
+        var changed = 0
+        val ec = Engine.offline(child, null, { Role.CHILD }, { false }) { changed++ }
+        val (shown, typed) = pair(em, ec)
+        assertTrue(typed, typed.startsWith("Paired. me can now manage"))
+        assertTrue("$shown", shown!!.startsWith("Paired. You now manage child"))
+        val copy = em.kid(child.meta.groupId!!)!!
+        // The parent's say-so applies at once, and sync carries it over.
+        val t = Clock.now() + 10
+        copy.change("site-filter", "off", t, true)
+        copy.change("rule:site:example.com", "never", t, true)
+        ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+            val other = thread { server.accept().use { ec.exchange(it) } }
+            em.syncWith(InetAddress.getLoopbackAddress(), server.localPort, copy)
+            other.join()
+        }
+        assertFalse(child.view(t + 1).settings.siteFilter)
+        assertEquals(RULE_NEVER, child.view(t + 1).settings.rules["site:example.com"])
+        assertTrue(changed > 0)
+        // The copy opens again with the engine, and renaming the child's phone stays on this phone.
+        assertTrue(em.rename(child.meta.device, "  Omar's phone  "))
+        assertEquals("Omar's phone", copy.meta.labels[child.meta.device])
+        assertEquals("Omar's phone", em.peers(copy).getJSONObject(0).getString("label"))
+        assertEquals(child.meta.name, em.peers(copy).getJSONObject(0).getString("name"))
+        assertTrue(em.unmanage(child.meta.groupId!!))
+        assertEquals(emptyList<String>(), em.kidGroups())
+    }
+
+    @Test
+    fun the_copies_open_again_and_sync_finds_the_right_group() {
+        val me = store("me2")
+        val child = store("child2")
+        val dir = kids("m2")
+        val em = Engine.offline(me, dir, { Role.SELF }, { false })
+        pair(Engine.offline(child, null, { Role.CHILD }, { false }), em)
+        val again = Engine.offline(me, dir, { Role.SELF }, { false })
+        val gid = child.meta.groupId!!
+        assertEquals(listOf(gid), again.kidGroups())
+        val ec = Engine.offline(child, null, { Role.CHILD }, { false })
+        child.change("rule:word:casino", "never", Clock.now() + 5, true)
+        // The child's phone calls; this phone tells the group from the key the first message opens with.
+        ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+            val other = thread { server.accept().use { again.exchange(it) } }
+            ec.syncWith(InetAddress.getLoopbackAddress(), server.localPort)
+            other.join()
+        }
+        assertEquals(RULE_NEVER, again.kid(gid)!!.view(Clock.now() + 6).settings.rules["word:casino"])
+    }
+
+    @Test
+    fun two_childrens_phones_and_unready_own_phones_dont_pair() {
+        val a = store("ca")
+        val b = store("cb")
+        val (_, typed) = pair(Engine.offline(a, null, { Role.CHILD }, { true }), Engine.offline(b, null, { Role.CHILD }, { true }))
+        assertTrue(typed, typed.startsWith("Both phones are set up for a child"))
+        assertEquals(null, b.meta.groupKey)
+        val c = store("sa")
+        val d = store("sb")
+        val (_, mine) = pair(Engine.offline(c, null, { Role.SELF }, { true }), Engine.offline(d, null, { Role.SELF }, { false }))
+        assertTrue(mine, mine.startsWith("Pairing two of your own phones waits"))
+        assertEquals(null, d.meta.groupKey)
+        val e = store("pa")
+        val (_, parent) = pair(Engine.offline(e, kids("pa"), { Role.PARENT }, { true }), Engine.offline(store("sc"), null, { Role.SELF }, { true }))
+        assertTrue(parent, parent.startsWith("A parent's phone pairs with children's phones only"))
     }
 
     @Test

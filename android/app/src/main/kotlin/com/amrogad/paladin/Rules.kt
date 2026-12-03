@@ -128,6 +128,10 @@ data class Rules(
                 }
         }
 
+        /** Whether this phone may share its own rules with another of its own phones now: a phone for its owner,
+         *  once its pairing request waited the time lock. */
+        fun pairOpen(c: Context): Boolean = load(c).mode == "self" && now() < Guard.prefs(c).getLong("pair_until", 0)
+
         fun waitText(ms: Long): String {
             if (ms <= 0) return "now"
             val minutes = (ms + 59_999) / 60_000

@@ -11,6 +11,7 @@ import org.json.JSONObject
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.EOFException
+import java.io.File
 import java.math.BigInteger
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -45,8 +46,9 @@ object Wire {
     const val MAX_CONNECTIONS = 4
     /** Pairing offers remembered at once. */
     const val MAX_OFFERS = 16
-    /** 2: AES-GCM and J-PAKE. 1 was the Rust core's ChaCha20 and SPAKE2, which this build can't talk to. */
-    const val PROTOCOL = 2L
+    /** 3: pairing says what each phone is for. 2: AES-GCM and J-PAKE, synced the same way. 1 was the Rust core's
+     *  ChaCha20 and SPAKE2, which this build can't talk to. */
+    const val PROTOCOL = 3L
 
     private val random = SecureRandom()
 
@@ -173,16 +175,62 @@ object Wire {
 
 class SyncError(message: String) : Exception(message)
 
-/** Wi-Fi sync for one store. Every use of the store takes its lock (`synchronized(store)`). */
-class Engine private constructor(private val store: Store, private val onChange: () -> Unit) {
-    private class Offer(val name: String, val device: String, val ip: String, val port: Int, val seen: Long)
-    private class Pairing(val code: String, val until: Long)
+/** What a phone is for: its owner's own protection, a child's, or a parent's phone that manages children's phones. */
+object Role {
+    const val SELF = "self"
+    const val CHILD = "child"
+    const val PARENT = "parent"
+    val ALL = setOf(SELF, CHILD, PARENT)
+}
 
+/** How a pairing ends, from what each phone is for. */
+sealed class Pairs {
+    /** Two phones of the same person: one group, one set of rules. */
+    object Share : Pairs()
+    /** This is the child's phone; the other one manages it. */
+    object TheyManage : Pairs()
+    /** The other is the child's phone; this one keeps a copy of its rules and manages them. */
+    object WeManage : Pairs()
+    class No(val why: String) : Pairs()
+
+    companion object {
+        /** `share` is whether a phone may share its own rules right now: joining merges both histories, so a new
+         *  phone's own choices could loosen the group, and that waits the time lock as it always did. */
+        fun of(mine: String, myShare: Boolean, theirs: String, theirShare: Boolean): Pairs = when {
+            mine !in Role.ALL || theirs !in Role.ALL -> No("Update Paladin on both phones, then pair them again.")
+            mine == Role.CHILD && theirs == Role.CHILD -> No("Both phones are set up for a child. Pair each one with a parent's phone instead.")
+            mine == Role.CHILD -> TheyManage
+            theirs == Role.CHILD -> WeManage
+            mine == Role.PARENT || theirs == Role.PARENT -> No("A parent's phone pairs with children's phones only.")
+            myShare && theirShare -> Share
+            else -> No("Pairing two of your own phones waits the time lock. On each phone, tap Ask to pair my own phone, then pair once both are ready.")
+        }
+    }
+}
+
+/** Wi-Fi sync for this phone's own store and the copies of the children's stores it manages. Every use of a store
+ *  takes that store's lock (`synchronized(store)`). */
+class Engine private constructor(
+    private val home: Store,
+    private val kidsDir: File?,
+    private val role: () -> String,
+    private val mayShare: () -> Boolean,
+    private val onChange: () -> Unit,
+) {
+    private class Offer(val name: String, val device: String, val ip: String, val port: Int, val role: String, val seen: Long)
+    private class Pairing(val code: String, val until: Long)
+    private class Heard(val ip: InetAddress, val port: Int, val at: Long)
+
+    /** Copies of the children's groups this phone manages, by group id. */
+    private val kids = java.util.concurrent.ConcurrentHashMap<String, Store>()
     private val offers = LinkedHashMap<String, Offer>()
     @Volatile private var pairing: Pairing? = null
     /** Wrong codes in the current pairing window. */
     @Volatile private var failures = 0
+    /** Last sync with each device, by "group/device". */
     private val lastSync = HashMap<String, Long>()
+    /** Where each device's beacon last came from, by "group/device", so a change can go out at once. */
+    private val heardAt = HashMap<String, Heard>()
     private val stopped = AtomicBoolean(false)
     /** Sync connections being handled right now. */
     private val busy = AtomicInteger(0)
@@ -190,6 +238,24 @@ class Engine private constructor(private val store: Store, private val onChange:
 
     /** Set when another device sent events from a newer Paladin; this one should update. */
     @Volatile var newerPeer = false
+
+    /** What the last pairing came to on this phone while it showed a code, for the pairing screen. */
+    @Volatile var news: String? = null
+
+    init {
+        kidsDir?.listFiles()?.filter { it.isDirectory }?.sorted()?.forEach { d -> openKid(d)?.let { kids[d.name] = it } }
+    }
+
+    private fun openKid(dir: File): Store? = try {
+        val events = File(dir, "events.jsonl")
+        if (!File(dir, "meta.json").exists() || !events.exists() || events.length() == 0L) {
+            null
+        } else {
+            Store.open(dir, home.meta.name, Settings(), Clock.now()).takeIf { it.meta.groupKey != null && it.meta.groupId == dir.name }
+        }
+    } catch (e: Exception) {
+        null
+    }
 
     private fun elapsed(since: Long) = System.nanoTime() - since
     private fun ms(n: Long) = n * 1_000_000
@@ -199,8 +265,10 @@ class Engine private constructor(private val store: Store, private val onChange:
         synchronized(sockets) { sockets.forEach { runCatching { it.close() } } }
     }
 
-    private fun key(): ByteArray? {
-        val b64 = synchronized(store) { store.meta.groupKey } ?: return null
+    private fun stores(): List<Store> = listOf(home) + kids.values.toList()
+
+    private fun keyOf(st: Store): ByteArray? {
+        val b64 = synchronized(st) { st.meta.groupKey } ?: return null
         return try {
             Base64.getDecoder().decode(b64).takeIf { it.size == 32 }
         } catch (e: IllegalArgumentException) {
@@ -208,7 +276,14 @@ class Engine private constructor(private val store: Store, private val onChange:
         }
     }
 
-    fun paired() = key() != null
+    private fun groupOf(st: Store): String = synchronized(st) { st.meta.groupId } ?: ""
+
+    fun paired() = stores().any { keyOf(it) != null }
+
+    /** The copy of a child's group this phone manages, or null. */
+    fun kid(group: String): Store? = kids[group]
+
+    fun kidGroups(): List<String> = kids.keys.sorted()
 
     /** Binds a port, trying again while the network isn't up yet (at boot). */
     private fun <T : java.io.Closeable> bindRetrying(make: () -> T, bind: (T) -> Unit): T? {
@@ -248,7 +323,7 @@ class Engine private constructor(private val store: Store, private val onChange:
                 try {
                     s.use {
                         it.soTimeout = 15_000
-                        Wire.withDeadline(it) { exchange(it, false) }
+                        Wire.withDeadline(it) { exchange(it) }
                     }
                 } catch (e: Throwable) {
                     // Whatever a peer sends, this thread ends quietly; it must never take the guard's process down.
@@ -259,23 +334,45 @@ class Engine private constructor(private val store: Store, private val onChange:
         }
     }
 
-    /** Swaps missing events with a peer. Both sides end with the same events. */
-    internal fun exchange(s: Socket, first: Boolean): Int {
-        val key = key() ?: throw SyncError("not paired")
-        val mine = synchronized(store) {
-            JSONObject().put("device", store.meta.device).put("have", JSONObject(store.have() as Map<*, *>))
-                .put("name", store.meta.name).put("v", Wire.PROTOCOL)
+    private fun hello(st: Store): ByteArray {
+        val r = role()
+        return synchronized(st) {
+            JSONObject().put("device", st.meta.device).put("have", JSONObject(st.have() as Map<*, *>))
+                .put("name", st.meta.name).put("v", Wire.PROTOCOL).put("role", r)
         }.toString().toByteArray()
-        val theirs = if (first) {
-            Wire.send(s, Wire.seal(key, mine))
-            parseObject(String(Wire.open(key, Wire.recv(s, Wire.MAX_HELLO)), Charsets.UTF_8))
+    }
+
+    /** Swaps missing events with a peer. Both sides end with the same events. The connecting side names the
+     *  store (`to`); the listening side finds it from the first message, which opens with one group's key only. */
+    internal fun exchange(s: Socket, to: Store? = null): Int {
+        val store: Store
+        val key: ByteArray
+        val theirs: JSONObject
+        if (to != null) {
+            store = to
+            key = keyOf(to) ?: throw SyncError("not paired")
+            Wire.send(s, Wire.seal(key, hello(to)))
+            theirs = parseObject(String(Wire.open(key, Wire.recv(s, Wire.MAX_HELLO)), Charsets.UTF_8))
         } else {
-            parseObject(String(Wire.open(key, Wire.recv(s, Wire.MAX_HELLO)), Charsets.UTF_8)).also { Wire.send(s, Wire.seal(key, mine)) }
+            val first = Wire.recv(s, Wire.MAX_HELLO)
+            val found = stores().firstNotNullOfOrNull { st ->
+                val k = keyOf(st) ?: return@firstNotNullOfOrNull null
+                try {
+                    Triple(st, k, Wire.open(k, first))
+                } catch (e: SyncError) {
+                    null
+                }
+            } ?: throw SyncError("this message wasn't sealed with our key")
+            store = found.first
+            key = found.second
+            theirs = parseObject(String(found.third, Charsets.UTF_8))
+            Wire.send(s, Wire.seal(key, hello(store)))
         }
         if (theirs.longOr("v", 0) > Wire.PROTOCOL) newerPeer = true
         val device = theirs.text("device")
         if (device == synchronized(store) { store.meta.device }) throw SyncError("that was this device's own message")
         val name = if (theirs.has("name")) theirs.text("name") else ""
+        val role = (theirs.opt("role") as? String)?.takeIf { it in Role.ALL } ?: ""
         val have = HashMap<String, Long>()
         val h = theirs.obj("have")
         for (k in h.keys()) have[k] = h.unsigned(k)
@@ -285,34 +382,45 @@ class Engine private constructor(private val store: Store, private val onChange:
         if (unknown) newerPeer = true
         val added = synchronized(store) {
             val added = store.merge(incoming)
-            runCatching { store.rememberPeer(device, name) }
+            runCatching { store.rememberPeer(device, short(name), role) }
             added
         }
-        synchronized(lastSync) { lastSync[device] = System.nanoTime() }
+        synchronized(lastSync) { lastSync["${groupOf(store)}/$device"] = System.nanoTime() }
         if (added > 0) onChange()
         return added
     }
 
-    internal fun syncWith(ip: InetAddress, port: Int): Int = Socket().use { s ->
+    internal fun syncWith(ip: InetAddress, port: Int, store: Store = home): Int = Socket().use { s ->
         Wire.withDeadline(s) {
             s.connect(InetSocketAddress(ip, port), 5_000)
             s.soTimeout = 15_000
-            exchange(s, true)
+            exchange(s, store)
         }
     }
 
     /** Syncs on a thread of its own, one at a time, so a slow peer never holds up the beacons. */
     private val syncing = AtomicBoolean(false)
 
-    private fun syncInBackground(ip: InetAddress, port: Int) {
+    private fun syncInBackground(store: Store, ip: InetAddress, port: Int) {
         if (!syncing.compareAndSet(false, true)) return
         thread(isDaemon = true, name = "paladin-sync-out") {
             try {
-                syncWith(ip, port)
+                syncWith(ip, port, store)
             } catch (e: Throwable) {
             } finally {
                 syncing.set(false)
             }
+        }
+    }
+
+    /** Sends a change out now to every device of `store`'s group heard in the last few minutes, instead of
+     *  waiting for the next beacon. */
+    fun syncNow(store: Store) {
+        val gid = groupOf(store)
+        if (gid.isEmpty()) return
+        val targets = synchronized(heardAt) { heardAt.filter { it.key.startsWith("$gid/") && elapsed(it.value.at) < ms(5 * 60_000) }.values.toList() }
+        for (t in targets) {
+            thread(isDaemon = true, name = "paladin-sync-now") { runCatching { syncWith(t.ip, t.port, store) } }
         }
     }
 
@@ -353,32 +461,47 @@ class Engine private constructor(private val store: Store, private val onChange:
         }
     }
 
+    /** One sync beacon for each group this phone is in, and a pairing one while a code shows. */
     private fun myBeacons(showing: Boolean): List<ByteArray> {
         val out = mutableListOf<ByteArray>()
-        val (device, name) = synchronized(store) { store.meta.device to store.meta.name }
-        key()?.let { out += JSONObject().put("t", "sync").put("tag", Wire.groupTag(it)).put("device", device).put("port", Wire.SYNC_PORT).toString().toByteArray() }
-        if (showing) out += JSONObject().put("t", "pair").put("name", name).put("device", device).put("port", Wire.PAIR_PORT).toString().toByteArray()
+        for (st in stores()) {
+            val key = keyOf(st) ?: continue
+            val device = synchronized(st) { st.meta.device }
+            out += JSONObject().put("t", "sync").put("tag", Wire.groupTag(key)).put("device", device).put("port", Wire.SYNC_PORT).toString().toByteArray()
+        }
+        if (showing) {
+            val (device, name) = synchronized(home) { home.meta.device to home.meta.name }
+            out += JSONObject().put("t", "pair").put("name", name).put("device", device).put("port", Wire.PAIR_PORT).put("role", role())
+                .toString().toByteArray()
+        }
         return out
     }
 
     private fun heard(b: JSONObject, ip: InetAddress) {
-        val me = synchronized(store) { store.meta.device }
         val device = b.text("device")
         val port = b.unsigned("port", 65535).toInt()
         when (b.text("t")) {
             "sync" -> {
-                val key = key() ?: return
-                if (device == me || b.text("tag") != Wire.groupTag(key)) return
-                val recent = synchronized(lastSync) { lastSync[device]?.let { elapsed(it) < ms(15_000) } ?: false }
-                if (!recent) syncInBackground(ip, port)
+                val tag = b.text("tag")
+                val st = stores().firstOrNull { st -> keyOf(st)?.let { Wire.groupTag(it) == tag } ?: false } ?: return
+                if (device == synchronized(st) { st.meta.device }) return
+                val at = "${groupOf(st)}/$device"
+                synchronized(heardAt) {
+                    heardAt.values.removeAll { elapsed(it.at) >= ms(10 * 60_000) }
+                    // The tag goes out in the clear, so a stranger could replay it with made-up names: only so many are kept.
+                    if (heardAt.size < 64 || heardAt.containsKey(at)) heardAt[at] = Heard(ip, port, System.nanoTime())
+                }
+                val recent = synchronized(lastSync) { lastSync[at]?.let { elapsed(it) < ms(15_000) } ?: false }
+                if (!recent) syncInBackground(st, ip, port)
             }
             "pair" -> {
-                if (device == me) return
-                val name = b.text("name").let { n -> n.codePoints().limit(40).toArray().let { String(it, 0, it.size) } }
+                if (device == synchronized(home) { home.meta.device }) return
+                val name = short(b.text("name"))
+                val role = (b.opt("role") as? String)?.takeIf { it in Role.ALL } ?: ""
                 synchronized(offers) {
                     offers.values.removeAll { elapsed(it.seen) >= ms(10_000) }
                     if (offers.size < Wire.MAX_OFFERS || offers.containsKey(device)) {
-                        offers[device] = Offer(name, device, ip.hostAddress ?: "", port, System.nanoTime())
+                        offers[device] = Offer(name, device, ip.hostAddress ?: "", port, role, System.nanoTime())
                     }
                 }
             }
@@ -388,19 +511,16 @@ class Engine private constructor(private val store: Store, private val onChange:
     /** Devices on this network that are showing a pairing code right now. */
     fun offers(): JSONArray = synchronized(offers) {
         offers.values.removeAll { elapsed(it.seen) >= ms(10_000) }
-        JSONArray().also { a -> offers.values.forEach { a.put(JSONObject().put("name", it.name).put("device", it.device).put("ip", it.ip).put("port", it.port)) } }
+        JSONArray().also { a ->
+            offers.values.forEach { a.put(JSONObject().put("name", it.name).put("device", it.device).put("ip", it.ip).put("port", it.port).put("role", it.role)) }
+        }
     }
 
-    /** Shows a code for another device to type in. Makes this device's group if it has none yet. */
+    /** Shows a code for another device to type in. */
     fun offerPairing(): String {
-        synchronized(store) {
-            if (store.meta.groupKey == null) {
-                val key = Base64.getEncoder().encodeToString(Wire.randomBytes(32))
-                store.join(randomHex(8), key, store.events.toList(), Clock.now())
-            }
-        }
         val code = "%06d".format(SecureRandom().nextInt(1_000_000))
         failures = 0
+        news = null
         pairing = Pairing(code, System.nanoTime() + ms(Wire.PAIR_WINDOW_MS))
         return code
     }
@@ -422,7 +542,7 @@ class Engine private constructor(private val store: Store, private val onChange:
                 val code = pairing?.takeIf { p -> elapsed(p.until) < 0 }?.code ?: return@use
                 it.soTimeout = 20_000
                 try {
-                    Wire.withDeadline(it) { welcome(it, code) }
+                    news = Wire.withDeadline(it) { welcome(it, code) }
                     pairing = null
                     failures = 0
                 } catch (e: Throwable) {
@@ -437,8 +557,72 @@ class Engine private constructor(private val store: Store, private val onChange:
         }
     }
 
-    /** The showing side: proves the code with J-PAKE, then hands over the group key and events. */
-    internal fun welcome(s: Socket, code: String) {
+    /** The other side's name, kept short. */
+    private fun short(name: String) = name.codePoints().limit(40).toArray().let { String(it, 0, it.size) }
+
+    private fun say(s: Socket, k: ByteArray, o: JSONObject) = Wire.send(s, Wire.seal(k, o.toString().toByteArray()))
+
+    private fun hear(s: Socket, k: ByteArray, max: Int = Wire.MAX_FRAME) = parseObject(String(Wire.open(k, Wire.recv(s, max)), Charsets.UTF_8))
+
+    /** Who this phone is, for the other side of a pairing. */
+    private fun me(kind: String): JSONObject {
+        val r = role()
+        return synchronized(home) { JSONObject().put("kind", kind).put("device", home.meta.device).put("name", home.meta.name).put("role", r) }
+    }
+
+    /** Makes the group for this phone's own rules, when it has none yet. */
+    private fun ensureGroup() = synchronized(home) {
+        if (home.meta.groupKey == null) {
+            home.join(randomHex(8), Base64.getEncoder().encodeToString(Wire.randomBytes(32)), home.events.toList(), Clock.now())
+        }
+    }
+
+    /** This phone's own group, with who's sending it. */
+    private fun ownGroup(kind: String): JSONObject {
+        ensureGroup()
+        val o = me(kind)
+        return synchronized(home) {
+            o.put("group_id", home.meta.groupId).put("key", home.meta.groupKey)
+                .put("events", JSONArray().also { a -> home.events.forEach { a.put(it.toJson()) } })
+        }
+    }
+
+    private fun remember(st: Store, o: JSONObject) {
+        val device = o.opt("device") as? String ?: return
+        val role = (o.opt("role") as? String)?.takeIf { it in Role.ALL } ?: ""
+        if (device.isNotEmpty() && device != synchronized(st) { st.meta.device }) {
+            synchronized(st) { st.rememberPeer(device, short(o.opt("name") as? String ?: ""), role) }
+        }
+    }
+
+    private fun nameIn(o: JSONObject) = short(o.opt("name") as? String ?: "").ifBlank { "the other phone" }
+
+    /** Keeps a copy of a child's group sent at pairing, or brings an older copy up to date. */
+    private fun adopt(g: JSONObject): Store {
+        val dir = kidsDir ?: throw SyncError("this phone can't manage other phones")
+        val gid = g.text("group_id")
+        if (!Regex("[0-9a-f]{1,64}").matches(gid)) throw SyncError("that phone's group has an odd name")
+        val key = g.text("key")
+        val raw = try {
+            Base64.getDecoder().decode(key)
+        } catch (e: IllegalArgumentException) {
+            null
+        }
+        if (raw?.size != 32) throw SyncError("that phone's group key isn't one")
+        if (gid == groupOf(home)) throw SyncError("that phone already shares this phone's rules")
+        val events = g.array("events").let { a -> (0 until a.length()).map { Event.fromJson(a.getJSONObject(it)) } }
+        if (events.isEmpty()) throw SyncError("that phone sent no rules")
+        val st = synchronized(kids) {
+            kids[gid]?.also { synchronized(it) { it.merge(events) } }
+                ?: synchronized(home) { Store.replica(File(dir, gid), home.meta.device, home.meta.name, gid, key, events) }.also { kids[gid] = it }
+        }
+        remember(st, g)
+        return st
+    }
+
+    /** The showing side: proves the code with J-PAKE, hears what the other phone is for, then pairs to match.
+     *  Returns what happened, in words. Throws when the code was wrong. */
+    internal fun welcome(s: Socket, code: String): String {
         val p = Wire.participant(Wire.SHOW, code)
         Wire.send(s, Wire.round1(p.createRound1PayloadToSend()))
         p.validateRound1PayloadReceived(Wire.round1(Wire.recv(s, Wire.MAX_HELLO)))
@@ -450,14 +634,36 @@ class Engine private constructor(private val store: Store, private val onChange:
         p.validateRound3PayloadReceived(Wire.round3(Wire.recv(s, Wire.MAX_HELLO)), material)
         Wire.send(s, Wire.round3(proof))
         val k = Wire.sha256(material.toByteArray())
-        val welcome = synchronized(store) {
-            JSONObject().put("group_id", store.meta.groupId ?: "").put("key", store.meta.groupKey ?: "")
-                .put("events", JSONArray().also { a -> store.events.forEach { a.put(it.toJson()) } })
+        val them = hear(s, k, Wire.MAX_HELLO)
+        val who = nameIn(them)
+        return when (val o = Pairs.of(role(), mayShare(), them.opt("role") as? String ?: "", them.optBoolean("share", false))) {
+            is Pairs.No -> {
+                say(s, k, me("refused").put("why", o.why))
+                o.why
+            }
+            Pairs.Share -> {
+                say(s, k, ownGroup("join"))
+                remember(home, them)
+                onChange()
+                "Paired with $who. The two phones now share their rules."
+            }
+            Pairs.TheyManage -> {
+                say(s, k, ownGroup("managed"))
+                remember(home, them)
+                onChange()
+                "Paired. $who can now manage this phone's rules."
+            }
+            Pairs.WeManage -> {
+                say(s, k, me("send"))
+                adopt(hear(s, k))
+                say(s, k, me("ok"))
+                onChange()
+                "Paired. You now manage $who from this phone."
+            }
         }
-        Wire.send(s, Wire.seal(k, welcome.toString().toByteArray()))
     }
 
-    /** The typing side: joins the group of the device showing `code` at `ip`. */
+    /** The typing side: pairs with the device showing `code` at `ip`. */
     fun join(ip: String, port: Int, code: String): String {
         if (!Regex("[0-9.]+|[0-9a-fA-F:]+").matches(ip)) throw SyncError("bad address")
         val addr = try {
@@ -472,18 +678,14 @@ class Engine private constructor(private val store: Store, private val onChange:
             s.close()
             throw SyncError("couldn't reach the other device")
         }
-        val welcome = s.use { sock ->
+        return s.use { sock ->
             sock.soTimeout = 20_000
             Wire.withDeadline(sock) { joinOver(sock, code) }
-        } ?: return "That code didn't match. Check it and try again."
-        val events = welcome.array("events").let { a -> (0 until a.length()).map { Event.fromJson(a.getJSONObject(it)) } }
-        synchronized(store) { store.join(welcome.text("group_id"), welcome.text("key"), events, Clock.now()) }
-        onChange()
-        return "Paired. The two devices now share their rules and passes."
+        }
     }
 
-    /** J-PAKE from the typing side. The group's welcome, or null when the code didn't match. */
-    private fun joinOver(s: Socket, code: String): JSONObject? {
+    /** J-PAKE from the typing side, then whatever the showing side asks for. */
+    private fun joinOver(s: Socket, code: String): String {
         val p = Wire.participant(Wire.JOIN, Wire.digits(code))
         val first = p.createRound1PayloadToSend()
         p.validateRound1PayloadReceived(Wire.round1(Wire.recv(s, Wire.MAX_HELLO)))
@@ -493,43 +695,100 @@ class Engine private constructor(private val store: Store, private val onChange:
         Wire.send(s, Wire.round2(second))
         val material = p.calculateKeyingMaterial()
         Wire.send(s, Wire.round3(p.createRound3PayloadToSend(material)))
-        return try {
+        try {
             p.validateRound3PayloadReceived(Wire.round3(Wire.recv(s, Wire.MAX_HELLO)), material)
-            parseObject(String(Wire.open(Wire.sha256(material.toByteArray()), Wire.recv(s)), Charsets.UTF_8))
         } catch (e: Exception) {
-            null
+            return "That code didn't match. Check it and try again."
+        }
+        val k = Wire.sha256(material.toByteArray())
+        say(s, k, me("hello").put("v", Wire.PROTOCOL).put("share", mayShare()))
+        val w = hear(s, k)
+        val who = nameIn(w)
+        return when (w.opt("kind")) {
+            "join" -> {
+                val events = w.array("events").let { a -> (0 until a.length()).map { Event.fromJson(a.getJSONObject(it)) } }
+                synchronized(home) { home.join(w.text("group_id"), w.text("key"), events, Clock.now()) }
+                remember(home, w)
+                onChange()
+                "Paired. The two phones now share their rules."
+            }
+            "managed" -> {
+                adopt(w)
+                onChange()
+                "Paired. You now manage $who from this phone."
+            }
+            "send" -> {
+                say(s, k, ownGroup("group"))
+                remember(home, w)
+                if (hear(s, k, Wire.MAX_HELLO).opt("kind") != "ok") return "That didn't work. Try pairing again."
+                onChange()
+                "Paired. $who can now manage this phone's rules."
+            }
+            "refused" -> w.text("why")
+            // A build from before pairing knew what each phone is for.
+            else -> "Update Paladin on the other phone, then pair them again."
         }
     }
 
-    /** The other devices in this group: everyone who has written an event, with the name they gave. */
-    fun peers(): JSONArray {
-        val (ids, names) = synchronized(store) {
-            val me = store.meta.device
-            (store.events.map { it.device }.filter { it != me } + store.meta.peerNames.keys).toSortedSet() to HashMap(store.meta.peerNames)
+    /** The other devices in a group: everyone who has written an event or said hello, with the name they gave,
+     *  the name given to them here, and what they're for. */
+    fun peers(st: Store = home): JSONArray {
+        class Snap(val ids: Set<String>, val names: Map<String, String>, val labels: Map<String, String>, val roles: Map<String, String>, val gid: String)
+        val snap = synchronized(st) {
+            val me = st.meta.device
+            Snap(
+                (st.events.map { it.device } + st.meta.peerNames.keys).filter { it != me }.toSortedSet(),
+                HashMap(st.meta.peerNames), HashMap(st.meta.labels), HashMap(st.meta.peerRoles), st.meta.groupId ?: "",
+            )
         }
         val seen = synchronized(lastSync) { HashMap(lastSync) }
         val out = JSONArray()
-        for (id in ids) {
-            val ago = seen[id]?.let { elapsed(it) / 1_000_000_000 }
-            out.put(JSONObject().put("name", names[id] ?: "Another device").put("ago", ago ?: JSONObject.NULL))
+        for (id in snap.ids) {
+            val ago = seen["${snap.gid}/$id"]?.let { elapsed(it) / 1_000_000_000 }
+            out.put(
+                JSONObject().put("id", id).put("name", snap.names[id] ?: "Another device").put("label", snap.labels[id] ?: JSONObject.NULL)
+                    .put("role", snap.roles[id] ?: JSONObject.NULL).put("ago", ago ?: JSONObject.NULL),
+            )
         }
         return out
     }
 
-    /** Forgets the group: this device keeps its rules but stops syncing. */
+    /** Gives a device a name on this phone, in the group it's in. False when no group here has it. */
+    fun rename(device: String, label: String): Boolean {
+        val st = stores().firstOrNull { st -> synchronized(st) { st.meta.device != device && (st.events.any { it.device == device } || st.meta.peerNames.containsKey(device)) } }
+            ?: return false
+        synchronized(st) { st.label(device, label) }
+        return true
+    }
+
+    /** Stops managing a child's phone: its copy here goes, and the child's phone keeps its rules. */
+    fun unmanage(group: String): Boolean {
+        val st = synchronized(kids) { kids.remove(group) } ?: return false
+        synchronized(st) { kidsDir?.let { File(it, group).deleteRecursively() } }
+        return true
+    }
+
+    /** Forgets this phone's own group: it keeps its rules but stops syncing them. */
     fun unpair() {
-        synchronized(store) { store.leave() }
+        synchronized(home) { home.leave() }
     }
 
     companion object {
         /** Starts listening and beaconing. `onChange` runs after new events arrive from another device. */
-        fun start(store: Store, onChange: () -> Unit): Engine = Engine(store, onChange).also { e ->
-            thread(isDaemon = true, name = "paladin-sync") { e.listenSync() }
-            thread(isDaemon = true, name = "paladin-beacons") { e.beacons() }
-            thread(isDaemon = true, name = "paladin-pair") { e.listenPair() }
-        }
+        fun start(store: Store, kidsDir: File?, role: () -> String, mayShare: () -> Boolean, onChange: () -> Unit): Engine =
+            Engine(store, kidsDir, role, mayShare, onChange).also { e ->
+                thread(isDaemon = true, name = "paladin-sync") { e.listenSync() }
+                thread(isDaemon = true, name = "paladin-beacons") { e.beacons() }
+                thread(isDaemon = true, name = "paladin-pair") { e.listenPair() }
+            }
 
         /** An engine that never touches the network, for tests. */
-        fun offline(store: Store, onChange: () -> Unit = {}): Engine = Engine(store, onChange)
+        fun offline(
+            store: Store,
+            kidsDir: File? = null,
+            role: () -> String = { Role.SELF },
+            mayShare: () -> Boolean = { true },
+            onChange: () -> Unit = {},
+        ): Engine = Engine(store, kidsDir, role, mayShare, onChange)
     }
 }

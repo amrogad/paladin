@@ -18,24 +18,40 @@ class Meta(
     var groupId: String? = null,
     /** Names of the other devices in the group, as they last introduced themselves. */
     val peerNames: TreeMap<String, String> = TreeMap(),
+    /** Names given to the other devices on this one, like a child's name for their phone. They stay here. */
+    val labels: TreeMap<String, String> = TreeMap(),
+    /** What each other device said it's for: "self", "child" or "parent". */
+    val peerRoles: TreeMap<String, String> = TreeMap(),
 ) {
+    /** Labels and roles are left out while there are none, so the file reads as it always did. */
     fun toJson(): JSONObject = JSONObject()
         .put("device", device)
         .put("name", name)
         .put("seq", seq)
         .put("group_key", groupKey ?: JSONObject.NULL)
         .put("group_id", groupId ?: JSONObject.NULL)
-        .put("peer_names", JSONObject().also { o -> peerNames.forEach { (k, v) -> o.put(k, v) } })
+        .put("peer_names", texts(peerNames))
+        .also { o ->
+            if (labels.isNotEmpty()) o.put("labels", texts(labels))
+            if (peerRoles.isNotEmpty()) o.put("peer_roles", texts(peerRoles))
+        }
 
     companion object {
-        fun fromJson(o: JSONObject): Meta {
-            val names = TreeMap<String, String>()
-            if (o.has("peer_names")) {
-                val p = o.obj("peer_names")
-                for (k in p.keys()) names[k] = p.text(k)
+        private fun texts(m: Map<String, String>) = JSONObject().also { o -> m.forEach { (k, v) -> o.put(k, v) } }
+
+        private fun texts(o: JSONObject, key: String): TreeMap<String, String> {
+            val out = TreeMap<String, String>()
+            if (o.has(key)) {
+                val p = o.obj(key)
+                for (k in p.keys()) out[k] = p.text(k)
             }
-            return Meta(o.text("device"), o.text("name"), o.unsigned("seq"), o.textOrNull("group_key"), o.textOrNull("group_id"), names)
+            return out
         }
+
+        fun fromJson(o: JSONObject): Meta = Meta(
+            o.text("device"), o.text("name"), o.unsigned("seq"), o.textOrNull("group_key"), o.textOrNull("group_id"),
+            texts(o, "peer_names"), texts(o, "labels"), texts(o, "peer_roles"),
+        )
     }
 }
 
@@ -79,10 +95,24 @@ internal fun readText(f: File): String? {
  *  Callers hold the store's own lock (`synchronized(store)`) around every use. */
 class Store private constructor(private val dir: File, var meta: Meta, val events: MutableList<Event>) {
 
-    /** Saves another device's name when it changes. Only names are kept, nothing about what anyone browses. */
-    fun rememberPeer(device: String, name: String) {
-        if (name.isEmpty() || meta.peerNames[device] == name) return
-        meta.peerNames[device] = name
+    /** Saves another device's name, and what it's for, when they change. Nothing about what anyone browses. */
+    fun rememberPeer(device: String, name: String, role: String = "") {
+        var changed = false
+        if (name.isNotEmpty() && meta.peerNames[device] != name) {
+            meta.peerNames[device] = name
+            changed = true
+        }
+        if (role.isNotEmpty() && meta.peerRoles[device] != role) {
+            meta.peerRoles[device] = role
+            changed = true
+        }
+        if (changed) saveMeta()
+    }
+
+    /** Names another device on this one only, like "Omar's phone". Empty takes the name off. */
+    fun label(device: String, text: String) {
+        val t = text.trim().codePoints().limit(40).toArray().let { String(it, 0, it.size) }.trim()
+        if (t.isEmpty()) meta.labels.remove(device) else meta.labels[device] = t
         saveMeta()
     }
 
@@ -359,6 +389,18 @@ class Store private constructor(private val dir: File, var meta: Meta, val event
     }
 
     companion object {
+        /** A copy of another phone's group, kept here to manage it (a child's phone): its events as they came, with
+         *  nothing of this phone's carried in, so its rules stay its own. The phone goes by the same id there. */
+        fun replica(dir: File, device: String, name: String, groupId: String, key: String, events: List<Event>): Store {
+            dir.mkdirs()
+            if (!dir.isDirectory) throw java.io.IOException("can't make the folder ${dir.path}")
+            val seq = events.filter { it.device == device }.maxOfOrNull { it.seq } ?: 0
+            val store = Store(dir, Meta(device, name, seq, key, groupId), events.toMutableList())
+            store.saveEvents()
+            store.saveMeta()
+            return store
+        }
+
         /** Opens the store in `dir`, or starts a new one-device group with `defaults`, its first event dated `now`. */
         fun open(dir: File, name: String, defaults: Settings, now: Long): Store {
             dir.mkdirs()

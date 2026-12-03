@@ -35,7 +35,8 @@ object Core {
             weekHour = 0,
         )
         val name = "${Build.MANUFACTURER} ${Build.MODEL}".trim()
-        if (open(c.filesDir, name, defaults) == "new") {
+        val ctx = c.applicationContext
+        if (open(c.filesDir, name, defaults, { Rules.load(ctx).mode }, { Rules.pairOpen(ctx) }) == "new") {
             // Bring a pass that was running before the update along.
             call("import-pass", (p.getLong("pass_until", 0) / 1000).toString(), true)
             if (p.getBoolean("paused", false)) call("pause", "", true)
@@ -45,7 +46,7 @@ object Core {
     /** "new" for a brand-new store, "open" for one already there, "error: ..." when it can't be opened. Data that
      *  can't be read never turns into a fresh store: the core stays shut and Paladin counts as on. */
     @Synchronized
-    internal fun open(files: File, name: String, defaults: Settings): String {
+    internal fun open(files: File, name: String, defaults: Settings, role: () -> String = { "self" }, mayShare: () -> Boolean = { false }): String {
         if (app != null) return "open"
         val dir = File(files, "shared")
         return try {
@@ -60,7 +61,7 @@ object Core {
             } catch (e: Exception) {
                 null to (e.message ?: "the locked notes couldn't be opened")
             }
-            val engine = Engine.start(store) { changed.set(true) }
+            val engine = Engine.start(store, File(files, "children"), role, mayShare) { changed.set(true) }
             app = App(Commands(store, notes, notesError), engine, changed)
             if (fresh) "new" else "open"
         } catch (e: Exception) {
