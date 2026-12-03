@@ -10,7 +10,7 @@ An Android app that blocks adult content and puts every way of loosening it behi
 - For your own phone, or your child's, with a parent PIN instead of the lock.
 
 <p>
-  <img src="docs/screenshots/phone-home.png" width="220" alt="Home screen: protection is on, passes left this week">
+  <img src="docs/screenshots/phone-home.png" width="220" alt="Home screen: protection is on, and how long looser changes wait">
   <img src="docs/screenshots/phone-rules.png" width="220" alt="Your own rules for apps and sites">
   <img src="docs/screenshots/phone-add-rule.png" width="220" alt="Adding a rule with how long unblocking waits">
 </p>
@@ -22,8 +22,9 @@ Blocking more applies at once. Anything looser waits, so a weak moment has time 
 | Change | Applies |
 | --- | --- |
 | Block an app or site, make the lock longer | At once |
-| Unblock an app, shorten the lock, get more passes | After the lock |
-| Pause or remove Paladin | After the lock |
+| Unblock an app, shorten the lock | After the lock |
+| Pause Paladin | After the lock |
+| Remove Paladin | At once, but only while paused |
 
 ## Features
 
@@ -31,11 +32,10 @@ Blocking more applies at once. Anything looser waits, so a weak moment has time 
 | --- | --- |
 | Site filter | Blocks adult sites by name in every app, through a family DNS filter. |
 | App lock | Strong only. Hides new apps until you allow them. Apps you pick can't be cleared, stopped or uninstalled. |
-| Passes | A few a week once the lock is 12 hours or more. A pass turns protection off for a while and then puts it back, except rules you mark to stay on. 12 hours a week at most. |
 | Your own rules | Block an app or site with its own wait to unblock: a day, a week, 30 days or never. Removing a rule waits as long as the rule. |
 | Locked notes | Seal away a text, like a password. It opens after its own wait and seals itself again a day later. |
-| Pairing | Two phones share rules and passes over Wi-Fi, with a 6-digit code. Nothing goes through the internet. |
-| Removal | Paladin removes itself cleanly when you ask, after the lock. |
+| Pairing | Two phones share rules over Wi-Fi, with a 6-digit code. Nothing goes through the internet. |
+| Pause and removal | A pause turns everything off until you resume. While paused, Paladin can remove itself cleanly. |
 
 ## Standard or Strong
 

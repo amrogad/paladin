@@ -4,7 +4,7 @@ Paladin collects nothing. There is no account, no server and no analytics.
 
 ## What stays on the phone
 
-- Your settings, passes, waiting requests and rules, in the app's private storage.
+- Your settings, waiting requests and rules, in the app's private storage.
 - Locked notes. Their text is encrypted with a key that never leaves the phone's keystore, and removing Paladin deletes them.
 - Paladin keeps no log of the sites you visit or the searches you make.
 

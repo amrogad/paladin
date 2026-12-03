@@ -8,25 +8,21 @@ import java.security.SecureRandom
 
 /**
  * The phone's own rules (who the phone is for, blocking new apps, protected apps) plus the bridge to the
- * shared rules in the core (passes, time lock, site filter, pause), which sync with paired devices.
+ * shared rules in the core (time lock, site filter, pause), which sync with paired devices.
  * Making Paladin stricter applies at once. Loosening waits the time lock (for myself) or needs the parent PIN.
  */
 data class Rules(
     val mode: String = "self",
     val blockInstalls: Boolean = true,
     val dnsFilter: Boolean = true,
-    val passesPerWeek: Int = 4,
-    val passMinutes: Int = 120,
     /** The time lock in minutes; 0 is instant. */
     val delayMinutes: Int = 24 * 60,
-    /** When the week's passes come back, as weekday * 24 + hour; Monday 00:00 for a new phone. */
-    val weekStart: Int = 24,
     val protectedApps: List<String> = listOf(Guard.BROWSER, "org.cygnusx1.continuum"),
     val setupDone: Boolean = false,
 ) {
     fun json(): JSONObject = JSONObject()
         .put("mode", mode).put("blockInstalls", blockInstalls).put("dnsFilter", dnsFilter)
-        .put("passesPerWeek", passesPerWeek).put("passMinutes", passMinutes).put("delayMinutes", delayMinutes).put("weekStart", weekStart)
+        .put("delayMinutes", delayMinutes)
         .put("protectedApps", JSONArray(protectedApps)).put("setupDone", setupDone)
 
     companion object {
@@ -35,10 +31,7 @@ data class Rules(
         private const val DAY = 24 * HOUR
         /** Settings the core keeps, by the names the app uses. */
         private val SHARED = mapOf(
-            "passesPerWeek" to "passes-per-week",
-            "passMinutes" to "pass-minutes",
             "delayMinutes" to "delay-minutes",
-            "weekStart" to "week-start",
             "dnsFilter" to "site-filter",
         )
 
@@ -54,11 +47,8 @@ data class Rules(
                 mode = o.optString("mode", "self"),
                 blockInstalls = o.optBoolean("blockInstalls", true),
                 dnsFilter = o.optBoolean("dnsFilter", true),
-                passesPerWeek = o.optInt("passesPerWeek", 4),
-                passMinutes = o.optInt("passMinutes", 120),
                 // Saved before 2026-11-28 in hours.
                 delayMinutes = if (o.has("delayMinutes")) o.optInt("delayMinutes", 24 * 60) else o.optInt("delayHours", 24) * 60,
-                weekStart = o.optInt("weekStart", 24),
                 protectedApps = (0 until apps.length()).map { apps.getString(it) },
                 setupDone = o.optBoolean("setupDone", false),
             )
@@ -89,15 +79,10 @@ data class Rules(
             Core.ensureOpen(c)
             // The tour's choices go straight in: a parent has just set them, so they apply as chosen.
             for ((app, core) in SHARED) {
-                val v = when (app) {
-                    "passesPerWeek" -> chosen.passesPerWeek
-                    "passMinutes" -> chosen.passMinutes
-                    "delayMinutes" -> chosen.delayMinutes
-                    "weekStart" -> chosen.weekStart
-                    else -> if (chosen.dnsFilter) 1 else 0
-                }
+                val v = if (app == "delayMinutes") chosen.delayMinutes else if (chosen.dnsFilter) 1 else 0
                 Core.run(c, "set", "$core $v", parentOk = true)
             }
+            noPasses(c)
             Guard.apply(c)
             return "Paladin is on."
         }
@@ -201,10 +186,7 @@ data class Rules(
         private fun sharedLoosens(c: Context, key: String, value: String): Boolean {
             val s = Core.view(c).getJSONObject("settings")
             return when (key) {
-                "passesPerWeek" -> value.toInt() > s.optInt("passes_per_week")
-                "passMinutes" -> value.toInt() > s.optInt("pass_minutes")
                 "delayMinutes" -> value.toInt() < delayMinutes(c)
-                "weekStart" -> value.toInt() != s.optInt("week_day") * 24 + s.optInt("week_hour")
                 "dnsFilter" -> !value.toBoolean() && s.optBoolean("site_filter", true)
                 else -> false
             }
@@ -221,13 +203,12 @@ data class Rules(
             save(c, next)
         }
 
-        // ---- passes and pause live in the core ----
+        // ---- pause lives in the core ----
 
-        fun startPass(c: Context, pin: String?): String {
-            if (child(c) && !pinOk(c, pin)) return "A pass needs the parent PIN."
-            val reply = Core.run(c, "pass", "", parentOk = child(c))
-            Guard.apply(c)
-            return reply
+        /** The app has no passes. The shared rules still know them, so they're held at none a week; fewer is
+         *  stricter, so this applies at once, and a raise from a paired phone gets set back the same way. */
+        fun noPasses(c: Context) {
+            if (Core.view(c).getJSONObject("settings").optLong("passes_per_week", 0) > 0) Core.run(c, "set", "passes-per-week 0")
         }
 
         fun resume(c: Context): String {
@@ -243,10 +224,11 @@ data class Rules(
             return reply.replace("Then run it with 'go ", "Then tap Do it (").replace("'.", ").")
         }
 
+        /** Removing works only while paused: the pause already waited the time lock, so it goes at once. */
         fun remove(c: Context, pin: String?): String {
-            // Remove always waits at least a day.
-            gate(c, "remove", "", pin, maxOf(delayMinutes(c), 24 * 60) * MINUTE)?.let { return it }
-            Guard.remove(c)
+            if (!Core.view(c).optBoolean("paused", false)) return "Pause Paladin first. Once it's paused, you can remove it."
+            needPin(c, pin)?.let { return it }
+            if (Guard.owner(c)) Guard.remove(c) else Standard.release(c)
             val notes = if (Notes.any(c)) " Uninstalling deletes your locked notes, so open any you still need first." else ""
             return "Paladin let go of this phone. You can uninstall it now.$notes"
         }
@@ -270,17 +252,6 @@ data class Rules(
             Guard.apply(c)
             // Without device owner Paladin can't hide apps or set the browser's blocked pages.
             return if (Guard.owner(c)) reply else "$reply On this phone's setup, rules follow your other devices but don't block apps or sites here."
-        }
-
-        /** Whether one of the person's rules stays in force during passes. On applies now; off waits as long as
-         *  removing the rule, or needs the parent PIN on a child's phone. */
-        fun keep(c: Context, name: String, on: Boolean, pin: String?): String {
-            val value = if (on) "on" else "off"
-            val parentOk = child(c) && pinOk(c, pin)
-            if (child(c) && !parentOk && Core.run(c, "rule-loosens", "keep:${name.trim()} $value") != "no") return "That needs the parent PIN."
-            val reply = forPhone(Core.run(c, "set", "keep:${name.trim()} $value", parentOk))
-            Guard.apply(c)
-            return reply
         }
 
         /** The shared rules name requests for the computer's 'paladin cancel'; here they're in the Pending tab. */
@@ -418,6 +389,7 @@ data class Rules(
 
         /** From the background: the phone's own matured setting changes apply on their own. */
         fun tick(c: Context) {
+            noPasses(c)
             val all = requests(c)
             var changed = false
             for (i in 0 until all.length()) {
@@ -486,7 +458,6 @@ data class Rules(
                 waiting.add(mapOf("id" to q.getString("id"), "what" to what, "ready" to q.getLong("ready") * 1000, "auto" to q.getBoolean("auto")))
             }
             waiting.addAll(Notes.waiting(c))
-            val kept = Guard.keptRules(c).keys
             return mapOf(
                 "problems" to problems(c, v),
                 "owner" to Guard.owner(c),
@@ -497,7 +468,6 @@ data class Rules(
                 "on" to !v.optBoolean("off", false),
                 "paused" to v.optBoolean("paused", false),
                 "passUntil" to v.optLong("passUntil", 0) * 1000,
-                "passesLeft" to v.optInt("passesLeft", 0),
                 "paired" to v.optBoolean("paired", false),
                 "peers" to v.optInt("peers", 0),
                 "devices" to (v.optJSONArray("devices") ?: org.json.JSONArray()).let { arr ->
@@ -509,16 +479,13 @@ data class Rules(
                 "rules" to mapOf(
                     "blockInstalls" to r.blockInstalls,
                     "dnsFilter" to s.optBoolean("site_filter", true),
-                    "passesPerWeek" to s.optInt("passes_per_week", 4),
-                    "passMinutes" to s.optInt("pass_minutes", 120),
                     "delayMinutes" to (if (s.has("delay_minutes")) s.optInt("delay_minutes", 24 * 60) else s.optInt("delay_hours", 24) * 60),
-                    "weekStart" to s.optInt("week_day", 1) * 24 + s.optInt("week_hour", 0),
                 ),
                 "protected" to r.protectedApps.map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
                 "trusted" to Guard.trustedApps(c).map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
                 "customRules" to Guard.customRules(c).toSortedMap().map { (k, h) ->
                     val (kind, name) = k.split(":", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
-                    mapOf("kind" to kind, "name" to name, "hours" to h, "keep" to (k in kept))
+                    mapOf("kind" to kind, "name" to name, "hours" to h)
                 },
                 "blocked" to Guard.set(c, "blocked").sorted().map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
                 "notesBroken" to (Notes.list(c) == null),

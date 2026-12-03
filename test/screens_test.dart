@@ -21,17 +21,19 @@ Future<void> loadFont(String family, List<String> files) async {
   await loader.load();
 }
 
+/// Set by a test that needs the paused Home.
+var paused = false;
+
 Map<String, Object?> fakeState() {
   final now = DateTime.now().millisecondsSinceEpoch;
   return {
     'owner': true,
     'setupDone': true,
     'mode': 'self',
-    'on': true,
-    'paused': false,
+    'on': !paused,
+    'paused': paused,
     'passUntil': 0,
-    'passesLeft': 2,
-    'rules': {'blockInstalls': true, 'dnsFilter': true, 'passesPerWeek': 4, 'passMinutes': 120, 'delayMinutes': 168 * 60, 'weekStart': 152},
+    'rules': {'blockInstalls': true, 'dnsFilter': true, 'delayMinutes': 168 * 60},
     'protected': [
       {'pkg': 'net.quetta.browser', 'label': 'Quetta'},
       {'pkg': 'org.cygnusx1.continuum', 'label': 'Continuum'},
@@ -41,7 +43,7 @@ Map<String, Object?> fakeState() {
     ],
     'customRules': [
       {'kind': 'app', 'name': 'reddit', 'hours': 168},
-      {'kind': 'app', 'name': 'snapchat', 'hours': 168, 'keep': true},
+      {'kind': 'app', 'name': 'snapchat', 'hours': 168},
       {'kind': 'site', 'name': 'example.com', 'hours': 100000},
     ],
     'requests': [
@@ -164,8 +166,16 @@ void main() {
       await shoot(tester, 'home-3d-app-picker', const Home(), b, taps: ['nav:Apps', '+  Protect an app']);
     });
 
-    testWidgets('keep dialog ${b.name}', (tester) async {
-      await shoot(tester, 'home-3e-keep-dialog', const Home(), b, taps: ['nav:Apps', 'tip:Block in passes too']);
+    testWidgets('paused ${b.name}', (tester) async {
+      paused = true;
+      addTearDown(() => paused = false);
+      await shoot(tester, 'home-1b-paused', const Home(), b);
+    });
+
+    testWidgets('remove dialog ${b.name}', (tester) async {
+      paused = true;
+      addTearDown(() => paused = false);
+      await shoot(tester, 'home-1c-remove-dialog', const Home(), b, taps: ['Remove Paladin']);
     });
 
     testWidgets('note shown ${b.name}', (tester) async {
@@ -181,7 +191,7 @@ void main() {
     });
 
     testWidgets('length sheet ${b.name}', (tester) async {
-      await shoot(tester, 'home-2b-length-sheet', const Home(), b, taps: ['nav:Rules', 'Length']);
+      await shoot(tester, 'home-2b-length-sheet', const Home(), b, taps: ['nav:Rules', 'Looser changes wait']);
     });
 
     testWidgets('pin ${b.name}', (tester) async {

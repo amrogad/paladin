@@ -25,15 +25,14 @@ object Core {
         if (app != null) return
         val r = Rules.load(c)
         val p = Guard.prefs(c)
+        // The app has no passes, so a new store starts with none.
         val defaults = Settings(
-            passesPerWeek = r.passesPerWeek.toLong(),
-            passMinutes = r.passMinutes.toLong(),
+            passesPerWeek = 0,
             delayMinutes = r.delayMinutes.toLong(),
             siteFilter = r.dnsFilter,
             timeZone = TimeZone.getDefault().id,
-            // A new phone's week starts Monday 00:00 in its own zone; an existing group keeps its own.
-            weekDay = (r.weekStart / 24).toLong(),
-            weekHour = (r.weekStart % 24).toLong(),
+            weekDay = 1,
+            weekHour = 0,
         )
         val name = "${Build.MANUFACTURER} ${Build.MODEL}".trim()
         if (open(c.filesDir, name, defaults) == "new") {
@@ -134,9 +133,8 @@ object Core {
     } catch (e: Throwable) {
         val r = Rules.load(c)
         JSONObject()
-            .put("settings", JSONObject().put("passes_per_week", r.passesPerWeek).put("pass_minutes", r.passMinutes)
-                .put("delay_minutes", maxOf(r.delayMinutes, 24 * 60)).put("site_filter", true))
-            .put("passesLeft", 0).put("passUntil", 0).put("paused", false).put("off", false)
+            .put("settings", JSONObject().put("passes_per_week", 0).put("delay_minutes", maxOf(r.delayMinutes, 24 * 60)).put("site_filter", true))
+            .put("passUntil", 0).put("paused", false).put("off", false)
             .put("paired", false).put("peers", 0).put("devices", org.json.JSONArray()).put("requests", org.json.JSONArray())
             .put("broken", true)
     }

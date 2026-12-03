@@ -30,7 +30,7 @@ void main() {
     expect(delayText(72 * 60), '3 days');
     expect(lengthText(0, lockUnits), 'Instant');
     expect(lengthText(90, lockUnits), '90 minutes');
-    expect(lengthText(120, minutesUnits), '2 hours');
+    expect(lengthText(120, lockUnits), '2 hours');
     expect(requestTitle('a time lock of 2 hours'), 'Time lock: 2 hours');
     expect(requestTitle('an instant time lock'), 'Time lock: instant');
   });

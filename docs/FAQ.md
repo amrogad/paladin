@@ -26,11 +26,11 @@ Urges pass. The wait moves the decision to later, when your head is clear. Tight
 
 ## How do I get out if I really need to?
 
-Ask to remove Paladin under More. It waits your time lock, then lets go of the phone so you can uninstall it. You never need a factory reset.
+Pause Paladin under More. The pause waits your time lock. Once it's paused, Home shows Remove Paladin, which lets go of the phone at once so you can uninstall it. You never need a factory reset.
 
 ## What is a locked note for?
 
-Something you want to reach, just not on impulse, like a password. Locking is instant. To read it, tap Ask and wait the time you picked; it then stays open for a day. Passes never open a note.
+Something you want to reach, just not on impulse, like a password. Locking is instant. To read it, tap Ask and wait the time you picked; it then stays open for a day.
 
 ## How do two phones pair?
 

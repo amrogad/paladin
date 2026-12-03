@@ -21,9 +21,6 @@ class _TourState extends State<Tour> {
   int page = 0;
   String mode = 'self';
   int delayMinutes = 24 * 60;
-  int passesPerWeek = 4;
-  int passMinutes = 120;
-  int weekStart = 24;
   bool blockInstalls = true;
   bool dnsFilter = true;
   final protectedApps = <App>[];
@@ -43,9 +40,6 @@ class _TourState extends State<Tour> {
       'mode': mode,
       'pin': mode == 'child' ? pin : null,
       'delayMinutes': delayMinutes,
-      'passesPerWeek': mode == 'child' ? 0 : passesPerWeek,
-      'passMinutes': passMinutes,
-      'weekStart': weekStart,
       'blockInstalls': blockInstalls,
       'dnsFilter': dnsFilter,
       'protectedApps': [for (final a in protectedApps) a.pkg],
@@ -164,7 +158,7 @@ class _TourState extends State<Tour> {
         const SizedBox(height: 48),
         Text('Who is this phone for?', style: ink(context, 19, FontWeight.w800)),
         const SizedBox(height: 14),
-        who('self', Icons.person_outline_rounded, 'Me', 'Set a time lock and weekly passes.'),
+        who('self', Icons.person_outline_rounded, 'Me', 'Looser changes wait a time lock you set.'),
         who('child', Icons.family_restroom_rounded, 'My child', 'Lock settings with a parent PIN.'),
       ],
     );
@@ -197,7 +191,7 @@ class _TourState extends State<Tour> {
   Widget guard() => ListView(
     padding: EdgeInsets.zero,
     children: [
-      title('Time lock and passes'),
+      title('Time lock'),
       body('Stricter changes always apply at once.'),
       const SizedBox(height: 24),
       PCard(
@@ -208,32 +202,6 @@ class _TourState extends State<Tour> {
             onTap: () async {
               final v = await editLength(context, 'Time lock', delayMinutes, lockUnits);
               if (v != null) setState(() => delayMinutes = v);
-            },
-          ),
-        ],
-      ),
-      PCard(
-        children: [
-          SettingRow(
-            title: 'Passes per week',
-            trailing: Counter(value: passesPerWeek, onChanged: (v) => setState(() => passesPerWeek = v)),
-          ),
-          const Line(space: 14),
-          ValueRow(
-            title: 'Pass length',
-            value: lengthText(passMinutes, minutesUnits),
-            onTap: () async {
-              final v = await editLength(context, 'Pass length', passMinutes, minutesUnits);
-              if (v != null) setState(() => passMinutes = v);
-            },
-          ),
-          const Line(space: 12),
-          ValueRow(
-            title: 'Passes reset',
-            value: weekStartText(weekStart),
-            onTap: () async {
-              final v = await editWeekStart(context, weekStart);
-              if (v != null) setState(() => weekStart = v);
             },
           ),
         ],
@@ -315,8 +283,6 @@ class _TourState extends State<Tour> {
   Widget ready() {
     final rows = [
       if (mode == 'child') ('Looser changes', 'Need the parent PIN') else ('Time lock', lengthText(delayMinutes, lockUnits)),
-      if (mode == 'self') ('Passes', '$passesPerWeek a week, $passMinutes min each'),
-      if (mode == 'self') ('Passes reset', weekStartText(weekStart)),
       ('Block new apps', blockInstalls ? 'On' : 'Off'),
       ('Filter adult sites', dnsFilter ? 'On' : 'Off'),
       if (protectedApps.isNotEmpty) ('Protected apps', protectedApps.map((a) => a.label).join(', ')),

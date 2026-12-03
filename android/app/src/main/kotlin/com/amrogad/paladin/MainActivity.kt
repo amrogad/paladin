@@ -72,13 +72,11 @@ class MainActivity : FlutterActivity() {
                     "trust" -> result.success(Guard.trust(c, call.argument<String>("pkg")!!))
                     "untrust" -> result.success(Guard.untrust(c, call.argument<String>("pkg")!!))
                     "change" -> result.success(Rules.change(c, call.argument<String>("key")!!, call.argument<String>("value")!!, pin))
-                    "pass" -> result.success(Rules.startPass(c, pin))
                     "resume" -> result.success(Rules.resume(c))
                     "pause" -> result.success(Rules.pause(c, pin))
                     "remove" -> result.success(Rules.remove(c, pin))
                     "ask" -> result.success(Rules.askApp(c, call.argument<String>("pkg")!!, pin))
                     "rule" -> result.success(Rules.rule(c, call.argument<String>("name")!!, call.argument<String>("wait")!!, pin))
-                    "keep" -> result.success(Rules.keep(c, call.argument<String>("name")!!, call.argument<Boolean>("on") == true, pin))
                     "notes" -> result.success((Notes.list(c) ?: org.json.JSONArray()).toString())
                     "noteSeal" -> result.success(Notes.seal(c, call.argument<String>("title")!!, call.argument<String>("text")!!, call.argument<Int>("hours")!!))
                     "noteAsk" -> result.success(Notes.ask(c, call.argument<Int>("id")!!))
@@ -137,9 +135,6 @@ class MainActivity : FlutterActivity() {
                             mode = call.argument<String>("mode") ?: "self",
                             blockInstalls = call.argument<Boolean>("blockInstalls") ?: true,
                             dnsFilter = call.argument<Boolean>("dnsFilter") ?: true,
-                            passesPerWeek = call.argument<Int>("passesPerWeek") ?: 4,
-                            passMinutes = call.argument<Int>("passMinutes") ?: 120,
-                            weekStart = call.argument<Int>("weekStart") ?: 24,
                             delayMinutes = call.argument<Int>("delayMinutes") ?: (24 * 60),
                             protectedApps = call.argument<List<String>>("protectedApps") ?: emptyList(),
                         )

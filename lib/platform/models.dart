@@ -13,13 +13,10 @@ class App {
 
 /// One of the person's own rules: an app or site whose unblocking waits [hours] (never at [ruleNever]).
 class Rule {
-  const Rule(this.kind, this.name, this.hours, [this.keep = false]);
+  const Rule(this.kind, this.name, this.hours);
   final String kind;
   final String name;
   final int hours;
-
-  /// Stays in force during passes.
-  final bool keep;
   String get key => '$kind:$name';
   bool get never => hours >= ruleNever;
 }
@@ -89,19 +86,15 @@ class PaladinState {
   bool get on => _m['on'] == true;
   bool get paused => _m['paused'] == true;
   int get passUntil => _m['passUntil'] as int? ?? 0;
-  int get passesLeft => _m['passesLeft'] as int? ?? 0;
   Map<String, dynamic> get rules => Map<String, dynamic>.from(_m['rules'] as Map<dynamic, dynamic>);
   bool get blockInstalls => rules['blockInstalls'] == true;
   bool get dnsFilter => rules['dnsFilter'] == true;
-  int get passesPerWeek => rules['passesPerWeek'] as int;
-  int get passMinutes => rules['passMinutes'] as int;
   int get delayMinutes => rules['delayMinutes'] as int;
-  int get weekStart => rules['weekStart'] as int? ?? 24;
   List<App> get protectedApps => [for (final a in _m['protected'] as List) App(a['pkg'] as String, a['label'] as String)];
   List<App> get trusted => [for (final a in (_m['trusted'] as List? ?? const [])) App(a['pkg'] as String, a['label'] as String)];
   List<App> get blocked => [for (final a in _m['blocked'] as List) App(a['pkg'] as String, a['label'] as String)];
   List<Rule> get customRules => [
-    for (final r in (_m['customRules'] as List? ?? const [])) Rule(r['kind'] as String, r['name'] as String, (r['hours'] as num).toInt(), r['keep'] == true),
+    for (final r in (_m['customRules'] as List? ?? const [])) Rule(r['kind'] as String, r['name'] as String, (r['hours'] as num).toInt()),
   ];
   bool get notesBroken => _m['notesBroken'] == true;
   List<LockedNote> get notes => [

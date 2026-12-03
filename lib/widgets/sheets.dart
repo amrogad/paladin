@@ -496,7 +496,7 @@ class _NoteSheetState extends State<NoteSheet> {
   }
 }
 
-/// Pass length or time lock as any amount: a number box, a unit drop-down and a Set button. A unit of size 0
+/// The time lock as any amount: a number box, a unit drop-down and a Set button. A unit of size 0
 /// is "instant": no number box, and Set gives 0.
 class LengthPicker extends StatefulWidget {
   const LengthPicker({super.key, required this.title, this.note, required this.value, required this.units, required this.onSet, this.header = true});
@@ -624,90 +624,6 @@ class _LengthPickerState extends State<LengthPicker> {
   }
 }
 
-const weekDays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
-/// "Saturday 08:00" from hours into the week (0 is Sunday 00:00).
-String weekStartText(int v) => '${weekDays[(v ~/ 24).clamp(0, 6)]} ${(v % 24).toString().padLeft(2, '0')}:00';
-
-/// When the week's passes come back: a day and an hour.
-class WeekStartPicker extends StatefulWidget {
-  const WeekStartPicker({super.key, this.note, required this.value, required this.onSet, this.header = true});
-
-  final String? note;
-  final bool header;
-
-  /// Hours into the week, weekday * 24 + hour.
-  final int value;
-  final ValueChanged<int> onSet;
-
-  @override
-  State<WeekStartPicker> createState() => _WeekStartPickerState();
-}
-
-class _WeekStartPickerState extends State<WeekStartPicker> {
-  late int day = widget.value ~/ 24;
-  late int hour = widget.value % 24;
-
-  @override
-  void didUpdateWidget(WeekStartPicker old) {
-    super.didUpdateWidget(old);
-    if (old.value != widget.value) {
-      day = widget.value ~/ 24;
-      hour = widget.value % 24;
-    }
-  }
-
-  Widget box(int value, List<(int, String)> items, ValueChanged<int> onChanged) {
-    final pal = Pal.of(context);
-    return Container(
-      height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: pal.input, width: 1.5),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<int>(
-          value: value,
-          isExpanded: true,
-          // A drop-down replaces the inherited text style, so the app's font is named here.
-          style: ink(context, 16).copyWith(fontFamily: 'Nunito'),
-          items: [for (final (v, label) in items) DropdownMenuItem(value: v, child: Text(label))],
-          onChanged: (v) {
-            if (v != null) onChanged(v);
-          },
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (widget.header) ...[
-          SettingRow(
-            title: 'Passes reset',
-            note: widget.note,
-            trailing: Text(weekStartText(widget.value), style: ink(context, 16, FontWeight.w600)),
-          ),
-          const SizedBox(height: 12),
-        ],
-        Row(
-          children: [
-            Expanded(flex: 3, child: box(day, [for (final (i, d) in weekDays.indexed) (i, d)], (v) => setState(() => day = v))),
-            const SizedBox(width: 8),
-            Expanded(flex: 2, child: box(hour, [for (var h = 0; h < 24; h++) (h, '${h.toString().padLeft(2, '0')}:00')], (v) => setState(() => hour = v))),
-            const SizedBox(width: 8),
-            PButton('Set', look: Look.secondary, height: 44, wide: false, radius: 12, size: 15, onTap: () => widget.onSet(day * 24 + hour)),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
 /// The largest unit the value divides into evenly; "instant" for 0 when the units have it.
 int bestUnit(int value, List<(String, int)> units) {
   if (value <= 0) {
@@ -728,7 +644,6 @@ String lengthText(int value, List<(String, int)> units) {
   return '$n ${n == 1 ? name.substring(0, name.length - 1) : name}';
 }
 
-const minutesUnits = [('minutes', 1), ('hours', 60), ('days', 1440)];
 const lockUnits = [('instant', 0), ('minutes', 1), ('hours', 60), ('days', 1440)];
 
 /// A bottom sheet with a title and one editor; returns what the editor hands back.
@@ -761,12 +676,5 @@ Future<int?> editLength(BuildContext context, String title, int value, List<(Str
   context,
   title,
   (done) => LengthPicker(title: title, value: value, units: units, onSet: done, header: false),
-  note: note,
-);
-
-Future<int?> editWeekStart(BuildContext context, int value, {String? note}) => editSheet<int>(
-  context,
-  'Passes reset',
-  (done) => WeekStartPicker(value: value, onSet: done, header: false),
   note: note,
 );
