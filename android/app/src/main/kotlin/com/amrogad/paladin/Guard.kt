@@ -207,6 +207,7 @@ object Guard {
     /** Puts the phone in line with the current rules: everything on, or everything off during a pass or pause. */
     @Synchronized
     fun apply(c: Context) {
+        Shield.changed()
         if (!owner(c)) {
             Standard.apply(c)
             return

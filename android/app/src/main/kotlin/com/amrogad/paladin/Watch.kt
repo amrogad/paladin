@@ -25,6 +25,8 @@ class Watch : Service() {
                 Guard.reconfigure(c, pkg)
                 Guard.check(c, pkg)
             }
+            // A new browser gets its address bar checked from the start.
+            Shield.changed()
         }
     }
     private val ticker = HandlerThread("dns")

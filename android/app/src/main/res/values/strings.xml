@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="shield_description">Keeps Paladin from being switched off in Settings in a weak moment. When a Settings screen would turn off Paladin, it steps back and points you to Paladin, where switching off waits your time lock. It reads only the words on Settings and app installer screens, never other apps, and it keeps nothing.</string>
+    <string name="shield_description">Paladin\'s site filter. It reads the address bar of your browsers and goes back from adult sites and searches, and from the sites and words in your own rules. On the Standard setup it also steps back from a Settings screen that would switch Paladin off. Everything is checked on this phone: nothing is saved or sent, and it never reads the pages themselves or other apps.</string>
 </resources>

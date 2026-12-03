@@ -4,24 +4,92 @@ import android.accessibilityservice.AccessibilityService
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
 
 /**
- * Standard tier only: Android's accessibility service keeps Paladin from being switched off in a weak
- * moment. When a Settings screen that would turn off Paladin's filter, this service or its uninstall
- * protection opens while protection is on, it steps back and says how to do it properly (a request that
- * waits the time lock). It reads only the names on Settings screens, never other apps.
+ * Paladin's site filter, through Android's accessibility service. In browsers it reads only the address bar: an
+ * adult site or search, or one of the person's own site or word rules, sends the browser back. On the Standard
+ * tier it also steps back from a Settings screen that would switch Paladin off. Nothing it reads is kept.
  */
 class Shield : AccessibilityService() {
     private var lastBack = 0L
+    private var lastLeave = 0L
+    /** The address bar's id that worked in each browser. */
+    private val bars = HashMap<String, String>()
+    @Volatile private var browsers: Set<String> = emptySet()
+
+    override fun onServiceConnected() {
+        running = this
+        watch()
+        if (check.size == 0) {
+            val c = applicationContext
+            Thread { check = c.resources.openRawResource(R.raw.adult_sites).bufferedReader().useLines { SiteCheck(it) } }.start()
+        }
+    }
+
+    override fun onUnbind(intent: Intent?): Boolean {
+        running = null
+        return super.onUnbind(intent)
+    }
+
+    /** Events come only from Settings and the browsers on the phone. */
+    private fun watch() {
+        browsers = browsers(this)
+        serviceInfo?.let {
+            it.packageNames = (SETTINGS_APPS + browsers).toTypedArray()
+            serviceInfo = it
+        }
+    }
 
     override fun onAccessibilityEvent(e: AccessibilityEvent) {
         if (e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && e.eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) return
-        val pkg = e.packageName?.toString() ?: return
-        if (pkg !in SETTINGS_APPS || Guard.owner(this) || Standard.released(this) || !Rules.protectionOn(this)) return
+        when (val pkg = e.packageName?.toString() ?: return) {
+            in SETTINGS_APPS -> guardSettings()
+            in browsers -> checkAddress(pkg)
+        }
+    }
+
+    private fun checkAddress(pkg: String) {
+        val now = live(this)
+        if (!now.on) return
+        val root = rootInActiveWindow ?: return
+        if (root.packageName?.toString() != pkg) return
+        val bar = bar(root, pkg) ?: return
+        // While the person types, nothing is checked; the page they open is.
+        if (bar.isFocused || bar.isShowingHintText) return
+        val text = bar.text?.toString() ?: return
+        if (check.blocks(text, now.filter, now.sites, now.words)) leave()
+    }
+
+    private fun bar(root: AccessibilityNodeInfo, pkg: String): AccessibilityNodeInfo? {
+        val known = bars[pkg]
+        for (id in listOfNotNull(known) + BAR_IDS.filter { it != known }) {
+            val n = root.findAccessibilityNodeInfosByViewId("$pkg:id/$id").firstOrNull() ?: continue
+            bars[pkg] = id
+            return n
+        }
+        return null
+    }
+
+    /** Back from the page. If it's still there a moment later (a new tab has nothing to go back to), home. */
+    private fun leave() {
+        val now = SystemClock.uptimeMillis()
+        if (now - lastLeave < 800) return
+        val again = now - lastLeave < 4000
+        lastLeave = now
+        performGlobalAction(if (again) GLOBAL_ACTION_HOME else GLOBAL_ACTION_BACK)
+        Toast.makeText(this, "Paladin blocked this page.", Toast.LENGTH_SHORT).show()
+    }
+
+    /** Standard tier only: a Settings screen that would switch Paladin off steps back to where it was. */
+    private fun guardSettings() {
+        if (Guard.owner(this) || Standard.released(this) || !Rules.protectionOn(this)) return
         val root = rootInActiveWindow ?: return
         val words = mutableListOf<String>()
         collect(root, words, 0)
@@ -42,15 +110,48 @@ class Shield : AccessibilityService() {
 
     override fun onInterrupt() {}
 
+    /** What the check needs from the rules: read again at most every 30 seconds, or at once after a change. */
+    private class Live(val on: Boolean, val filter: Boolean, val sites: Set<String>, val words: Set<String>, val at: Long)
+
     companion object {
         private val SETTINGS_APPS = setOf(
-            "com.android.settings", "com.miui.securitycenter", "com.samsung.android.lool", "com.android.vpndialogs",
+            "com.android.settings", "com.miui.securitycenter", "com.samsung.android.lool",
             "com.google.android.packageinstaller", "com.android.packageinstaller", "com.miui.packageinstaller",
         )
         private val OFF_WORDS = listOf(
-            "disconnect", "forget vpn", "always-on vpn", "turn off", "uninstall", "force stop", "deactivate",
-            "use paladin", "stop paladin", "clear storage", "clear data", "remove",
+            "turn off", "uninstall", "force stop", "deactivate", "use paladin", "stop paladin", "clear storage", "clear data", "remove",
         )
+        /** Address bars by their id: Chrome and the browsers built on it, Samsung Internet, Firefox, Opera,
+         *  DuckDuckGo and Yandex. */
+        private val BAR_IDS = listOf(
+            "url_bar", "location_bar_edit_text", "mozac_browser_toolbar_url_view", "url_field", "omnibarTextInput",
+            "bro_omnibar_address_title_text",
+        )
+
+        @Volatile private var check = SiteCheck()
+        @Volatile private var live: Live? = null
+        @Volatile private var running: Shield? = null
+
+        /** The rules or the apps changed: read the rules again, and watch any new browser. */
+        fun changed() {
+            live = null
+            running?.watch()
+        }
+
+        private fun live(c: Context): Live {
+            val now = SystemClock.uptimeMillis()
+            live?.let { if (now - it.at < 30_000) return it }
+            val rules = Guard.customRules(c).keys
+            fun named(kind: String) = rules.filter { it.startsWith("$kind:") }.map { it.substringAfter(':') }.toSet()
+            val on = !Standard.released(c) && Rules.protectionOn(c)
+            return Live(on, on && Rules.siteFilterOn(c), named("site"), named("word"), now).also { live = it }
+        }
+
+        /** Every app that opens web links: the browsers, whose address bars the filter reads. */
+        fun browsers(c: Context): Set<String> {
+            val web = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")).addCategory(Intent.CATEGORY_BROWSABLE)
+            return c.packageManager.queryIntentActivities(web, PackageManager.MATCH_ALL).map { it.activityInfo.packageName }.toSet() - c.packageName
+        }
 
         /** A screen about Paladin with a way to switch it off on it. */
         fun dangerous(words: List<String>): Boolean {
