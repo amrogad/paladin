@@ -605,8 +605,8 @@ object Guard {
         val pm = c.packageManager
         pm.getApplicationLabel(pm.getApplicationInfo(pkg, PackageManager.MATCH_UNINSTALLED_PACKAGES)).toString()
     } catch (e: PackageManager.NameNotFoundException) {
-        // Not installed yet: the last part of its name reads better than the whole package name.
-        pkg.substringAfterLast('.').replaceFirstChar { it.uppercase() }
+        // Not installed: only the full package name says which app it is (com.reddit.frontpage, not "Frontpage").
+        pkg
     }
 
     /** Apps someone could pick to protect: everything with a launcher icon, except Paladin. */
