@@ -36,6 +36,28 @@ void main() {
     expect(requestTitle('an instant time lock'), 'Time lock: instant');
   });
 
+  test('a child phone reads with its given name first', () {
+    final k = ChildPhone.from({
+      'group': 'g1',
+      'id': 'c1',
+      'name': 'Redmi 13C',
+      'label': 'Omar',
+      'role': 'child',
+      'ago': null,
+      'paused': true,
+      'siteFilter': false,
+      'rules': [
+        {'kind': 'app', 'name': 'tiktok', 'hours': 100000},
+      ],
+    });
+    expect(k.phone.title, 'Omar');
+    expect(k.phone.name, 'Redmi 13C');
+    expect(k.paused, isTrue);
+    expect(k.siteFilter, isFalse);
+    expect(k.rules.single.never, isTrue);
+    expect(Device.from({'id': 'a', 'name': 'Pixel 8', 'label': null, 'ago': 30}).title, 'Pixel 8');
+  });
+
   test('rule waits read as days, hours or never', () {
     expect(ruleWait(168), '7 days');
     expect(ruleWait(24), '1 day');

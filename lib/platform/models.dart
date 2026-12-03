@@ -1,8 +1,11 @@
 class Offer {
-  const Offer(this.name, this.ip, this.port);
+  const Offer(this.name, this.ip, this.port, [this.role = '']);
   final String name;
   final String ip;
   final int port;
+
+  /// What the phone showing the code is for: self, child or parent (empty from an older Paladin).
+  final String role;
 }
 
 class App {
@@ -44,11 +47,30 @@ class LockedNote {
 }
 
 class Device {
-  const Device(this.name, this.ago);
+  const Device(this.name, this.ago, {this.id = '', this.label, this.role});
+  final String id;
+
+  /// The name the phone gives itself: its model.
   final String name;
+
+  /// The name given to it on this phone, like a child's name.
+  final String? label;
+
+  /// What it's for: self, child or parent, when it said.
+  final String? role;
 
   /// Seconds since the last sync, or null when it hasn't synced since the app started.
   final int? ago;
+
+  String get title => (label?.isNotEmpty ?? false) ? label! : name;
+
+  factory Device.from(Map<dynamic, dynamic> d) => Device(
+    d['name'] as String? ?? 'Another device',
+    d['ago'] as int?,
+    id: d['id'] as String? ?? '',
+    label: d['label'] as String?,
+    role: d['role'] as String?,
+  );
 
   String get when => switch (ago) {
     null => 'Not synced since Paladin started',
@@ -56,6 +78,20 @@ class Device {
     < 3600 => 'Synced ${ago! ~/ 60} min ago',
     _ => 'Synced ${ago! ~/ 3600} h ago',
   };
+}
+
+/// A child's phone managed from this one, with its rules as this phone last heard them.
+class ChildPhone {
+  const ChildPhone(this.group, this.phone, this.paused, this.siteFilter, this.rules);
+  final String group;
+  final Device phone;
+  final bool paused;
+  final bool siteFilter;
+  final List<Rule> rules;
+
+  factory ChildPhone.from(Map<dynamic, dynamic> c) => ChildPhone(c['group'] as String, Device.from(c), c['paused'] == true, c['siteFilter'] != false, [
+    for (final r in (c['rules'] as List? ?? const [])) Rule(r['kind'] as String, r['name'] as String, (r['hours'] as num).toInt()),
+  ]);
 }
 
 class Request {
@@ -89,6 +125,13 @@ class PaladinState {
   bool get protectionOff => !owner && standard['protection'] == false && standard['released'] != true;
   bool get setupDone => _m['setupDone'] == true;
   bool get child => _m['mode'] == 'child';
+
+  /// A parent's phone: it blocks nothing itself and manages the children's phones.
+  bool get parent => _m['mode'] == 'parent';
+
+  /// Another phone of the owner's may pair and share the rules now (its request waited the time lock).
+  bool get pairOpen => _m['pairOpen'] == true;
+  List<ChildPhone> get children => [for (final c in (_m['children'] as List? ?? const [])) ChildPhone.from(c as Map)];
   bool get on => _m['on'] == true;
   bool get paused => _m['paused'] == true;
   int get passUntil => _m['passUntil'] as int? ?? 0;
@@ -111,7 +154,7 @@ class PaladinState {
     for (final r in _m['requests'] as List) Request('${r['id']}', r['what'] as String, r['ready'] as int, r['auto'] == true, r['created'] as int? ?? 0),
   ];
   bool get paired => _m['paired'] == true;
-  List<Device> get devices => [for (final d in (_m['devices'] as List? ?? const [])) Device(d['name'] as String? ?? 'Another device', d['ago'] as int?)];
+  List<Device> get devices => [for (final d in (_m['devices'] as List? ?? const [])) Device.from(d as Map)];
   int get peers => _m['peers'] as int? ?? 0;
 }
 

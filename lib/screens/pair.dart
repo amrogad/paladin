@@ -6,9 +6,17 @@ import '../platform/models.dart';
 import '../platform/paladin.dart';
 import '../widgets/widgets.dart';
 
-/// Pairing over the home Wi-Fi: one device shows a 6-digit code, the other types it in.
+/// Pairing over the home Wi-Fi: one phone shows a 6-digit code, the other types it in. What each phone is for
+/// decides the rest: a child's phone gets managed from the other one; two of the owner's own phones share rules.
 class PairScreen extends StatefulWidget {
-  const PairScreen({super.key});
+  const PairScreen({super.key, this.mode = 'self', this.pairOpen = false, this.delayMinutes = 0});
+
+  /// What this phone is for: self, child or parent.
+  final String mode;
+
+  /// Two of the owner's own phones may share their rules now.
+  final bool pairOpen;
+  final int delayMinutes;
 
   @override
   State<PairScreen> createState() => _PairScreenState();
@@ -18,7 +26,11 @@ class _PairScreenState extends State<PairScreen> {
   List<Offer> offers = [];
   String? code;
   String? message;
+  String? pin;
   Timer? timer;
+
+  bool get child => widget.mode == 'child';
+  bool get parent => widget.mode == 'parent';
 
   @override
   void initState() {
@@ -34,16 +46,39 @@ class _PairScreenState extends State<PairScreen> {
   }
 
   Future<void> look() async {
-    final found = await Paladin.offers();
-    if (mounted) setState(() => offers = found);
+    try {
+      final (found, news) = await Paladin.offers();
+      if (!mounted) return;
+      setState(() {
+        offers = found;
+        // What came of a pairing while this phone showed its code.
+        if (news != null && code != null) {
+          message = news;
+          code = null;
+        }
+      });
+    } catch (_) {}
+  }
+
+  /// A child's phone pairs only with the parent PIN: asks for it once, then tries again.
+  Future<String> withPin(String method, [Map<String, Object?> args = const {}]) async {
+    var reply = await Paladin.call(method, {...args, 'pin': pin});
+    if (reply.contains('parent PIN') && mounted) {
+      final typed = await askPin(context);
+      if (typed == null) return '';
+      pin = typed;
+      reply = await Paladin.call(method, {...args, 'pin': pin});
+    }
+    return reply;
   }
 
   Future<void> showCode() async {
-    final c = await Paladin.call('pairShow');
-    // A six-digit code, or a message (pairing waits the time lock).
+    final c = (await withPin('pairShow')).trim();
+    if (!mounted || c.isEmpty) return;
     setState(() {
-      if (RegExp(r'^\d{6}$').hasMatch(c.trim())) {
-        code = c.trim();
+      if (RegExp(r'^\d{6}$').hasMatch(c)) {
+        code = c;
+        message = null;
       } else {
         message = c;
       }
@@ -78,9 +113,25 @@ class _PairScreenState extends State<PairScreen> {
     );
     if (typed == null || typed.isEmpty) return;
     setState(() => message = 'Pairing…');
-    final reply = await Paladin.call('pairJoin', {'ip': o.ip, 'port': o.port, 'code': typed});
-    if (mounted) setState(() => message = reply);
+    final reply = await withPin('pairJoin', {'ip': o.ip, 'port': o.port, 'code': typed});
+    if (mounted) setState(() => message = reply.isEmpty ? null : reply);
   }
+
+  String get title => child ? "Pair with a parent's phone" : (parent ? "Add a child's phone" : 'Pair a phone');
+
+  String get intro => child
+      ? "The parent's phone then manages this phone's rules over your home Wi-Fi. Pairing needs the parent PIN."
+      : parent
+      ? "On your child's phone, open Paladin, go to More and tap Pair with a parent's phone. Both phones need to be on the same Wi-Fi."
+      : "A child's phone pairs at once and keeps its own rules, which you manage from here. Another phone of yours shares your rules. "
+            'Both phones need to be on the same Wi-Fi.';
+
+  static String roleText(String role) => switch (role) {
+    'child' => "A child's phone",
+    'parent' => "A parent's phone",
+    'self' => 'Set up for its owner',
+    _ => 'Showing a code',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -88,35 +139,15 @@ class _PairScreenState extends State<PairScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: InkWell(
-              onTap: () => Navigator.pop(context),
-              borderRadius: BorderRadius.circular(10),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.chevron_left_rounded, color: Pal.of(context).ink, size: 26),
-                    Text('Back', style: ink(context, 17, FontWeight.w600)),
-                  ],
-                ),
-              ),
-            ),
-          ),
+          const BackLink(),
           const SizedBox(height: 16),
-          Text('Pair a phone', style: ink(context, 30, FontWeight.w800).copyWith(letterSpacing: -0.4)),
+          Text(title, style: ink(context, 30, FontWeight.w800).copyWith(letterSpacing: -0.4)),
           const SizedBox(height: 8),
-          Text(
-            'Paired phones share passes, the time lock and the site filter over your home Wi-Fi. '
-            'Nothing goes through the internet. Both phones need to be on the same Wi-Fi now.',
-            style: soft(context, 16),
-          ),
+          Text(intro, style: soft(context, 16)),
           const SizedBox(height: 24),
           PCard(
             title: 'Phones showing a code',
-            note: 'On the other phone, open Paladin, tap Pair a phone, then Show a code. It shows up here.',
+            note: "On the other phone, open Paladin's pairing page and tap Show a code. It shows up here.",
             children: [
               if (offers.isEmpty) Text('Looking…', style: soft(context, 15)),
               for (final (i, o) in offers.indexed) ...[
@@ -127,7 +158,15 @@ class _PairScreenState extends State<PairScreen> {
                     children: [
                       const IconTile(Icons.smartphone_rounded),
                       const SizedBox(width: 14),
-                      Expanded(child: Text(o.name, style: ink(context, 17))),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(o.name, style: ink(context, 17)),
+                            Text(roleText(o.role), style: soft(context, 13.5)),
+                          ],
+                        ),
+                      ),
                       PButton('Pair', height: 44, wide: false, radius: 12, size: 15, onTap: () => join(o)),
                     ],
                   ),
@@ -147,7 +186,26 @@ class _PairScreenState extends State<PairScreen> {
               PButton(code == null ? 'Show a code' : 'New code', look: Look.secondary, height: 48, onTap: showCode),
             ],
           ),
-          if (message != null) Text(message!, style: soft(context, 15)),
+          if (!child && !parent)
+            PCard(
+              title: 'Another phone of yours',
+              note: widget.pairOpen
+                  ? 'Pairing your own phones is open now. Pair them the same way.'
+                  : 'It shares your rules, so pairing it waits your time lock (${delayText(widget.delayMinutes)}). Ask on both phones.',
+              children: [
+                if (!widget.pairOpen)
+                  PButton(
+                    'Ask to pair my own phone',
+                    look: Look.secondary,
+                    height: 48,
+                    onTap: () async {
+                      final reply = await Paladin.call('pairAsk');
+                      if (mounted) setState(() => message = reply);
+                    },
+                  ),
+              ],
+            ),
+          if (message != null) Text(message!, style: ink(context, 15)),
         ],
       ),
     );

@@ -87,6 +87,6 @@ class _StartState extends State<Start> {
       );
     }
     if (!s.setupDone) return Tour(owner: s.owner, onDone: load);
-    return const Home();
+    return Home(onReload: load);
   }
 }

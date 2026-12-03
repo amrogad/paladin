@@ -7,10 +7,13 @@ import '../widgets/widgets.dart';
 /// Play or a download) or Strong (device owner, needs a computer once). Standard asks for one permission
 /// per screen, each with the reason and how to undo it.
 class StandardSetup extends StatefulWidget {
-  const StandardSetup({super.key, required this.onReady});
+  const StandardSetup({super.key, required this.onReady, this.onBack});
 
   /// Called when the Standard permissions are done and the normal tour can carry on.
   final VoidCallback onReady;
+
+  /// Back from the first page, to the question before it.
+  final VoidCallback? onBack;
 
   @override
   State<StandardSetup> createState() => _StandardSetupState();
@@ -88,9 +91,14 @@ class _StandardSetupState extends State<StandardSetup> with WidgetsBindingObserv
       _ => (const SizedBox.shrink(), null),
     };
     return PopScope(
-      canPop: page == 0,
+      canPop: page == 0 && widget.onBack == null,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) setState(() => page = strong ? 0 : page - 1);
+        if (didPop) return;
+        if (page == 0) {
+          widget.onBack?.call();
+        } else {
+          setState(() => page = strong ? 0 : page - 1);
+        }
       },
       child: Backdrop(
         child: Padding(
@@ -98,7 +106,7 @@ class _StandardSetupState extends State<StandardSetup> with WidgetsBindingObserv
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              StepHeader(step: page + 1, total: strong ? 2 : 3, onBack: page == 0 ? null : () => setState(() => page = strong ? 0 : page - 1)),
+              StepHeader(step: page + 1, total: strong ? 2 : 3, onBack: page == 0 ? widget.onBack : () => setState(() => page = strong ? 0 : page - 1)),
               const SizedBox(height: 24),
               Expanded(child: content),
               if (button != null) ...[const SizedBox(height: 12), PButton(button.$1, onTap: button.$2)],

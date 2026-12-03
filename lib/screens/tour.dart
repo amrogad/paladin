@@ -53,8 +53,11 @@ class _TourState extends State<Tour> {
 
   @override
   Widget build(BuildContext context) {
-    // Without device owner: the Standard permissions first (or the Strong steps), then the same tour.
-    if (!widget.owner && !standardReady) return StandardSetup(onReady: () => setState(() => standardReady = true));
+    // Who the phone is for comes first. A parent's phone needs no permissions; otherwise, without device owner,
+    // the Standard permissions (or the Strong steps) come next, then the rest of the tour.
+    if (!widget.owner && !standardReady && page > 0) {
+      return StandardSetup(onReady: () => setState(() => standardReady = true), onBack: () => go(0));
+    }
     final (body, button) = switch (page) {
       0 => (welcome(), null),
       1 when mode == 'child' => (pinPage(), null),
@@ -129,7 +132,11 @@ class _TourState extends State<Tour> {
           borderRadius: BorderRadius.circular(24),
           onTap: () {
             setState(() => mode = value);
-            go(1);
+            if (value == 'parent') {
+              finish();
+            } else {
+              go(1);
+            }
           },
           child: Padding(
             padding: const EdgeInsets.all(18),
@@ -167,6 +174,7 @@ class _TourState extends State<Tour> {
         const SizedBox(height: 14),
         who('self', Icons.person_outline_rounded, 'Me', 'Looser changes wait a time lock you set.'),
         who('child', Icons.family_restroom_rounded, 'My child', 'Lock settings with a parent PIN.'),
+        who('parent', Icons.supervisor_account_rounded, "A parent's phone", "Manage your children's phones from here. Nothing is blocked on it."),
       ],
     );
   }

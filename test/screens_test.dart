@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paladin/screens/home.dart';
 import 'package:paladin/screens/pair.dart';
+import 'package:paladin/screens/phone.dart';
 import 'package:paladin/screens/tour.dart';
 import 'package:paladin/widgets/widgets.dart';
 
@@ -27,12 +28,15 @@ var paused = false;
 /// Set by a test that needs the site filter switched off in Android's settings.
 var filterOff = false;
 
+/// What the phone is for: self, child or parent.
+var mode = 'self';
+
 Map<String, Object?> fakeState() {
   final now = DateTime.now().millisecondsSinceEpoch;
   return {
     'owner': true,
     'setupDone': true,
-    'mode': 'self',
+    'mode': mode,
     'on': !paused,
     'paused': paused,
     'shieldOff': filterOff,
@@ -64,6 +68,28 @@ Map<String, Object?> fakeState() {
     ],
     'paired': true,
     'peers': 1,
+    'devices': [
+      if (mode == 'self') {'id': 'a1', 'name': 'Galaxy Tab A9', 'label': null, 'role': 'self', 'ago': 120},
+      if (mode == 'child') {'id': 'p1', 'name': 'Redmi Note 14 Pro', 'label': 'Dad', 'role': 'parent', 'ago': 300},
+    ],
+    'children': [
+      if (mode != 'child')
+        {
+          'group': 'g1',
+          'id': 'c1',
+          'name': 'Redmi 13C',
+          'label': 'Omar',
+          'role': 'child',
+          'ago': 40,
+          'paused': false,
+          'siteFilter': true,
+          'rules': [
+            {'kind': 'app', 'name': 'tiktok', 'hours': 100000},
+            {'kind': 'site', 'name': 'roblox.com', 'hours': 100000},
+            {'kind': 'word', 'name': 'casino', 'hours': 100000},
+          ],
+        },
+    ],
   };
 }
 
@@ -103,7 +129,7 @@ void main() {
         ];
       }
       if (call.method == 'noteText') return 'Tr0ub4dor&3-horse-battery';
-      if (call.method == 'pairOffers') return '[]';
+      if (call.method == 'pairOffers') return '{"offers": [{"name": "Redmi 13C", "ip": "192.168.1.9", "port": 48763, "role": "child"}], "news": null}';
       return '';
     });
   });
@@ -153,7 +179,7 @@ void main() {
 
     for (final (i, label) in ['choose', 'filter', 'protection'].indexed) {
       testWidgets('standard $label ${b.name}', (tester) async {
-        await shoot(tester, 'standard-${i + 1}-$label', Tour(owner: false, onDone: () {}), b, taps: ['Standard', 'Not now'].take(i).toList());
+        await shoot(tester, 'standard-${i + 1}-$label', Tour(owner: false, onDone: () {}), b, taps: ['Me', 'Standard', 'Not now'].take(i + 1).toList());
       });
     }
 
@@ -211,6 +237,40 @@ void main() {
 
     testWidgets('pair ${b.name}', (tester) async {
       await shoot(tester, 'pair', const PairScreen(), b);
+    });
+
+    testWidgets('parent home ${b.name}', (tester) async {
+      mode = 'parent';
+      addTearDown(() => mode = 'self');
+      await shoot(tester, 'parent-1-home', const Home(), b);
+    });
+
+    testWidgets('child phone ${b.name}', (tester) async {
+      await shoot(tester, 'parent-2-child-phone', const PhoneScreen(id: 'c1', group: 'g1'), b, height: 1200);
+    });
+
+    testWidgets('block for child ${b.name}', (tester) async {
+      await shoot(
+        tester,
+        'parent-3-block-sheet',
+        const PhoneScreen(id: 'c1', group: 'g1'),
+        b,
+        taps: ['+  Block something'],
+      );
+    });
+
+    testWidgets('add a child ${b.name}', (tester) async {
+      await shoot(tester, 'parent-4-add-child', const PairScreen(mode: 'parent'), b);
+    });
+
+    testWidgets('own phone ${b.name}', (tester) async {
+      await shoot(tester, 'pair-2-own-phone', const PhoneScreen(id: 'a1'), b);
+    });
+
+    testWidgets('child more ${b.name}', (tester) async {
+      mode = 'child';
+      addTearDown(() => mode = 'self');
+      await shoot(tester, 'child-1-more', const Home(), b, height: 1400, taps: ['nav:More']);
     });
 
     testWidgets('length sheet ${b.name}', (tester) async {

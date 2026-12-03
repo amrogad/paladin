@@ -263,3 +263,62 @@ class StepHeader extends StatelessWidget {
     );
   }
 }
+
+/// "< Back" at the top of a pushed page.
+class BackLink extends StatelessWidget {
+  const BackLink({super.key});
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: InkWell(
+      onTap: () => Navigator.pop(context),
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.chevron_left_rounded, color: Pal.of(context).ink, size: 26),
+            Text('Back', style: ink(context, 17, FontWeight.w600)),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// A phone in a list: an icon, its name, a line under it, and a chevron when it opens.
+class PhoneRow extends StatelessWidget {
+  const PhoneRow({super.key, required this.title, required this.sub, this.icon = Icons.smartphone_rounded, this.onTap});
+
+  final String title;
+  final String sub;
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(12),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          IconTile(icon),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: ink(context, 17)),
+                Text(sub, style: soft(context, 13.5)),
+              ],
+            ),
+          ),
+          if (onTap != null) Icon(Icons.chevron_right_rounded, color: Pal.of(context).soft),
+        ],
+      ),
+    ),
+  );
+}

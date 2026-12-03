@@ -15,10 +15,15 @@ class Paladin {
     return [for (final a in list) App(a['pkg'] as String, a['label'] as String)];
   }
 
-  static Future<List<Offer>> offers() async {
-    final text = await _channel.invokeMethod<String>('pairOffers') ?? '[]';
-    final list = jsonDecode(text) as List;
-    return [for (final o in list) Offer(o['name'] as String, o['ip'] as String, o['port'] as int)];
+  /// Phones showing a pairing code nearby, and what the last pairing came to while this phone showed one.
+  static Future<(List<Offer>, String?)> offers() async {
+    final text = await _channel.invokeMethod<String>('pairOffers') ?? '{}';
+    final o = jsonDecode(text.isEmpty ? '{}' : text);
+    final list = o is Map ? (o['offers'] as List? ?? const []) : (o as List);
+    return (
+      [for (final x in list) Offer(x['name'] as String, x['ip'] as String, x['port'] as int, x['role'] as String? ?? '')],
+      o is Map ? o['news'] as String? : null,
+    );
   }
 
   /// For the Standard setup screens: true when Android's own screen was accepted.

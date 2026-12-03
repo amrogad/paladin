@@ -246,7 +246,9 @@ double bottomInset(BuildContext context) {
 }
 
 /// Asks for a new rule: an app, a site or a word, its name, and the wait. Returns ("app:snapchat", "7d") or null.
-Future<(String, String)?> addRule(BuildContext context) {
+/// A rule for this phone, or with [child] set, something blocked on that child's phone (no wait: it stays blocked
+/// until the parent takes it off).
+Future<(String, String)?> addRule(BuildContext context, {String? child}) {
   final pal = Pal.of(context);
   return showModalBottomSheet<(String, String)>(
     context: context,
@@ -255,12 +257,15 @@ Future<(String, String)?> addRule(BuildContext context) {
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     useSafeArea: true,
-    builder: (context) => const RuleSheet(),
+    builder: (context) => RuleSheet(child: child),
   );
 }
 
 class RuleSheet extends StatefulWidget {
-  const RuleSheet({super.key});
+  const RuleSheet({super.key, this.child});
+
+  /// The child's name, when blocking something on a child's phone.
+  final String? child;
 
   @override
   State<RuleSheet> createState() => _RuleSheetState();
@@ -299,7 +304,7 @@ class _RuleSheetState extends State<RuleSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Add a rule', style: ink(context, 22, FontWeight.w800)),
+          Text(widget.child == null ? 'Add a rule' : 'Block for ${widget.child}', style: ink(context, 22, FontWeight.w800)),
           const SizedBox(height: 20),
           Choices<String>(
             values: const ['app', 'site', 'word'],
@@ -355,33 +360,38 @@ class _RuleSheetState extends State<RuleSheet> {
           Text(switch (kind) {
             'app' => 'Any app with this word in its name.',
             'site' => 'The site and its subdomains.',
-            _ => 'One word. Addresses and searches with it are blocked in your browsers.',
+            _ => 'One word. Addresses and searches with it are blocked in ${widget.child == null ? 'your' : 'the'} browsers.',
           }, style: soft(context, 14)),
-          const SizedBox(height: 24),
-          Text('Unblocking waits', style: ink(context, 16, FontWeight.w700)),
-          const SizedBox(height: 10),
-          LayoutBuilder(
-            builder: (context, box) => Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final (i, (label, _)) in waits.indexed)
-                  SizedBox(
-                    width: (box.maxWidth - 16) / 3,
-                    child: PButton(
-                      label,
-                      look: i == wait ? Look.primary : Look.secondary,
-                      height: 44,
-                      radius: 12,
-                      size: 15,
-                      onTap: () => setState(() => wait = i),
+          if (widget.child == null) ...[
+            const SizedBox(height: 24),
+            Text('Unblocking waits', style: ink(context, 16, FontWeight.w700)),
+            const SizedBox(height: 10),
+            LayoutBuilder(
+              builder: (context, box) => Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (i, (label, _)) in waits.indexed)
+                    SizedBox(
+                      width: (box.maxWidth - 16) / 3,
+                      child: PButton(
+                        label,
+                        look: i == wait ? Look.primary : Look.secondary,
+                        height: 44,
+                        radius: 12,
+                        size: 15,
+                        onTap: () => setState(() => wait = i),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
           const SizedBox(height: 28),
-          PButton('Add rule', onTap: valid ? () => Navigator.pop(context, ('$kind:$clean', waits[wait].$2)) : null),
+          PButton(
+            widget.child == null ? 'Add rule' : 'Block',
+            onTap: valid ? () => Navigator.pop(context, ('$kind:$clean', widget.child == null ? waits[wait].$2 : 'never')) : null,
+          ),
         ],
       ),
     );
