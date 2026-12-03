@@ -58,8 +58,17 @@ class Settings(
     val rules: TreeMap<String, Long> = TreeMap(),
     /** Rules that stay in force during passes. A pass lifts every other rule. */
     val keep: TreeSet<String> = TreeSet(),
+    /** New apps stay hidden until allowed. Shared only by a child's phone, which its parents manage. */
+    var blockInstalls: Boolean = true,
+    /** Apps that can't be cleared, stopped or uninstalled, by package. A child's phone only. */
+    val protect: TreeSet<String> = TreeSet(),
+    /** Apps a parent allowed, by package. A child's phone only. */
+    val allow: TreeSet<String> = TreeSet(),
 ) {
-    fun copy() = Settings(passesPerWeek, passMinutes, delayMinutes, siteFilter, timeZone, weekDay, weekHour, TreeMap(rules), TreeSet(keep))
+    fun copy() = Settings(
+        passesPerWeek, passMinutes, delayMinutes, siteFilter, timeZone, weekDay, weekHour, TreeMap(rules), TreeSet(keep),
+        blockInstalls, TreeSet(protect), TreeSet(allow),
+    )
 
     fun week() = WeekStart(minOf(weekDay, 6).toInt(), minOf(weekHour, 23).toInt())
 
@@ -75,8 +84,14 @@ class Settings(
         .put("rules", JSONObject().also { o -> rules.forEach { (k, v) -> o.put(k, v) } })
         .put("keep", JSONArray(keep.toList()))
         .put("delay_hours", maxOf((delayMinutes + 59) / 60, 1))
+        // Left out at their defaults, so groups that never use them read exactly as before.
+        .also { o ->
+            if (!blockInstalls) o.put("block_installs", false)
+            if (protect.isNotEmpty()) o.put("protect", JSONArray(protect.toList()))
+            if (allow.isNotEmpty()) o.put("allow", JSONArray(allow.toList()))
+        }
 
-    private fun parts() = listOf(passesPerWeek, passMinutes, delayMinutes, siteFilter, timeZone, weekDay, weekHour, rules, keep)
+    private fun parts() = listOf(passesPerWeek, passMinutes, delayMinutes, siteFilter, timeZone, weekDay, weekHour, rules, keep, blockInstalls, protect, allow)
 
     override fun equals(other: Any?) = other is Settings && parts() == other.parts()
 
@@ -97,10 +112,13 @@ class Settings(
                 val r = o.obj("rules")
                 for (k in r.keys()) rules[k] = r.long(k)
             }
-            val keep = TreeSet<String>()
-            if (o.has("keep")) {
-                val k = o.array("keep")
-                for (i in 0 until k.length()) keep += k.opt(i) as? String ?: throw BadData("`keep` holds something that isn't text")
+            fun texts(key: String): TreeSet<String> {
+                val out = TreeSet<String>()
+                if (o.has(key)) {
+                    val a = o.array(key)
+                    for (i in 0 until a.length()) out += a.opt(i) as? String ?: throw BadData("`$key` holds something that isn't text")
+                }
+                return out
             }
             return Settings(
                 passesPerWeek = o.longOr("passes_per_week", d.passesPerWeek),
@@ -111,7 +129,10 @@ class Settings(
                 weekDay = if (o.has("week_day")) o.unsigned("week_day", 0xFFFF_FFFFL) else Clock.SATURDAY_8.day.toLong(),
                 weekHour = if (o.has("week_hour")) o.unsigned("week_hour", 0xFFFF_FFFFL) else Clock.SATURDAY_8.hour.toLong(),
                 rules = rules,
-                keep = keep,
+                keep = texts("keep"),
+                blockInstalls = if (o.has("block_installs")) o.flag("block_installs") else d.blockInstalls,
+                protect = texts("protect"),
+                allow = texts("allow"),
             )
         }
     }
@@ -147,6 +168,11 @@ object Words {
         if (kind != "app" && kind != "site" || target.length < 2 || target.length > 100 || !plain || !tidy || !siteOk) return null
         return "$kind:$target"
     }
+
+    private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
+
+    /** An Android package name as given, or null. */
+    fun pkg(s: String): String? = s.trim().takeIf { it.length <= 200 && PACKAGE.matches(it) }
 
     /** Reads a rule's wait: "never", "off", days ("7d") or hours ("36", "36h"). */
     fun parseWait(s: String): Long? {
@@ -208,6 +234,7 @@ enum class Key(val id: String, val label: String, val lo: Long, val hi: Long) {
     PassMinutes("pass-minutes", "Pass length", 5, 24 * 60),
     DelayMinutes("delay-minutes", "Time lock", 0, 30 * 24 * 60),
     SiteFilter("site-filter", "Site filter", 0, 1),
+    BlockInstalls("block-installs", "Block new apps", 0, 1),
     /** When the week's passes come back, as weekday * 24 + hour (0 is Sunday 00:00, 152 Saturday 08:00). */
     WeekStart("week-start", "Passes reset", 0, 7 * 24 - 1);
 
@@ -216,6 +243,7 @@ enum class Key(val id: String, val label: String, val lo: Long, val hi: Long) {
         PassMinutes -> s.passMinutes
         DelayMinutes -> s.delayMinutes
         SiteFilter -> if (s.siteFilter) 1 else 0
+        BlockInstalls -> if (s.blockInstalls) 1 else 0
         WeekStart -> s.weekDay * 24 + s.weekHour
     }
 
@@ -227,6 +255,7 @@ enum class Key(val id: String, val label: String, val lo: Long, val hi: Long) {
             PassMinutes -> s.passMinutes = v
             DelayMinutes -> s.delayMinutes = v
             SiteFilter -> s.siteFilter = v != 0L
+            BlockInstalls -> s.blockInstalls = v != 0L
             WeekStart -> {
                 s.weekDay = v / 24
                 s.weekHour = v % 24
@@ -236,14 +265,14 @@ enum class Key(val id: String, val label: String, val lo: Long, val hi: Long) {
 
     /** True when going from `from` to `to` makes Paladin weaker. */
     fun loosens(from: Long, to: Long): Boolean = when (this) {
-        DelayMinutes, SiteFilter -> to < from
+        DelayMinutes, SiteFilter, BlockInstalls -> to < from
         PassesPerWeek, PassMinutes -> to > from
         // Moving the reset either way can bring passes back early, so any move waits.
         WeekStart -> to != from
     }
 
     fun show(v: Long): String = when (this) {
-        SiteFilter -> if (v != 0L) "on" else "off"
+        SiteFilter, BlockInstalls -> if (v != 0L) "on" else "off"
         WeekStart -> "${Words.DAYS[(v / 24).coerceIn(0, 6).toInt()]} ${"%02d".format(v % 24)}:00"
         else -> v.toString()
     }
@@ -261,11 +290,12 @@ enum class Key(val id: String, val label: String, val lo: Long, val hi: Long) {
         PassMinutes -> "passes of $v minutes"
         DelayMinutes -> if (v <= 0) "an instant time lock" else "a time lock of ${Words.lockText(v)}"
         SiteFilter -> "site filter ${show(v)}"
+        BlockInstalls -> if (v != 0L) "block new apps" else "stop blocking new apps"
         WeekStart -> "passes reset ${show(v)}"
     }
 
     companion object {
-        val ALL = listOf(PassesPerWeek, PassMinutes, DelayMinutes, SiteFilter)
+        val ALL = listOf(PassesPerWeek, PassMinutes, DelayMinutes, SiteFilter, BlockInstalls)
 
         private fun norm(name: String) = asciiLower(name.trim()).replace('_', '-')
 
@@ -274,6 +304,7 @@ enum class Key(val id: String, val label: String, val lo: Long, val hi: Long) {
             "pass-minutes", "pass-length" -> PassMinutes
             "delay-minutes", "delay-hours", "delay", "time-lock" -> DelayMinutes
             "site-filter", "dns-filter" -> SiteFilter
+            "block-installs" -> BlockInstalls
             "week-start", "week-reset", "passes-reset" -> WeekStart
             else -> null
         }
@@ -292,17 +323,25 @@ sealed class Target {
     data class Rule(val rule: String) : Target()
     /** Whether a rule stays in force during passes: 1 yes, 0 no. */
     data class Keep(val rule: String) : Target()
+    /** Whether an app on a child's phone is protected: 1 yes, 0 no. */
+    data class Protect(val pkg: String) : Target()
+    /** Whether a parent allowed an app on a child's phone: 1 yes, 0 no. */
+    data class Allow(val pkg: String) : Target()
 
     fun name(): String = when (this) {
         is Of -> key.id
         is Rule -> "rule:$rule"
         is Keep -> "keep:$rule"
+        is Protect -> "protect:$pkg"
+        is Allow -> "allow:$pkg"
     }
 
     fun get(s: Settings): Long = when (this) {
         is Of -> key.get(s)
         is Rule -> s.rules[rule] ?: 0
         is Keep -> if (rule in s.keep) 1 else 0
+        is Protect -> if (pkg in s.protect) 1 else 0
+        is Allow -> if (pkg in s.allow) 1 else 0
     }
 
     fun put(s: Settings, v: Long) {
@@ -317,23 +356,29 @@ sealed class Target {
             }
             // Only a rule that's there can be kept, so a rule added again later starts without it.
             is Keep -> if (v != 0L && s.rules.containsKey(rule)) s.keep.add(rule) else s.keep.remove(rule)
+            is Protect -> if (v != 0L) s.protect.add(pkg) else s.protect.remove(pkg)
+            is Allow -> if (v != 0L) s.allow.add(pkg) else s.allow.remove(pkg)
         }
     }
 
     fun loosens(from: Long, to: Long): Boolean = when (this) {
         is Of -> key.loosens(from, to)
+        // Allowing an app is the looser way.
+        is Allow -> to > from
         else -> to < from
     }
 
     fun show(v: Long): String = when (this) {
         is Of -> key.show(v)
         is Rule -> if (v <= 0) "off" else Words.waitText(v)
-        is Keep -> if (v != 0L) "on" else "off"
+        is Keep, is Protect, is Allow -> if (v != 0L) "on" else "off"
     }
 
     /** The name as people read it: "Snapchat" for an app, the site as typed. */
     fun targetName(): String = when (this) {
         is Of -> key.label
+        is Protect -> pkg
+        is Allow -> pkg
         is Rule, is Keep -> {
             val r = if (this is Rule) rule else (this as Keep).rule
             val colon = r.indexOf(':')
@@ -346,6 +391,8 @@ sealed class Target {
     fun describe(v: Long): String {
         val r = when (this) {
             is Of -> return key.describe(v)
+            is Protect -> return if (v != 0L) "protect $pkg" else "stop protecting $pkg"
+            is Allow -> return if (v != 0L) "allow $pkg" else "block $pkg again"
             is Rule -> rule
             is Keep -> rule
         }
@@ -365,6 +412,8 @@ sealed class Target {
             val n = name.trim()
             if (n.startsWith("rule:")) return Words.ruleName(n.removePrefix("rule:"))?.let { Rule(it) }
             if (n.startsWith("keep:")) return Words.ruleName(n.removePrefix("keep:"))?.let { Keep(it) }
+            if (n.startsWith("protect:")) return Words.pkg(n.removePrefix("protect:"))?.let { Protect(it) }
+            if (n.startsWith("allow:")) return Words.pkg(n.removePrefix("allow:"))?.let { Allow(it) }
             return Key.parse(n)?.let { Of(it) }
         }
     }

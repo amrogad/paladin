@@ -233,6 +233,7 @@ class Store private constructor(private val dir: File, var meta: Meta, val event
         is Target.Of -> changeKey(t.key, value, Key.unitOf(name), now, parentOk)
         is Target.Rule -> changeRule(t.rule, value, now, parentOk)
         is Target.Keep -> changeKeep(t.rule, value, now, parentOk)
+        is Target.Protect, is Target.Allow -> changeApp(t, value, now, parentOk)
         null -> if (name.trim().startsWith("rule:") || name.trim().startsWith("keep:")) {
             "A rule is for an app or a site, named with plain letters, digits, dots or dashes."
         } else {
@@ -300,17 +301,57 @@ class Store private constructor(private val dir: File, var meta: Meta, val event
         return "Letting passes lift your $who rule waits ${Clock.left(ready - now)}. Cancel it in Pending."
     }
 
-    /** True when this change would loosen a rule, or can't be read (so a child's phone asks for the PIN either way). */
+    /** An app on a child's phone: protected, or allowed by a parent. The stricter way applies now; the looser one
+     *  waits the time lock, or applies now with a parent's say-so. */
+    private fun changeApp(t: Target, value: String, now: Long, parentOk: Boolean): String {
+        val want = onOff(value) ?: return "'$value' isn't on or off."
+        val v = view(now)
+        val current = t.get(v.settings)
+        val app = t.targetName()
+        val said = when {
+            t is Target.Protect && want == 1L -> "$app is protected."
+            t is Target.Protect -> "$app is no longer protected."
+            want == 1L -> "$app is allowed."
+            else -> "$app is no longer allowed."
+        }
+        if (want == current) return said
+        if (!t.loosens(current, want)) {
+            append(Kind.Set(t.name(), want), now)
+            return said
+        }
+        if (parentOk) {
+            append(Kind.Force(t.name(), want), now)
+            return said
+        }
+        v.requests.firstOrNull { it.what == t.describe(want) }?.let { return "Already waiting, applies in ${Clock.left(it.ready - now)}." }
+        val ready = now + v.settings.delayMinutes * 60
+        append(Kind.Loosen(t.name(), want, ready), now)
+        return "That waits ${Clock.left(ready - now)}. Cancel it in Pending."
+    }
+
+    private fun onOff(value: String): Long? = when (asciiLower(value.trim())) {
+        "on", "yes", "true", "1" -> 1L
+        "off", "no", "false", "0" -> 0L
+        else -> null
+    }
+
+    /** True when this change would loosen things, or can't be read (so a child's phone asks for the PIN either way). */
     fun ruleLoosens(name: String, value: String, now: Long): Boolean {
         val t = Target.parse(name)
         val wait = Words.parseWait(value)
-        return when {
-            t is Target.Rule && wait != null -> t.loosens(t.get(view(now).settings), wait)
-            t is Target.Keep -> {
-                val v = if (asciiLower(value.trim()) in setOf("on", "yes", "true", "1")) 1L else 0L
-                t.loosens(t.get(view(now).settings), v)
+        val s = view(now).settings
+        return when (t) {
+            is Target.Rule -> wait == null || t.loosens(t.get(s), wait)
+            is Target.Keep, is Target.Protect, is Target.Allow -> onOff(value)?.let { t.loosens(t.get(s), it) } ?: true
+            is Target.Of -> {
+                val v = when (val w = asciiLower(value.trim())) {
+                    "on", "yes", "true" -> 1L
+                    "off", "no", "false" -> 0L
+                    else -> wholeNumber(w)?.let { satMul(it, Key.unitOf(name)) }
+                }
+                v == null || t.key.loosens(t.get(s), v)
             }
-            else -> true
+            null -> true
         }
     }
 

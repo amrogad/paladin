@@ -26,6 +26,37 @@ class StoreTest {
     private fun t(x: Long) = 2_000_000_000L + x
 
     @Test
+    fun a_childs_apps_and_new_app_blocking_are_shared_settings() {
+        val s = open(temp("apps"), "kid", Settings(delayMinutes = 60))
+        // Stricter: at once.
+        assertEquals("org.example.chat is protected.", s.change("protect:org.example.chat", "on", t(10), false))
+        assertTrue(s.view(t(10)).settings.protect.contains("org.example.chat"))
+        // Looser without a parent's say-so: waits the lock.
+        assertTrue(s.change("allow:org.example.game", "on", t(20), false).contains("waits"))
+        assertFalse(s.view(t(30)).settings.allow.contains("org.example.game"))
+        assertTrue(s.view(t(20 + 3600)).settings.allow.contains("org.example.game"))
+        // A parent: at once.
+        s.change("block-installs", "off", t(4000), true)
+        assertFalse(s.view(t(4000)).settings.blockInstalls)
+        s.change("protect:org.example.chat", "off", t(4001), true)
+        assertFalse(s.view(t(4001)).settings.protect.contains("org.example.chat"))
+        assertTrue(s.ruleLoosens("allow:org.example.x", "on", t(4002)))
+        assertFalse(s.ruleLoosens("block-installs", "on", t(4002)))
+        assertTrue(s.ruleLoosens("site-filter", "off", t(4002)))
+        assertTrue(s.change("protect:not a package", "on", t(4003), true).startsWith("Unknown setting"))
+    }
+
+    @Test
+    fun the_new_settings_stay_out_of_the_json_until_used() {
+        val plain = Settings().toJson()
+        assertFalse(plain.has("block_installs") || plain.has("protect") || plain.has("allow"))
+        val used = Settings(blockInstalls = false).also { it.protect += "a.b"; it.allow += "c.d" }
+        val back = Settings.fromJson(JSONObject(used.toJson().toString()))
+        assertEquals(used, back)
+        assertEquals(Settings(), Settings.fromJson(JSONObject(plain.toString())).also { it.weekDay = Settings().weekDay; it.weekHour = Settings().weekHour })
+    }
+
+    @Test
     fun the_time_lock_counts_in_minutes_and_can_be_instant() {
         val s = open(temp("minutes"), "pc", Settings(delayMinutes = 30))
         s.change("passes-per-week", "5", t(100), false)
