@@ -8,6 +8,12 @@ Standard sets up in minutes and works on any phone, but someone determined can s
 
 Yes. Pick "My child" in the first-run tour. Loosening then needs the parent PIN instead of waiting the time lock.
 
+To manage it from your own phone, install Paladin there too and pick "A parent's phone" (or keep "Me" if you use Paladin yourself). Then pair the two: on the child's phone, More, Pair with a parent's phone (it asks for the PIN). Your phone lists the child's phone; give it your child's name, and tap it to pause it, switch its site filter, or block apps, sites and words. Changes apply at once and reach it over your home Wi-Fi.
+
+## Can a parent's phone use Paladin too?
+
+Yes. A parent's phone blocks nothing at first. Tap "Use Paladin for myself too" to set it up for yourself; it keeps managing the children's phones. To go back, pause Paladin (that waits your time lock), then tap "Stop protecting this phone".
+
 ## I build or reinstall my own apps. Do they wait every time?
 
 No. Add them under Apps, Trusted apps. Paladin remembers each one's signing key, so a reinstall signed with that key passes at once. An app with the same name and a different key waits like any new app.
@@ -34,7 +40,7 @@ Something you want to reach, just not on impulse, like a password. Locking is in
 
 ## How do two phones pair?
 
-Put both on the same Wi-Fi. On one phone, go to More, Pair a phone, Show a code. On the other, pick that phone and type the code. Pairing waits the time lock once, then stays open for an hour.
+Put both on the same Wi-Fi. On one phone, go to More, Pair a phone, Show a code. On the other, pick that phone and type the code. What each phone is for decides the rest: a child's phone gets managed by the other, and two of your own phones share one set of rules. Sharing your rules with another of your phones waits the time lock first (Ask to pair my own phone, on both), then stays open for an hour.
 
 ## Why does Paladin need accessibility?
 

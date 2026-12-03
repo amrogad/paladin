@@ -1,7 +1,7 @@
 name: paladin
 description: "Paladin for Android: blocks adult content and puts loosening behind a time lock."
 publish_to: 'none'
-version: 0.5.0+35
+version: 0.6.0+36
 
 environment:
   sdk: ^3.12.2
