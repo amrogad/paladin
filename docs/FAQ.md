@@ -1,34 +1,45 @@
 # Questions
 
-**Standard or Strong?**
-Standard sets up in minutes and works on any phone, but someone determined can switch it off in Android's Settings (Paladin says so when that happens). Strong makes Paladin the phone's device owner: it can't be switched off or uninstalled on a whim, but it needs a computer once, or a freshly reset phone.
+## Standard or Strong?
 
-**Can I use it on my child's phone?**
+Standard sets up in minutes and works on any phone, but someone determined can switch it off in Android's Settings, and Paladin says so when that happens. Strong makes Paladin the phone's device owner, so it can't be switched off or uninstalled on a whim. It needs a computer once, or a freshly reset phone.
+
+## Can I use it on my child's phone?
+
 Yes. Pick "My child" in the first-run tour. Loosening then needs the parent PIN instead of waiting the time lock.
 
-**I build or reinstall my own apps. Do they wait every time?**
-No. Add them under Apps, Trusted apps. Paladin remembers each one's signing key, so a reinstall signed with that key passes at once. An app with the same name but another key waits like any new app.
+## I build or reinstall my own apps. Do they wait every time?
 
-**One app or site pulls me in more than the rest. Can it wait longer?**
-Yes. Add your own rule under Apps. Pick an app or a site and how long unblocking it waits (a day up to 30 days, or never). A new or longer rule applies at once. Removing or shortening one waits as long as the rule itself, so a week rule can't be dropped on a two-hour lock. A paired phone follows your rules too.
+No. Add them under Apps, Trusted apps. Paladin remembers each one's signing key, so a reinstall signed with that key passes at once. An app with the same name and a different key waits like any new app.
 
-**An adult site got through.**
-Add it as a site rule; that applies at once. Report it in an issue if you're comfortable naming it.
+## One app or site pulls me in more than the rest. Can it wait longer?
 
-**Why does loosening wait?**
-Urges pass. A wait turns a weak moment into a decision you make later, with a clear head. Tightening never waits.
+Yes. Add your own rule under Apps, pick the app or site, and choose how long unblocking it waits: a day up to 30 days, or never. A new or longer rule applies at once. Removing or shortening one waits as long as the rule itself, so a week rule can't be dropped on a two-hour lock. A paired phone follows your rules too.
 
-**How do I get out if I really need to?**
-Ask to remove Paladin under More. It waits your time lock, then lets go of the phone so you can uninstall it. Nobody ends up needing a factory reset.
+## An adult site got through
 
-**What is a locked note for?**
-Something you want to be able to reach, but not on impulse, like a password. Locking is instant. Reading it means tapping Ask and waiting the time you picked; it then stays open for a day. Passes never open a note.
+Add it as a site rule, which applies at once. Report it in an issue if you're comfortable naming it.
 
-**How do two phones pair?**
-Both on the same Wi-Fi. On one phone, More, Pair a phone, Show a code. On the other, pick that phone and type the code. Pairing waits the time lock once, then stays open for an hour.
+## Why does loosening wait?
 
-**Does Paladin see what I browse?**
+Urges pass. The wait moves the decision to later, when your head is clear. Tightening never waits.
+
+## How do I get out if I really need to?
+
+Ask to remove Paladin under More. It waits your time lock, then lets go of the phone so you can uninstall it. You never need a factory reset.
+
+## What is a locked note for?
+
+Something you want to reach, just not on impulse, like a password. Locking is instant. To read it, tap Ask and wait the time you picked; it then stays open for a day. Passes never open a note.
+
+## How do two phones pair?
+
+Put both on the same Wi-Fi. On one phone, go to More, Pair a phone, Show a code. On the other, pick that phone and type the code. Pairing waits the time lock once, then stays open for an hour.
+
+## Does Paladin see what I browse?
+
 No. Nothing is logged. See [PRIVACY.md](PRIVACY.md).
 
-**Something is broken.**
-Read the home screen; it says what isn't working. Copy that into an issue. It never includes sites.
+## Something is broken
+
+The home screen says what isn't working. Copy that into an issue; it never includes sites.

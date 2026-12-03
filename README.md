@@ -5,7 +5,7 @@
 
 An Android app that blocks adult content and puts every way of loosening it behind a time lock.
 
-- Free and offline. No account, no server.
+- Free and offline, with no account and no server.
 - It never records what you browse.
 - For your own phone, or your child's, with a parent PIN instead of the lock.
 
@@ -31,7 +31,7 @@ Blocking more applies at once. Anything looser waits, so a weak moment has time 
 | --- | --- |
 | Site filter | Blocks adult sites by name in every app, through a family DNS filter. |
 | App lock | Strong only. Hides new apps until you allow them. Apps you pick can't be cleared, stopped or uninstalled. |
-| Passes | A few a week once the lock is 12 hours or more. A pass turns everything off for a while, then puts it back. 12 hours a week at most. |
+| Passes | A few a week once the lock is 12 hours or more. A pass turns protection off for a while and then puts it back, except rules you mark to stay on. 12 hours a week at most. |
 | Your own rules | Block an app or site with its own wait to unblock: a day, a week, 30 days or never. Removing a rule waits as long as the rule. |
 | Locked notes | Seal away a text, like a password. It opens after its own wait and seals itself again a day later. |
 | Pairing | Two phones share rules and passes over Wi-Fi, with a 6-digit code. Nothing goes through the internet. |
@@ -49,7 +49,7 @@ Blocking more applies at once. Anything looser waits, so a weak moment has time 
 
 ## Ways around it, and why they fail
 
-Most blockers lose to the person who installed them, at 2 a.m., phone in hand. Each row starts there.
+Most blockers lose to the person who installed them, at 2 a.m., with the phone in hand.
 
 | Trick | Why it fails |
 | --- | --- |
