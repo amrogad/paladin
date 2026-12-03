@@ -183,10 +183,9 @@ object Guard {
             Standard.apply(c)
             return
         }
-        val r = Rules.load(c)
         val on = Rules.protectionOn(c)
         val d = dpm(c)
-        val protectedApps = if (on) r.protectedApps else emptyList()
+        val protectedApps = if (on) Rules.protectedApps(c) else emptyList()
         d.setUserControlDisabledPackages(admin(c), protectedApps + c.packageName)
         val wasProtected = set(c, "uninstall_blocked")
         (wasProtected - protectedApps.toSet()).forEach { d.setUninstallBlocked(admin(c), it, false) }
@@ -197,7 +196,8 @@ object Guard {
             val rules = customRules(c)
             forgetForNewRules(c, rules)
             restoreAfterRules(c, rules)
-            if (!r.blockInstalls) {
+            allowedByParent(c, rules)
+            if (!Rules.blockInstalls(c)) {
                 // New apps aren't blocked, but apps one of the person's rules covers stay hidden.
                 val blocked = set(c, "blocked")
                 val free = blocked.filter { ruleHours(c, it, rules) == 0L }
@@ -420,7 +420,7 @@ object Guard {
         // During a pass only the rules kept in passes still hide apps.
         if (!Rules.protectionOn(c) && ruleHours(c, pkg, keptRules(c, rules)) == 0L) return
         val ruled = ruleHours(c, pkg, rules) > 0
-        if (!ruled && !Rules.load(c).blockInstalls) return
+        if (!ruled && !Rules.blockInstalls(c)) return
         val ai = try {
             c.packageManager.getApplicationInfo(pkg, PackageManager.MATCH_UNINSTALLED_PACKAGES)
         } catch (e: PackageManager.NameNotFoundException) {
@@ -457,6 +457,14 @@ object Guard {
         SYSTEM_BROWSERS.forEach { check(c, it, rules) }
         OTHER_BROWSERS.forEach { check(c, it, rules) }
         set(c, "blocked").forEach { if (visible(c, it)) hide(c, it) }
+    }
+
+    /** On a child's phone, apps a parent allowed from their phone. One of the rules still wins over an allow. */
+    private fun allowedByParent(c: Context, rules: Map<String, Long>) {
+        val allowed = set(c, "allowed")
+        for (pkg in Rules.parentAllowed(c)) {
+            if (pkg !in allowed && ruleHours(c, pkg, rules) == 0L && installed(c, pkg)) allow(c, pkg)
+        }
     }
 
     /** Takes an app back off the allowed list, so it's hidden again like any new app. */

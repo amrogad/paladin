@@ -66,6 +66,18 @@ data class Rules(
 
         fun siteFilterOn(c: Context): Boolean = Core.view(c).getJSONObject("settings").optBoolean("site_filter", true)
 
+        /** On a child's phone these are in the shared rules, where its parents manage them; elsewhere they're the
+         *  phone's own. */
+        fun blockInstalls(c: Context): Boolean =
+            if (child(c)) Core.view(c).getJSONObject("settings").optBoolean("block_installs", true) else load(c).blockInstalls
+
+        fun protectedApps(c: Context): List<String> = if (child(c)) texts(Core.view(c).getJSONObject("settings").optJSONArray("protect")) else load(c).protectedApps
+
+        /** Apps a parent allowed on this child's phone. */
+        fun parentAllowed(c: Context): List<String> = if (child(c)) texts(Core.view(c).getJSONObject("settings").optJSONArray("allow")) else emptyList()
+
+        private fun texts(a: JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.getString(it) }
+
         fun delayMinutes(c: Context): Int = Core.view(c).getJSONObject("settings").let { s ->
             if (s.has("delay_minutes")) s.optInt("delay_minutes", 24 * 60) else s.optInt("delay_hours", 24) * 60
         }
@@ -95,6 +107,11 @@ data class Rules(
             for ((app, core) in SHARED) {
                 val v = if (app == "delayMinutes") chosen.delayMinutes else if (chosen.dnsFilter) 1 else 0
                 Core.run(c, "set", "$core $v", parentOk = alone)
+            }
+            // A child's phone keeps these in its shared rules, so its parents can change them.
+            if (chosen.mode == "child") {
+                Core.run(c, "set", "block-installs ${if (chosen.blockInstalls) "on" else "off"}", parentOk = alone)
+                for (pkg in chosen.protectedApps) Core.run(c, "set", "protect:$pkg on", parentOk = alone)
             }
             // Back from a parent's phone that was paused when it stopped protecting itself.
             if (alone && Core.view(c).optBoolean("paused", false)) Core.run(c, "resume")
@@ -131,12 +148,101 @@ data class Rules(
 
         /** Changes a child's rules from the parent's phone: it applies at once, as the PIN does on the child's
          *  phone, and reaches that phone over Wi-Fi. */
-        fun kid(c: Context, group: String, action: String, value: String): String = when (action) {
-            "siteFilter" -> Core.forKid(c, group, "set", "site-filter ${if (value.toBoolean()) "on" else "off"}")
-            "rule" -> Core.forKid(c, group, "set", "rule:${value.trim()}")
-            "pause" -> Core.forKid(c, group, "pause")
-            "resume" -> Core.forKid(c, group, "resume")
-            else -> "Unknown setting."
+        fun kid(c: Context, group: String, action: String, value: String): String {
+            val v = value.trim()
+            fun named(reply: String) = reply.replace(v, kidLabels(c, group)[v] ?: AppNames.guess(v))
+            return when (action) {
+                "siteFilter" -> Core.forKid(c, group, "set", "site-filter ${if (v.toBoolean()) "on" else "off"}")
+                "blockInstalls" -> Core.forKid(c, group, "set", "block-installs ${if (v.toBoolean()) "on" else "off"}")
+                "rule" -> Core.forKid(c, group, "set", "rule:$v")
+                "protect" -> named(Core.forKid(c, group, "set", "protect:$v on"))
+                "unprotect" -> named(Core.forKid(c, group, "set", "protect:$v off"))
+                "allow" -> named(Core.forKid(c, group, "set", "allow:$v on")).let { if (it.endsWith("is allowed.")) "$it It shows on that phone when the two sync." else it }
+                "pause" -> Core.forKid(c, group, "pause")
+                "resume" -> Core.forKid(c, group, "resume")
+                else -> "Unknown setting."
+            }
+        }
+
+        /** App names on a child's phone, from its last report. */
+        private fun kidLabels(c: Context, group: String): Map<String, String> {
+            val r = Core.kidReport(c, group) ?: return emptyMap()
+            val out = HashMap<String, String>()
+            for (key in listOf("apps", "blocked")) {
+                val a = r.optJSONArray(key) ?: continue
+                for (i in 0 until a.length()) a.optJSONObject(i)?.let { o -> out[o.optString("pkg")] = o.optString("label") }
+            }
+            return out
+        }
+
+        private var reportCache: Pair<Long, JSONObject>? = null
+
+        /** What a child's phone tells the phones that manage it: its apps by name, the apps hidden on it and what
+         *  isn't working. Never what it browses. Kept for a minute, since sync asks often. */
+        @Synchronized
+        fun report(c: Context): JSONObject? {
+            if (!child(c)) return null
+            reportCache?.let { (at, r) -> if (now() - at < MINUTE) return r }
+            fun apps(list: List<Map<String, String>>) = JSONArray().also { a -> list.forEach { a.put(JSONObject(it)) } }
+            val r = JSONObject()
+                .put("apps", apps(Guard.launchable(c)))
+                .put("blocked", apps(Guard.set(c, "blocked").sorted().map { mapOf("pkg" to it, "label" to Guard.label(c, it)) }))
+                .put("problems", JSONArray(problems(c, Core.view(c))))
+                .put("owner", Guard.owner(c))
+            reportCache = now() to r
+            return r
+        }
+
+        /** A child's phone managed from here, in the same shape as [state], from the copy of its rules and its last
+         *  report. Everything changed here applies at once. */
+        fun kidState(c: Context, group: String): Map<String, Any?> {
+            val v = JSONObject(Core.forKid(c, group, "view"))
+            val s = v.getJSONObject("settings")
+            val report = Core.kidReport(c, group)
+            val labels = kidLabels(c, group)
+            fun app(pkg: String) = mapOf("pkg" to pkg, "label" to (labels[pkg] ?: AppNames.guess(pkg)))
+            val allowed = texts(s.optJSONArray("allow")).toSet()
+            val list = v.optJSONArray("devices")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } } ?: emptyList()
+            val phone = list.firstOrNull { it.optString("role") == "child" } ?: list.firstOrNull()
+            val rules = s.optJSONObject("rules") ?: JSONObject()
+            return mapOf(
+                "group" to group,
+                "phone" to phone?.let { device(it) },
+                // When the last report came, in milliseconds; null before the first.
+                "heard" to report?.optLong("heard")?.let { it * 1000 },
+                "apps" to (report?.optJSONArray("apps")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optString("pkg") }.map(::app) } ?: emptyList()),
+                "setupDone" to true,
+                "mode" to "managed",
+                "owner" to (report?.optBoolean("owner", true) ?: true),
+                "standard" to emptyMap<String, Any>(),
+                "problems" to (report?.optJSONArray("problems")?.let { texts(it) } ?: emptyList()),
+                "shieldOff" to false,
+                "on" to !v.optBoolean("off", false),
+                "paused" to v.optBoolean("paused", false),
+                "passUntil" to 0,
+                "paired" to true,
+                "peers" to v.optInt("peers", 0),
+                "devices" to emptyList<Any>(),
+                "children" to emptyList<Any>(),
+                "pairOpen" to false,
+                "rules" to mapOf(
+                    "blockInstalls" to s.optBoolean("block_installs", true),
+                    "dnsFilter" to s.optBoolean("site_filter", true),
+                    "delayMinutes" to 0,
+                ),
+                "protected" to texts(s.optJSONArray("protect")).map(::app),
+                "trusted" to emptyList<Any>(),
+                "customRules" to rules.keys().asSequence().sorted().map { k ->
+                    val (kind, name) = k.split(":", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+                    mapOf("kind" to kind, "name" to name, "hours" to rules.optLong(k))
+                }.toList(),
+                // An allow sent from here shows at once, before the child's phone reports back.
+                "blocked" to (report?.optJSONArray("blocked")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optString("pkg") } } ?: emptyList())
+                    .filter { it !in allowed }.map(::app),
+                "notesBroken" to false,
+                "notes" to emptyList<Any>(),
+                "requests" to emptyList<Any>(),
+            )
         }
 
         /** Asks to pair another of the owner's own phones: that shares the rules, so it waits the time lock. */
@@ -210,6 +316,18 @@ data class Rules(
 
         /** Changes one rule. Shared ones go to the core; the phone's own ones are handled here. */
         fun change(c: Context, key: String, value: String, pin: String?): String {
+            if (child(c) && key in setOf("blockInstalls", "protect", "unprotect")) {
+                val (name, v) = when (key) {
+                    "blockInstalls" -> "block-installs" to if (value.toBoolean()) "on" else "off"
+                    "protect" -> "protect:$value" to "on"
+                    else -> "protect:$value" to "off"
+                }
+                val parentOk = pinOk(c, pin)
+                if (!parentOk && Core.run(c, "rule-loosens", "$name $v") != "no") return "That needs the parent PIN."
+                val reply = Core.run(c, "set", "$name $v", parentOk)
+                Guard.apply(c)
+                return if (key == "blockInstalls") reply else reply.replace(value, Guard.label(c, value))
+            }
             SHARED[key]?.let { core ->
                 val v = if (key == "dnsFilter") (if (value.toBoolean()) "on" else "off") else value
                 val parentOk = child(c) && pinOk(c, pin)
@@ -572,11 +690,11 @@ data class Rules(
                 "children" to children(c),
                 "pairOpen" to pairOpen(c),
                 "rules" to mapOf(
-                    "blockInstalls" to r.blockInstalls,
+                    "blockInstalls" to blockInstalls(c),
                     "dnsFilter" to s.optBoolean("site_filter", true),
                     "delayMinutes" to (if (s.has("delay_minutes")) s.optInt("delay_minutes", 24 * 60) else s.optInt("delay_hours", 24) * 60),
                 ),
-                "protected" to r.protectedApps.map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
+                "protected" to protectedApps(c).map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
                 "trusted" to Guard.trustedApps(c).map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
                 "customRules" to Guard.customRules(c).toSortedMap().map { (k, h) ->
                     val (kind, name) = k.split(":", limit = 2).let { it[0] to it.getOrElse(1) { "" } }

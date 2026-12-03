@@ -216,6 +216,28 @@ class SyncTest {
     }
 
     @Test
+    fun a_childs_phone_reports_to_the_phone_managing_it_only() {
+        val me = store("me3")
+        val child = store("child3")
+        val em = Engine.offline(me, kids("m3"), { Role.SELF }, { false })
+        val report = org.json.JSONObject().put("apps", org.json.JSONArray().put(org.json.JSONObject().put("pkg", "org.example.game").put("label", "Game")))
+        val ec = Engine.offline(child, null, { Role.CHILD }, { false }, { report })
+        pair(em, ec)
+        val gid = child.meta.groupId!!
+        assertEquals(null, em.report(gid))
+        ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+            val other = thread { server.accept().use { em.exchange(it) } }
+            ec.syncWith(InetAddress.getLoopbackAddress(), server.localPort)
+            other.join()
+        }
+        val got = em.report(gid)!!
+        assertEquals("Game", got.getJSONArray("apps").getJSONObject(0).getString("label"))
+        assertTrue(got.getLong("heard") > 0)
+        // The child's phone never keeps one from the parent's side.
+        assertFalse(java.io.File(dirs.first { it.name.contains("child3") }, "report.json").exists())
+    }
+
+    @Test
     fun two_childrens_phones_and_unready_own_phones_dont_pair() {
         val a = store("ca")
         val b = store("cb")

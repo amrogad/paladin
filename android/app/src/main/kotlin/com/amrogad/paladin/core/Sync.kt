@@ -48,7 +48,10 @@ object Wire {
     const val MAX_OFFERS = 16
     /** 3: pairing says what each phone is for. 2: AES-GCM and J-PAKE, synced the same way. 1 was the Rust core's
      *  ChaCha20 and SPAKE2, which this build can't talk to. */
-    const val PROTOCOL = 3L
+    const val PROTOCOL = 4L
+    /** From protocol 4 on, a child's phone sends a report after the events. */
+    const val REPORTS_FROM = 4L
+    const val MAX_REPORT = 512 * 1024
 
     private val random = SecureRandom()
 
@@ -216,6 +219,9 @@ class Engine private constructor(
     private val role: () -> String,
     private val mayShare: () -> Boolean,
     private val onChange: () -> Unit,
+    /** A child's phone's report for its parents: its apps, its hidden apps and what isn't working. Never what
+     *  it browses. */
+    private val report: () -> JSONObject?,
 ) {
     private class Offer(val name: String, val device: String, val ip: String, val port: Int, val role: String, val seen: Long)
     private class Pairing(val code: String, val until: Long)
@@ -385,9 +391,29 @@ class Engine private constructor(
             runCatching { store.rememberPeer(device, short(name), role) }
             added
         }
+        if (theirs.longOr("v", 0) >= Wire.REPORTS_FROM) swapReports(s, key, store, role)
         synchronized(lastSync) { lastSync["${groupOf(store)}/$device"] = System.nanoTime() }
         if (added > 0) onChange()
         return added
+    }
+
+    /** A child's phone sends its report to the phone managing it; every other phone sends an empty one. The copy
+     *  of a child's rules keeps the last report beside it. */
+    private fun swapReports(s: Socket, key: ByteArray, store: Store, theirRole: String) {
+        val mine = if (store === home && role() == Role.CHILD) runCatching { report() }.getOrNull() else null
+        Wire.send(s, Wire.seal(key, (mine ?: JSONObject()).toString().toByteArray()))
+        val got = parseObject(String(Wire.open(key, Wire.recv(s, Wire.MAX_REPORT)), Charsets.UTF_8))
+        if (store === home || theirRole != Role.CHILD || got.length() == 0) return
+        val dir = kidsDir?.let { File(it, groupOf(store)) } ?: return
+        got.put("heard", Clock.now())
+        synchronized(store) { if (dir.isDirectory) writeAtomic(File(dir, "report.json"), got.toString().toByteArray()) }
+    }
+
+    /** The last report from a child's phone managed here, with `heard` (when it came, in seconds), or null. */
+    fun report(group: String): JSONObject? {
+        val st = kids[group] ?: return null
+        val f = kidsDir?.let { File(File(it, group), "report.json") } ?: return null
+        return synchronized(st) { readText(f) }?.let { runCatching { parseObject(it) }.getOrNull() }
     }
 
     internal fun syncWith(ip: InetAddress, port: Int, store: Store = home): Int = Socket().use { s ->
@@ -775,8 +801,8 @@ class Engine private constructor(
 
     companion object {
         /** Starts listening and beaconing. `onChange` runs after new events arrive from another device. */
-        fun start(store: Store, kidsDir: File?, role: () -> String, mayShare: () -> Boolean, onChange: () -> Unit): Engine =
-            Engine(store, kidsDir, role, mayShare, onChange).also { e ->
+        fun start(store: Store, kidsDir: File?, role: () -> String, mayShare: () -> Boolean, report: () -> JSONObject?, onChange: () -> Unit): Engine =
+            Engine(store, kidsDir, role, mayShare, onChange, report).also { e ->
                 thread(isDaemon = true, name = "paladin-sync") { e.listenSync() }
                 thread(isDaemon = true, name = "paladin-beacons") { e.beacons() }
                 thread(isDaemon = true, name = "paladin-pair") { e.listenPair() }
@@ -788,7 +814,8 @@ class Engine private constructor(
             kidsDir: File? = null,
             role: () -> String = { Role.SELF },
             mayShare: () -> Boolean = { true },
+            report: () -> JSONObject? = { null },
             onChange: () -> Unit = {},
-        ): Engine = Engine(store, kidsDir, role, mayShare, onChange)
+        ): Engine = Engine(store, kidsDir, role, mayShare, onChange, report)
     }
 }

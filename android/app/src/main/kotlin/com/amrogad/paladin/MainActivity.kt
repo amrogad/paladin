@@ -53,7 +53,7 @@ class MainActivity : FlutterActivity() {
             val pin = call.argument<String>("pin")
             try {
                 when (call.method) {
-                    "state" -> result.success(Rules.state(c))
+                    "state" -> result.success(call.argument<String>("group")?.let { Rules.kidState(c, it) } ?: Rules.state(c))
                     "openShield" -> {
                         Shield.openSettings(this)
                         result.success(true)
