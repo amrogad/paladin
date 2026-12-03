@@ -100,7 +100,9 @@ object Guard {
             Standard.apply(c)
             Tick.schedule(c)
             // The guard keeps Wi-Fi sync listening and points the site filter at each new browser.
-            if (Rules.load(c).setupDone && !Standard.released(c)) {
+            // A parent's phone blocks nothing, so it doesn't keep a guard running.
+            val r = Rules.load(c)
+            if (r.setupDone && r.mode != "parent" && !Standard.released(c)) {
                 try {
                     c.startForegroundService(Intent(c, Watch::class.java))
                 } catch (e: RuntimeException) {

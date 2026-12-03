@@ -10,8 +10,10 @@ import java.security.SecureRandom
  * The phone's own rules (who the phone is for, blocking new apps, protected apps) plus the bridge to the
  * shared rules in the core (time lock, site filter, pause), which sync with paired devices.
  * Making Paladin stricter applies at once. Loosening waits the time lock (for myself) or needs the parent PIN.
+ * A parent's phone blocks nothing itself; it manages the children's phones it's paired with.
  */
 data class Rules(
+    /** "self" (for its owner), "child" or "parent". */
     val mode: String = "self",
     val blockInstalls: Boolean = true,
     val dnsFilter: Boolean = true,
@@ -58,7 +60,9 @@ data class Rules(
 
         fun now() = System.currentTimeMillis()
 
-        fun protectionOn(c: Context): Boolean = !Core.view(c).optBoolean("off", false)
+        fun protectionOn(c: Context): Boolean = !parent(c) && !Core.view(c).optBoolean("off", false)
+
+        private fun parent(c: Context) = load(c).mode == "parent"
 
         fun siteFilterOn(c: Context): Boolean = Core.view(c).getJSONObject("settings").optBoolean("site_filter", true)
 
@@ -74,17 +78,68 @@ data class Rules(
                 if (pin == null || pin.length < 4) return "Choose a PIN of at least 4 digits."
                 setPin(c, pin)
             }
+            if (chosen.mode == "parent") {
+                // Nothing to protect here: the phone only manages the children's phones it pairs with.
+                save(c, chosen.copy(setupDone = true))
+                Core.ensureOpen(c)
+                return "Paladin is on."
+            }
             save(c, chosen.copy(setupDone = true))
+            // A phone that was let go and is set up again protects itself again.
+            Guard.prefs(c).edit().remove("released").commit()
             if (!Guard.owner(c)) Guard.setup(c)
             Core.ensureOpen(c)
-            // The tour's choices go straight in: a parent has just set them, so they apply as chosen.
+            // The tour's choices go straight in when the rules are this phone's alone: someone has just set them.
+            // Rules shared with another phone follow the usual way, so a setup can't loosen that phone at once.
+            val alone = Core.view(c).optInt("peers", 0) == 0
             for ((app, core) in SHARED) {
                 val v = if (app == "delayMinutes") chosen.delayMinutes else if (chosen.dnsFilter) 1 else 0
-                Core.run(c, "set", "$core $v", parentOk = true)
+                Core.run(c, "set", "$core $v", parentOk = alone)
             }
+            // Back from a parent's phone that was paused when it stopped protecting itself.
+            if (alone && Core.view(c).optBoolean("paused", false)) Core.run(c, "resume")
             noPasses(c)
             Guard.apply(c)
             return "Paladin is on."
+        }
+
+        /** A parent's phone starts protecting itself too: the setup tour runs again, as "Me". Stricter, so at once. */
+        fun useForMyself(c: Context): String {
+            if (!parent(c)) return "This phone is already protected."
+            save(c, load(c).copy(setupDone = false))
+            return "ok"
+        }
+
+        /** A phone that manages children's phones stops protecting itself and keeps managing them. Only while
+         *  paused, since the pause already waited the time lock. It leaves its own phones' rules too. */
+        fun stopProtecting(c: Context): String {
+            val r = load(c)
+            if (r.mode != "self") return "Only a phone set up for yourself can do that."
+            if (!Core.view(c).optBoolean("paused", false)) return "Pause Paladin first. Once it's paused, this phone can stop protecting itself."
+            if (Guard.owner(c)) Guard.remove(c) else Standard.release(c)
+            Core.run(c, "unpair")
+            save(c, r.copy(mode = "parent"))
+            return "This phone isn't protected any more. It still manages your children's phones."
+        }
+
+        // ---- a child's phone, managed from here ----
+
+        /** Changes a child's rules from the parent's phone: it applies at once, as the PIN does on the child's
+         *  phone, and reaches that phone over Wi-Fi. */
+        fun kid(c: Context, group: String, action: String, value: String): String = when (action) {
+            "siteFilter" -> Core.forKid(c, group, "set", "site-filter ${if (value.toBoolean()) "on" else "off"}")
+            "rule" -> Core.forKid(c, group, "set", "rule:${value.trim()}")
+            "pause" -> Core.forKid(c, group, "pause")
+            "resume" -> Core.forKid(c, group, "resume")
+            else -> "Unknown setting."
+        }
+
+        /** Asks to pair another of the owner's own phones: that shares the rules, so it waits the time lock. */
+        fun askPairOwn(c: Context, pin: String?): String = when {
+            parent(c) -> "A parent's phone pairs with children's phones only."
+            child(c) -> pairGate(c, pin) ?: "Pairing is open for the next hour."
+            pairOpen(c) -> "Pairing your own phones is open ${waitText(Guard.prefs(c).getLong("pair_until", 0) - now()).replaceFirst("in ", "for ")}."
+            else -> pairGate(c, pin) ?: "Pairing your own phones is open for the next hour."
         }
 
         private fun hash(pin: String, salt: String): String =
@@ -228,9 +283,10 @@ data class Rules(
             return reply.replace("Then run it with 'go ", "Then tap Do it (").replace("'.", ").")
         }
 
-        /** Removing works only while paused: the pause already waited the time lock, so it goes at once. */
+        /** Removing works only while paused: the pause already waited the time lock, so it goes at once. A parent's
+         *  phone protects nothing, so it can go any time. */
         fun remove(c: Context, pin: String?): String {
-            if (!Core.view(c).optBoolean("paused", false)) return "Pause Paladin first. Once it's paused, you can remove it."
+            if (!parent(c) && !Core.view(c).optBoolean("paused", false)) return "Pause Paladin first. Once it's paused, you can remove it."
             needPin(c, pin)?.let { return it }
             if (Guard.owner(c)) Guard.remove(c) else Standard.release(c)
             val notes = if (Notes.any(c)) " Uninstalling deletes your locked notes, so open any you still need first." else ""
@@ -414,6 +470,36 @@ data class Rules(
             if (changed) Guard.apply(c)
         }
 
+        private fun device(d: JSONObject): Map<String, Any?> = mapOf(
+            "id" to d.optString("id"),
+            "name" to d.optString("name"),
+            "label" to (if (d.isNull("label")) null else d.optString("label")),
+            "role" to (if (d.isNull("role")) null else d.optString("role")),
+            "ago" to (if (d.isNull("ago")) null else d.optInt("ago")),
+        )
+
+        /** The children's phones managed from here, each with its rules as the copy here has them. */
+        private fun children(c: Context): List<Map<String, Any?>> = Core.kids(c).mapNotNull { group ->
+            val v = try {
+                JSONObject(Core.forKid(c, group, "view"))
+            } catch (e: Exception) {
+                return@mapNotNull null
+            }
+            val list = v.optJSONArray("devices")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } } ?: emptyList()
+            val phone = list.firstOrNull { it.optString("role") == "child" } ?: list.firstOrNull() ?: return@mapNotNull null
+            val s = v.optJSONObject("settings") ?: JSONObject()
+            val rules = s.optJSONObject("rules") ?: JSONObject()
+            device(phone) + mapOf(
+                "group" to group,
+                "paused" to v.optBoolean("paused", false),
+                "siteFilter" to s.optBoolean("site_filter", true),
+                "rules" to rules.keys().asSequence().sorted().map { k ->
+                    val (kind, name) = k.split(":", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+                    mapOf("kind" to kind, "name" to name, "hours" to rules.optLong(k))
+                }.toList(),
+            )
+        }
+
         private fun describe(c: Context, r: JSONObject): String {
             val arg = r.optString("arg", r.optString("pkg"))
             return when (r.optString("kind", "app")) {
@@ -435,6 +521,7 @@ data class Rules(
         /** What isn't working, checked now, in plain words. Empty means everything is really on. */
         fun problems(c: Context, v: org.json.JSONObject): List<String> {
             val out = mutableListOf<String>()
+            if (parent(c)) return out
             if (!Guard.owner(c)) return Standard.problems(c, v)
             if (v.optBoolean("off", false)) return out
             // First, since Home shows the first problem with a button to fix it.
@@ -460,14 +547,15 @@ data class Rules(
                 waiting.add(mapOf("id" to q.getString("id"), "what" to what, "ready" to q.getLong("ready") * 1000, "auto" to q.getBoolean("auto")))
             }
             waiting.addAll(Notes.waiting(c))
+            val newer = if (Core.newerPeer(c)) listOf("Another phone runs a newer Paladin. Update this one so they keep syncing.") else emptyList()
             return mapOf(
-                "problems" to problems(c, v),
+                "problems" to problems(c, v) + newer,
                 "owner" to Guard.owner(c),
                 "tier" to if (Guard.owner(c)) "strong" else "standard",
                 "standard" to Standard.state(c),
                 // The filter is needed but Android's accessibility setting for it is off. On Standard it also guards
                 // Settings, so it's needed even with the adult filter off.
-                "shieldOff" to (!v.optBoolean("off", false) && !Standard.released(c) && !Shield.enabled(c) && (!Guard.owner(c) || s.optBoolean("site_filter", true))),
+                "shieldOff" to (!parent(c) && !v.optBoolean("off", false) && !Standard.released(c) && !Shield.enabled(c) && (!Guard.owner(c) || s.optBoolean("site_filter", true))),
                 "setupDone" to r.setupDone,
                 "mode" to r.mode,
                 "on" to !v.optBoolean("off", false),
@@ -475,12 +563,9 @@ data class Rules(
                 "passUntil" to v.optLong("passUntil", 0) * 1000,
                 "paired" to v.optBoolean("paired", false),
                 "peers" to v.optInt("peers", 0),
-                "devices" to (v.optJSONArray("devices") ?: org.json.JSONArray()).let { arr ->
-                    (0 until arr.length()).map { i ->
-                        val d = arr.getJSONObject(i)
-                        mapOf("name" to d.optString("name"), "ago" to (if (d.isNull("ago")) null else d.optInt("ago")))
-                    }
-                },
+                "devices" to (v.optJSONArray("devices") ?: JSONArray()).let { arr -> (0 until arr.length()).map { device(arr.getJSONObject(it)) } },
+                "children" to children(c),
+                "pairOpen" to pairOpen(c),
                 "rules" to mapOf(
                     "blockInstalls" to r.blockInstalls,
                     "dnsFilter" to s.optBoolean("site_filter", true),

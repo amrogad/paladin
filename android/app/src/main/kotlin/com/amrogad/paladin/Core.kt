@@ -87,6 +87,42 @@ object Core {
         mark.createNewFile()
     }
 
+    /** Runs a command on the copy of a child's rules kept here, with the parent's say-so, and sends any change
+     *  out to the child's phone at once if it was heard lately. */
+    fun forKid(c: Context, group: String, cmd: String, arg: String = ""): String = try {
+        ensureOpen(c)
+        val a = app
+        val st = a?.engine?.kid(group)
+        when {
+            a == null -> "Paladin's core isn't open."
+            st == null -> "This phone doesn't manage that phone any more."
+            else -> Commands(st, null, "a child's phone keeps its notes to itself").reply(cmd, arg, true, Clock.now()) { a.engine.peers(st) }
+                .also { if (cmd != "view") a.engine.syncNow(st) }
+        }
+    } catch (e: Throwable) {
+        "Paladin's shared rules didn't answer. Nothing was changed."
+    }
+
+    private fun <T> withEngine(c: Context, none: T, f: (Engine) -> T): T = try {
+        ensureOpen(c)
+        app?.engine?.let(f) ?: none
+    } catch (e: Throwable) {
+        none
+    }
+
+    /** The children's phones this phone manages, by group. */
+    fun kids(c: Context): List<String> = withEngine(c, emptyList()) { it.kidGroups() }
+
+    fun rename(c: Context, device: String, label: String): Boolean = withEngine(c, false) { it.rename(device, label) }
+
+    fun unmanage(c: Context, group: String): Boolean = withEngine(c, false) { it.unmanage(group) }
+
+    /** What the last pairing came to while this phone showed a code. */
+    fun pairNews(c: Context): String? = withEngine(c, null) { it.news }
+
+    /** Another phone sent rules from a newer Paladin. */
+    fun newerPeer(c: Context): Boolean = withEngine(c, false) { it.newerPeer }
+
     /** True once since the last call whenever another device sent new events. */
     fun changed(): Boolean = app?.changed?.getAndSet(false) ?: false
 

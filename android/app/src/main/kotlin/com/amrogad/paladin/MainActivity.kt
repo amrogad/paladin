@@ -21,8 +21,20 @@ class MainActivity : FlutterActivity() {
         private const val ADMIN = 42
     }
 
+    /** Wi-Fi sync hears the other phones' broadcasts only with this lock. The guard holds its own; this one covers
+     *  a parent's phone, which runs no guard, while Paladin is open. */
+    private var multicast: android.net.wifi.WifiManager.MulticastLock? = null
+
+    override fun onPause() {
+        multicast?.release()
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
+        multicast = multicast ?: (applicationContext.getSystemService(WIFI_SERVICE) as android.net.wifi.WifiManager)
+            .createMulticastLock("paladin-app").apply { setReferenceCounted(false) }
+        multicast?.acquire()
         // Opening Paladin puts everything back in line, off the main thread.
         val c = applicationContext
         Thread {
@@ -93,13 +105,43 @@ class MainActivity : FlutterActivity() {
                     }
                     "go" -> result.success(Rules.go(c, call.argument<Any>("id").toString()))
                     "cancel" -> result.success(Rules.cancel(c, call.argument<Any>("id").toString()))
-                    "pairShow" -> result.success(Rules.pairGate(c, pin) ?: Core.run(c, "pair"))
-                    "pairOffers" -> result.success(Core.run(c, "offers"))
+                    // A child's phone pairs only with the parent PIN; other phones show a code at once, and the
+                    // engine keeps two of the owner's own phones from sharing rules until that waited the lock.
+                    "pairShow" -> result.success((if (Rules.load(c).mode == "child") Rules.pairGate(c, pin) else null) ?: Core.run(c, "pair"))
+                    "pairOffers" -> result.success(
+                        org.json.JSONObject().put("offers", runCatching { org.json.JSONArray(Core.run(c, "offers")) }.getOrDefault(org.json.JSONArray())).put("news", Core.pairNews(c) ?: org.json.JSONObject.NULL).toString(),
+                    )
+                    "pairAsk" -> result.success(Rules.askPairOwn(c, pin))
+                    "rename" -> result.success(
+                        if (Core.rename(c, call.argument<String>("id")!!, call.argument<String>("name") ?: "")) "Renamed." else "That phone isn't paired with this one any more.",
+                    )
+                    "kid" -> {
+                        val group = call.argument<String>("group")!!
+                        val action = call.argument<String>("action")!!
+                        val value = call.argument<String>("value") ?: ""
+                        // A pause or rule change may sync with the child's phone; that's network work, off the main thread.
+                        val main = android.os.Handler(android.os.Looper.getMainLooper())
+                        Thread {
+                            val said = try {
+                                Rules.kid(c, group, action, value)
+                            } catch (e: RuntimeException) {
+                                "That didn't work. Nothing was changed."
+                            }
+                            main.post { result.success(said) }
+                        }.start()
+                    }
+                    "unmanage" -> result.success(if (Core.unmanage(c, call.argument<String>("group")!!)) "This phone no longer manages it. Its rules stay as they are." else "Already done.")
+                    "useForMyself" -> result.success(Rules.useForMyself(c))
+                    "stopProtecting" -> {
+                        val said = Rules.stopProtecting(c)
+                        Guard.apply(c)
+                        result.success(said)
+                    }
                     "pairJoin" -> {
                         val ip = call.argument<String>("ip")!!
                         val port = call.argument<Int>("port")!!
                         val code = call.argument<String>("code")!!.filter { it.isDigit() }
-                        val blocked = Rules.pairGate(c, pin)
+                        val blocked = if (Rules.load(c).mode == "child") Rules.pairGate(c, pin) else null
                         if (blocked != null) {
                             result.success(blocked)
                         } else {
