@@ -332,7 +332,7 @@ class _HomeState extends State<Home> {
     return [home, rules, apps, waitingTab, more];
   }
 
-  /// The person's own rules: apps or sites whose unblocking waits longer than the time lock, or never.
+  /// The person's own rules: apps, sites or words whose unblocking waits longer than the time lock, or never.
   Widget rulesCard(PaladinState st) {
     final waiting = [for (final r in st.requests) r.what.toLowerCase()];
     return PCard(
@@ -354,7 +354,11 @@ class _HomeState extends State<Home> {
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Row(
                   children: [
-                    IconTile(r.kind == 'site' ? Icons.language_rounded : Icons.apps_rounded),
+                    IconTile(switch (r.kind) {
+                      'site' => Icons.language_rounded,
+                      'word' => Icons.text_fields_rounded,
+                      _ => Icons.apps_rounded,
+                    }),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(

@@ -245,7 +245,7 @@ double bottomInset(BuildContext context) {
   return m.viewInsets.bottom > 0 ? m.viewInsets.bottom : m.viewPadding.bottom;
 }
 
-/// Asks for a new rule: app or site, its name, and the wait. Returns ("app:snapchat", "7d") or null.
+/// Asks for a new rule: an app, a site or a word, its name, and the wait. Returns ("app:snapchat", "7d") or null.
 Future<(String, String)?> addRule(BuildContext context) {
   final pal = Pal.of(context);
   return showModalBottomSheet<(String, String)>(
@@ -278,14 +278,17 @@ class _RuleSheetState extends State<RuleSheet> {
     super.dispose();
   }
 
-  /// Rule names are plain: no spaces, no web address parts.
+  /// Rule names are plain: no spaces, no web address parts. A word stays as typed, so a space in it shows.
   String get clean {
+    if (kind == 'word') return name.text.trim().toLowerCase();
     var n = name.text.trim().toLowerCase().replaceAll(' ', '');
     for (final p in ['https://', 'http://', 'www.']) {
       if (n.startsWith(p)) n = n.substring(p.length);
     }
     return n.split('/').first;
   }
+
+  bool get valid => clean.length >= 2 && !clean.contains(RegExp(r'\s'));
 
   @override
   Widget build(BuildContext context) {
@@ -299,9 +302,13 @@ class _RuleSheetState extends State<RuleSheet> {
           Text('Add a rule', style: ink(context, 22, FontWeight.w800)),
           const SizedBox(height: 20),
           Choices<String>(
-            values: const ['app', 'site'],
+            values: const ['app', 'site', 'word'],
             selected: kind,
-            label: (v) => v == 'app' ? 'An app' : 'A site',
+            label: (v) => switch (v) {
+              'app' => 'An app',
+              'site' => 'A site',
+              _ => 'A word',
+            },
             onPick: (v) => setState(() => kind = v),
           ),
           const SizedBox(height: 16),
@@ -315,7 +322,11 @@ class _RuleSheetState extends State<RuleSheet> {
                   style: ink(context, 16),
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
-                    hintText: kind == 'app' ? 'snapchat' : 'example.com',
+                    hintText: switch (kind) {
+                      'app' => 'snapchat',
+                      'site' => 'example.com',
+                      _ => 'casino',
+                    },
                     hintStyle: soft(context, 15),
                     filled: true,
                     fillColor: pal.chip,
@@ -341,7 +352,11 @@ class _RuleSheetState extends State<RuleSheet> {
             ],
           ),
           const SizedBox(height: 8),
-          Text(kind == 'app' ? 'Any app with this word in its name.' : 'The site and its subdomains.', style: soft(context, 14)),
+          Text(switch (kind) {
+            'app' => 'Any app with this word in its name.',
+            'site' => 'The site and its subdomains.',
+            _ => 'One word. Addresses and searches with it are blocked in your browsers.',
+          }, style: soft(context, 14)),
           const SizedBox(height: 24),
           Text('Unblocking waits', style: ink(context, 16, FontWeight.w700)),
           const SizedBox(height: 10),
@@ -366,7 +381,7 @@ class _RuleSheetState extends State<RuleSheet> {
             ),
           ),
           const SizedBox(height: 28),
-          PButton('Add rule', onTap: clean.length < 2 ? null : () => Navigator.pop(context, ('$kind:$clean', waits[wait].$2))),
+          PButton('Add rule', onTap: valid ? () => Navigator.pop(context, ('$kind:$clean', waits[wait].$2)) : null),
         ],
       ),
     );

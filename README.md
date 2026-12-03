@@ -21,7 +21,7 @@ Blocking more applies at once. Anything looser waits, so a weak moment has time 
 
 | Change | Applies |
 | --- | --- |
-| Block an app or site, make the lock longer | At once |
+| Block an app, site or word, make the lock longer | At once |
 | Unblock an app, shorten the lock | After the lock |
 | Pause Paladin | After the lock |
 | Remove Paladin | At once, but only while paused |
@@ -32,7 +32,7 @@ Blocking more applies at once. Anything looser waits, so a weak moment has time 
 | --- | --- |
 | Site filter | Reads your browsers' address bar on the phone and goes back from adult sites and searches. It knows about 100,000 adult sites, and adult search words in English and Arabic. |
 | App lock | Strong only. Hides new apps until you allow them. Apps you pick can't be cleared, stopped or uninstalled. |
-| Your own rules | Block an app or site with its own wait to unblock: a day, a week, 30 days or never. Removing a rule waits as long as the rule. |
+| Your own rules | Block an app, a site or a word with its own wait to unblock: a day, a week, 30 days or never. A word is blocked in addresses and searches. Removing a rule waits as long as the rule. |
 | Locked notes | Seal away a text, like a password. It opens after its own wait and seals itself again a day later. |
 | Pairing | Two phones share rules over Wi-Fi, with a 6-digit code. Nothing goes through the internet. |
 | Pause and removal | A pause turns everything off until you resume. While paused, Paladin can remove itself cleanly. |

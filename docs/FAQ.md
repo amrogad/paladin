@@ -14,11 +14,11 @@ No. Add them under Apps, Trusted apps. Paladin remembers each one's signing key,
 
 ## One app or site pulls me in more than the rest. Can it wait longer?
 
-Yes. Add your own rule under Apps, pick the app or site, and choose how long unblocking it waits: a day up to 30 days, or never. A new or longer rule applies at once. Removing or shortening one waits as long as the rule itself, so a week rule can't be dropped on a two-hour lock. A paired phone follows your rules too.
+Yes. Add your own rule under Apps, pick the app, site or word, and choose how long unblocking it waits: a day up to 30 days, or never. A new or longer rule applies at once. Removing or shortening one waits as long as the rule itself, so a week rule can't be dropped on a two-hour lock. A paired phone follows your rules too.
 
 ## An adult site got through
 
-Add it as a site rule, which applies at once. Report it in an issue if you're comfortable naming it.
+Add it as a site rule, which applies at once. If a search word brings adult results, add the word as a rule. Report the site in an issue if you're comfortable naming it.
 
 ## Why does loosening wait?
 

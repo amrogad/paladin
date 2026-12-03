@@ -301,7 +301,10 @@ List<Widget> shieldDisclosure(BuildContext context, {required bool standard}) =>
     'Paladin uses Android\'s accessibility service to read the address bar of your browsers. When the site or the search is adult, or matches one of your rules, Paladin goes back from the page.',
   ),
   if (standard) stepBody(context, 'It also reads the words on Settings screens, to step back from one that would switch Paladin off.'),
-  stepBody(context, 'Everything is checked on this phone. Nothing is saved or sent anywhere, and Paladin never reads the pages themselves, your messages or other apps.'),
+  stepBody(
+    context,
+    'Everything is checked on this phone. Nothing is saved or sent anywhere, and Paladin never reads the pages themselves, your messages or other apps.',
+  ),
 ];
 
 Widget stepTitle(BuildContext context, String t) => Text(t, style: ink(context, 30, FontWeight.w800).copyWith(letterSpacing: -0.4, height: 1.15));

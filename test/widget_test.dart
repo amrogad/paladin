@@ -17,6 +17,7 @@ void main() {
     expect(requestTitle('Remove the rule for the app snapchat'), 'Remove rule: Snapchat');
     expect(requestTitle('remove the rule for the app Snapchat'), 'Remove rule: Snapchat');
     expect(requestTitle('Allow InstaPay'), 'Allow InstaPay');
+    expect(requestTitle('the word casino never unblocks'), 'casino rule: never');
     expect(requestTitle('a 2-hour time lock'), 'Time lock: 2 hours');
     expect(requestTitle('passes of 120 minutes'), 'Pass length: 2 hours');
     expect(requestTitle('passes reset Saturday 08:00'), 'Passes reset: Saturday 08:00');
@@ -90,5 +91,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Add a rule'), findsOneWidget);
     expect(got, isNull);
+  });
+
+  testWidgets('a word rule keeps the word as typed and takes no spaces', (tester) async {
+    (String, String)? got;
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: paladinTheme(Brightness.light),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(onPressed: () async => got = await addRule(context), child: const Text('open')),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('A word'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'two words');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add rule'));
+    await tester.pumpAndSettle();
+    expect(got, isNull);
+    await tester.enterText(find.byType(TextField), ' Casino ');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add rule'));
+    await tester.pumpAndSettle();
+    expect(got, ('word:casino', '7d'));
   });
 }

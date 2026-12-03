@@ -131,13 +131,15 @@ object Words {
         return t
     }
 
-    /** "app:Snapchat" becomes "app:snapchat". Null when the kind isn't app or site, or the name has odd signs. */
+    /** "app:Snapchat" becomes "app:snapchat". Null when the kind isn't app, site or word, or the name has odd signs.
+     *  A word is one whole word, in any language, that the site filter blocks in addresses and searches. */
     fun ruleName(s: String): String? {
         val t = s.trim()
         val colon = t.indexOf(':')
         if (colon < 0) return null
         val kind = asciiLower(t.substring(0, colon).trim())
         var target = asciiLower(t.substring(colon + 1).trim())
+        if (kind == "word") return if (target.length in 2..100 && target.all { it.isLetterOrDigit() }) "word:$target" else null
         target = trimAll(trimAll(trimAll(target, "https://"), "http://"), "www.").trimEnd('/')
         val plain = target.all { (it in 'a'..'z') || (it in 'A'..'Z') || (it in '0'..'9') || it in "._-" }
         val tidy = !target.startsWith('.') && !target.endsWith('.') && !target.contains("..")

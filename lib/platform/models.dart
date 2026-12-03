@@ -11,7 +11,7 @@ class App {
   final String label;
 }
 
-/// One of the person's own rules: an app or site whose unblocking waits [hours] (never at [ruleNever]).
+/// One of the person's own rules: an app, site or word whose unblocking waits [hours] (never at [ruleNever]).
 class Rule {
   const Rule(this.kind, this.name, this.hours);
   final String kind;
@@ -142,13 +142,13 @@ String capitalized(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring
 String requestTitle(String what) {
   final w = what.trim();
   final l = w.toLowerCase();
-  RegExpMatch? m = RegExp(r'^remove the rule for the (app|site) (\S+)$').firstMatch(l);
+  RegExpMatch? m = RegExp(r'^remove the rule for the (app|site|word) (\S+)$').firstMatch(l);
   if (m != null) return 'Remove rule: ${m.group(1) == 'app' ? capitalized(m.group(2)!) : m.group(2)!}';
-  m = RegExp(r'^the (app|site) (\S+) waits (.+) to unblock$').firstMatch(l);
+  m = RegExp(r'^the (app|site|word) (\S+) waits (.+) to unblock$').firstMatch(l);
   if (m != null) return '${m.group(1) == 'app' ? capitalized(m.group(2)!) : m.group(2)!} rule: ${m.group(3)}';
-  m = RegExp(r'^the (app|site) (\S+) never unblocks$').firstMatch(l);
+  m = RegExp(r'^the (app|site|word) (\S+) never unblocks$').firstMatch(l);
   if (m != null) return '${m.group(1) == 'app' ? capitalized(m.group(2)!) : m.group(2)!} rule: never';
-  m = RegExp(r'^passes lift the rule for the (app|site) (\S+)$').firstMatch(l);
+  m = RegExp(r'^passes lift the rule for the (app|site|word) (\S+)$').firstMatch(l);
   if (m != null) return 'Let passes lift: ${m.group(1) == 'app' ? capitalized(m.group(2)!) : m.group(2)!}';
   m = RegExp(r'^read the note "(.+)"$').firstMatch(l);
   if (m != null) return 'Read note: ${RegExp(r'"(.+)"$').firstMatch(w)!.group(1)}';
