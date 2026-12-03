@@ -601,12 +601,21 @@ object Guard {
         d.clearDeviceOwnerApp(c.packageName)
     }
 
-    fun label(c: Context, pkg: String): String = try {
-        val pm = c.packageManager
-        pm.getApplicationLabel(pm.getApplicationInfo(pkg, PackageManager.MATCH_UNINSTALLED_PACKAGES)).toString()
-    } catch (e: PackageManager.NameNotFoundException) {
-        // Not installed: only the full package name says which app it is (com.reddit.frontpage, not "Frontpage").
-        pkg
+    /** The app's own name. It's saved each time it's read, so the name stays right after the app is uninstalled. */
+    fun label(c: Context, pkg: String): String {
+        val saved = "name:$pkg"
+        return try {
+            val pm = c.packageManager
+            val name = pm.getApplicationLabel(pm.getApplicationInfo(pkg, PackageManager.MATCH_UNINSTALLED_PACKAGES)).toString()
+            if (name.isNotBlank() && name != pkg) {
+                if (prefs(c).getString(saved, null) != name) prefs(c).edit().putString(saved, name).apply()
+                name
+            } else {
+                prefs(c).getString(saved, null) ?: AppNames.guess(pkg)
+            }
+        } catch (e: PackageManager.NameNotFoundException) {
+            prefs(c).getString(saved, null) ?: AppNames.guess(pkg)
+        }
     }
 
     /** Apps someone could pick to protect: everything with a launcher icon, except Paladin. */
