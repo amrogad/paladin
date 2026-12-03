@@ -116,7 +116,12 @@ data class Rules(
             val r = load(c)
             if (r.mode != "self") return "Only a phone set up for yourself can do that."
             if (!Core.view(c).optBoolean("paused", false)) return "Pause Paladin first. Once it's paused, this phone can stop protecting itself."
-            if (Guard.owner(c)) Guard.remove(c) else Standard.release(c)
+            if (Guard.owner(c)) {
+                Guard.remove(c)
+            } else {
+                Standard.release(c)
+                c.stopService(android.content.Intent(c, Watch::class.java))
+            }
             Core.run(c, "unpair")
             save(c, r.copy(mode = "parent"))
             return "This phone isn't protected any more. It still manages your children's phones."
