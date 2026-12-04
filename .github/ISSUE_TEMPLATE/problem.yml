@@ -17,6 +17,12 @@ body:
     attributes:
       label: Tier
       options: [Standard, Strong]
+  - type: dropdown
+    id: language
+    attributes:
+      label: Paladin's language
+      description: A wrong or missing translation counts as a problem too.
+      options: [English, Arabic, Spanish, French]
   - type: textarea
     id: what
     attributes:
