@@ -5,24 +5,53 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
+import android.util.Log
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 
 /**
  * Paladin's site filter, through Android's accessibility service. In browsers it reads only the address bar: an
- * adult site or search, or one of the person's own site or word rules, sends the browser back. On the Standard
+ * adult site or search, or one of the person's own site or word rules, gets a blocked page over it, leaving the
+ * address bar free so another address can be opened. On the Standard
  * tier it also steps back from a Settings screen that would switch Paladin off. Nothing it reads is kept.
  */
 class Shield : AccessibilityService() {
     private var lastBack = 0L
-    private var lastLeave = 0L
     /** The address bar's id that worked in each browser. */
     private val bars = HashMap<String, String>()
+    /** Whether each browser's address was blocked when it was last read, for when its bar is out of view. */
+    private val blockedIn = HashMap<String, Boolean>()
     @Volatile private var browsers: Set<String> = emptySet()
+    private var cover: View? = null
+    private var coverIn: String? = null
+    private var coverAt = Rect()
+    private val main = Handler(Looper.getMainLooper())
+    /** A safety net: the blocked page never stays over anything but the browser it covers. */
+    private val stillThere = object : Runnable {
+        override fun run() {
+            if (cover == null) return
+            val active = rootInActiveWindow?.packageName?.toString()
+            if (active != null && active != coverIn && active !in KEEP_COVER) hideCover() else main.postDelayed(this, 1000)
+        }
+    }
 
 
     override fun onServiceConnected() {
@@ -35,38 +64,164 @@ class Shield : AccessibilityService() {
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
+        hideCover()
         running = null
         return super.onUnbind(intent)
     }
 
-    /** Events come only from Settings and the browsers on the phone. */
+    /** Events come only from Settings and the browsers on the phone, and from every app while a blocked page is
+     *  up, so it goes the moment another app comes to the front. */
     private fun watch() {
         browsers = browsers(this)
         serviceInfo?.let {
-            it.packageNames = (SETTINGS_APPS + browsers).toTypedArray()
+            it.packageNames = if (cover != null) null else (SETTINGS_APPS + browsers).toTypedArray()
             serviceInfo = it
         }
     }
 
     override fun onAccessibilityEvent(e: AccessibilityEvent) {
+        if (e.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+            // The keyboard came or went: the blocked page makes room for it.
+            coverIn?.let { showCover(it, coverAt) }
+            return
+        }
         if (e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && e.eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) return
-        when (val pkg = e.packageName?.toString() ?: return) {
+        val pkg = e.packageName?.toString() ?: return
+        when (pkg) {
             in SETTINGS_APPS -> guardSettings()
             in browsers -> checkAddress(pkg)
+        }
+        if (cover != null && pkg !in browsers) {
+            val active = rootInActiveWindow?.packageName?.toString()
+            if (active != null && active != coverIn && active !in KEEP_COVER) hideCover()
         }
     }
 
     private fun checkAddress(pkg: String) {
         val now = live(this)
-        if (!now.on) return
+        if (!now.on) {
+            hideCover()
+            return
+        }
         val root = rootInActiveWindow ?: return
         if (root.packageName?.toString() != pkg) return
-        val bar = bar(root, pkg) ?: return
-        // While the person types, nothing is checked; the page they open is.
-        if (bar.isFocused || bar.isShowingHintText) return
-        val text = bar.text?.toString() ?: return
-        if (check.blocks(text, now.filter, now.sites, now.words)) leave()
+        val bar = bar(root, pkg)
+        if (bar == null) {
+            // The bar is out of view (scrolled away, or a video full screen): the last answer for this browser stands.
+            if (blockedIn[pkg] == true && cover == null) showCover(pkg, coverAt)
+            return
+        }
+        // While the person types a new address, the answer stays as it was; the page they open is checked.
+        if (bar.isFocused) {
+            if (cover != null) showCover(pkg, Rect().also { bar.getBoundsInScreen(it) })
+            return
+        }
+        val text = if (bar.isShowingHintText) null else bar.text?.toString()
+        val blocked = text != null && check.blocks(text, now.filter, now.sites, now.words)
+        blockedIn[pkg] = blocked
+        if (!blocked) {
+            hideCover()
+            return
+        }
+        val at = Rect()
+        bar.getBoundsInScreen(at)
+        showCover(pkg, at)
     }
+
+    /** The blocked page: over the page itself, leaving the browser's address bar free above or below it. */
+    private fun showCover(pkg: String, bar: Rect) {
+        val wm = getSystemService(WindowManager::class.java)
+        val screen = wm.currentWindowMetrics.bounds
+        val gap = dp(12)
+        val lp = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.OPAQUE,
+        )
+        lp.gravity = Gravity.TOP or Gravity.START
+        lp.width = screen.width()
+        lp.fitInsetsTypes = 0
+        // Never over the keyboard, so another address can be typed.
+        val bottom = windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+            ?.let { Rect().also { r -> it.getBoundsInScreen(r) }.top } ?: screen.height()
+        when {
+            bar.isEmpty -> {
+                lp.y = 0
+                lp.height = bottom
+            }
+            bar.centerY() < screen.height() / 2 -> {
+                lp.y = bar.bottom + gap
+                lp.height = (bottom - lp.y).coerceAtLeast(0)
+            }
+            else -> {
+                lp.y = 0
+                lp.height = (bar.top - gap).coerceAtLeast(0)
+            }
+        }
+        coverAt = Rect(bar)
+        coverIn = pkg
+        val view = cover
+        if (view != null) {
+            val was = view.layoutParams as WindowManager.LayoutParams
+            if (was.y != lp.y || was.height != lp.height) wm.updateViewLayout(view, lp)
+            return
+        }
+        val v = coverView()
+        wm.addView(v, lp)
+        cover = v
+        Log.i(Guard.TAG, "page blocked in $pkg")
+        watch()
+        main.postDelayed(stillThere, 1000)
+    }
+
+    private fun hideCover() {
+        val view = cover ?: return
+        cover = null
+        coverIn = null
+        main.removeCallbacks(stillThere)
+        Log.i(Guard.TAG, "blocked page gone")
+        try {
+            getSystemService(WindowManager::class.java).removeView(view)
+        } catch (e: IllegalArgumentException) {
+        }
+        watch()
+    }
+
+    private fun coverView(): View {
+        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val ink = Color.parseColor(if (night) "#E8ECF5" else "#141B2D")
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.parseColor(if (night) "#0E1320" else "#EFF4FC"))
+            setPadding(dp(32), dp(32), dp(32), dp(32))
+            addView(TextView(context).apply {
+                setText(R.string.page_blocked)
+                setTextColor(ink)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+                gravity = Gravity.CENTER
+            })
+            addView(TextView(context).apply {
+                setText(R.string.block_hint)
+                setTextColor(ink)
+                alpha = 0.7f
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                gravity = Gravity.CENTER
+                setPadding(0, dp(12), 0, dp(24))
+            })
+            addView(Button(context).apply {
+                setText(R.string.block_back)
+                setTextColor(Color.WHITE)
+                isAllCaps = false
+                setBackgroundColor(Color.parseColor("#2563EB"))
+                setPadding(dp(28), dp(12), dp(28), dp(12))
+                setOnClickListener { performGlobalAction(GLOBAL_ACTION_BACK) }
+            })
+        }
+    }
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     private fun bar(root: AccessibilityNodeInfo, pkg: String): AccessibilityNodeInfo? {
         val known = bars[pkg]
@@ -76,16 +231,6 @@ class Shield : AccessibilityService() {
             return n
         }
         return null
-    }
-
-    /** Back from the page. If it's still there a moment later (a new tab has nothing to go back to), home. */
-    private fun leave() {
-        val now = SystemClock.uptimeMillis()
-        if (now - lastLeave < 800) return
-        val again = now - lastLeave < 4000
-        lastLeave = now
-        performGlobalAction(if (again) GLOBAL_ACTION_HOME else GLOBAL_ACTION_BACK)
-        Toast.makeText(this, R.string.page_blocked, Toast.LENGTH_SHORT).show()
     }
 
     /** Standard tier only: a Settings screen that would switch Paladin off steps back to where it was. */
@@ -122,6 +267,8 @@ class Shield : AccessibilityService() {
             "com.android.settings", "com.miui.securitycenter", "com.samsung.android.lool",
             "com.google.android.packageinstaller", "com.android.packageinstaller", "com.miui.packageinstaller",
         )
+        /** Windows that can sit over a browser without the blocked page going: the status bar and notifications. */
+        private val KEEP_COVER = setOf("com.android.systemui")
         private val OFF_WORDS = listOf(
             "turn off", "uninstall", "force stop", "deactivate", "use paladin", "stop paladin", "clear storage", "clear data", "remove",
         )
@@ -139,7 +286,7 @@ class Shield : AccessibilityService() {
         /** The rules or the apps changed: read the rules again, and watch any new browser. */
         fun changed() {
             live = null
-            running?.watch()
+            running?.let { s -> s.main.post { s.watch() } }
         }
 
         private fun live(c: Context): Live {

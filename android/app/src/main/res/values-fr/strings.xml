@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="shield_description">Le filtre de sites de Paladin. Il lit la barre d\'adresse de tes navigateurs et revient en arrière depuis les sites et recherches pour adultes, et depuis les sites et mots de tes propres règles. En configuration Standard, il quitte aussi un écran de Paramètres qui désactiverait Paladin. Tout est vérifié sur ce téléphone : rien n\'est enregistré ni envoyé, et il ne lit jamais les pages elles-mêmes ni les autres apps.</string>
+    <string name="shield_description">Le filtre de sites de Paladin. Il lit la barre d\'adresse de tes navigateurs et couvre d\'une page de blocage les sites et recherches pour adultes, ainsi que les sites et mots de tes propres règles. En configuration Standard, il quitte aussi un écran de Paramètres qui désactiverait Paladin. Tout est vérifié sur ce téléphone : rien n\'est enregistré ni envoyé, et il ne lit jamais les pages elles-mêmes ni les autres apps.</string>
     <string name="page_blocked">Paladin a bloqué cette page.</string>
+    <string name="block_hint">Reviens en arrière ou ouvre une autre adresse.</string>
+    <string name="block_back">Retour</string>
     <string name="settings_blocked">Désactiver Paladin attend ton verrou temporel. Mets-le en pause dans Paladin.</string>
     <string name="guard_channel">Garde</string>
     <string name="guard_on">Paladin est actif</string>

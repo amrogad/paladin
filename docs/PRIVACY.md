@@ -10,7 +10,7 @@ Paladin collects nothing. There is no account, no server and no analytics.
 
 ## The site filter
 
-The site filter uses Android's accessibility service to read the address bar of your browsers. It checks the address and any search words against a list built into the app, on the phone, and forgets them at once. It never reads the pages themselves, your messages or other apps. On the Standard setup it also reads the words on Settings screens, only to step back from one that would switch Paladin off.
+The site filter uses Android's accessibility service to read the address bar of your browsers. It checks the address and any search words against a list built into the app, on the phone, and forgets them at once. It never reads the pages themselves, your messages or other apps. While its blocked page is showing, it also checks which app is in front, only to take the page away when you leave the browser. On the Standard setup it also reads the words on Settings screens, only to step back from one that would switch Paladin off.
 
 ## What leaves the phone
 

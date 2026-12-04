@@ -54,6 +54,11 @@ object Guard {
         "com.android.chrome", "com.mi.globalbrowser", "com.android.browser", "com.sec.android.app.sbrowser",
         "com.heytap.browser", "com.huawei.browser", "com.hihonor.baidu.browser", "com.opera.browser",
     )
+    /** Browsers whose address bar the site filter reads (Chrome and the browsers built on it). They're treated like any
+     *  other app; other browsers stay hidden unless allowed through a request that waited. */
+    private val FILTERED_BROWSERS = setOf(
+        "com.android.chrome", "org.chromium.chrome", "com.brave.browser", "com.kiwibrowser.browser", "com.vivaldi.browser",
+    )
     /** Browsers that older versions gave managed settings to. Paladin's own filter does that work now. */
     private val CONFIGURED_BROWSERS = listOf(BROWSER, "com.microsoft.emmx")
 
@@ -310,7 +315,7 @@ object Guard {
             } catch (e: PackageManager.NameNotFoundException) {
                 null
             }
-            ai != null && ai.flags and ApplicationInfo.FLAG_SYSTEM != 0 && pkg !in SYSTEM_BROWSERS && pkg !in OTHER_BROWSERS
+            ai != null && ai.flags and ApplicationInfo.FLAG_SYSTEM != 0 && !browser(pkg)
         }.toSet()
         if (free.isEmpty()) return
         free.forEach { dpm(c).setApplicationHidden(admin(c), it, false) }
@@ -336,12 +341,12 @@ object Guard {
         }
     }
 
-    fun browser(pkg: String) = pkg in OTHER_BROWSERS || pkg in SYSTEM_BROWSERS
+    fun browser(pkg: String) = (pkg in OTHER_BROWSERS || pkg in SYSTEM_BROWSERS) && pkg !in FILTERED_BROWSERS
 
     fun allowed(c: Context, pkg: String, rules: Map<String, Long> = customRules(c)): Boolean {
         if (pkg == c.packageName || pkg in NEVER_HIDE) return true
         // Allowed only through a request that waited, never by having been on the phone on day one.
-        if ((pkg in OTHER_BROWSERS || pkg in SYSTEM_BROWSERS) && pkg !in set(c, "waited_ok")) return false
+        if (browser(pkg) && pkg !in set(c, "waited_ok")) return false
         if (ruleHours(c, pkg, rules) > 0 && pkg !in set(c, "waited_ok")) return false
         if (trustedSigner(c, pkg)) return true
         return set(c, "allowed").contains(pkg)
@@ -427,7 +432,7 @@ object Guard {
         } catch (e: PackageManager.NameNotFoundException) {
             return
         }
-        if (ai.flags and ApplicationInfo.FLAG_SYSTEM != 0 && pkg !in SYSTEM_BROWSERS && pkg !in OTHER_BROWSERS && !ruled) return
+        if (ai.flags and ApplicationInfo.FLAG_SYSTEM != 0 && !browser(pkg) && !ruled) return
         hide(c, pkg)
         val blocked = set(c, "blocked").apply { add(pkg) }
         prefs(c).edit().putStringSet("blocked", blocked).commit()
@@ -482,7 +487,7 @@ object Guard {
     fun allow(c: Context, pkg: String): String {
         val allowed = set(c, "allowed").apply { add(pkg) }
         val blocked = set(c, "blocked").apply { remove(pkg) }
-        val waited = set(c, "waited_ok").apply { if (pkg in OTHER_BROWSERS || pkg in SYSTEM_BROWSERS || ruleHours(c, pkg) > 0) add(pkg) }
+        val waited = set(c, "waited_ok").apply { if (browser(pkg) || ruleHours(c, pkg) > 0) add(pkg) }
         prefs(c).edit().putStringSet("allowed", allowed).putStringSet("blocked", blocked).putStringSet("waited_ok", waited).commit()
         if (owner(c)) dpm(c).setApplicationHidden(admin(c), pkg, false)
         return "${label(c, pkg)} is allowed."

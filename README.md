@@ -42,7 +42,7 @@ Blocking more applies at once. Anything looser waits, so a weak moment has time 
 
 | Feature | What it does |
 | --- | --- |
-| Site filter | Reads your browsers' address bar on the phone and goes back from adult sites and searches. It knows about 100,000 adult sites, and adult search words in English and Arabic. |
+| Site filter | Reads your browsers' address bar on the phone and puts a blocked page over adult sites and searches. It knows about 100,000 adult sites, and adult search words in English and Arabic. |
 | App lock | Strong only. Hides new apps until you allow them. Apps you pick can't be cleared, stopped or uninstalled. |
 | Blocked apps, sites and words | Block an app (Apps tab) or a site or word (Rules tab) with its own wait to unblock: a day up to 30 days. An app can be typed by name before it's installed. A word is blocked in addresses and searches. Removing one waits as long as its rule. |
 | Locked notes | Seal away a text, like a password. It opens after its own wait and seals itself again a day later. |
@@ -59,7 +59,7 @@ Blocking more applies at once. Anything looser waits, so a weak moment has time 
 | Site filter | Through Android's accessibility service | The same |
 | Turning it off | Possible in Settings for someone determined. Accessibility and device admin make it slow, and Paladin says when it happens. | Not possible, and it can't be uninstalled. Switching the site filter off in Settings hides the browsers until it's back on. |
 | New apps | Open as usual | Hidden until you allow them |
-| Browser | As it is | Locked down |
+| Browser | Any browser | Chrome and the browsers built on it. Others stay hidden unless you allow them. |
 
 ## Ways around it, and why they fail
 
@@ -79,7 +79,7 @@ Most blockers lose to the person who installed them, at 2 a.m., with the phone i
 
 - Strong needs a phone with no accounts at setup. You sign out, set it up and sign back in. Apps that can't sign out (WhatsApp) get uninstalled with their data kept, then put back.
 - The filter reads the address bar of the browsers it knows: Chrome and the browsers built on it, Samsung Internet, Firefox, Opera, DuckDuckGo and Yandex. Apps with a browser of their own inside aren't checked.
-- An adult page on a general site gets through unless its address, its search words or a rule of yours catches it. A blocked page can show for a moment before Paladin goes back.
+- An adult page on a general site gets through unless its address, its search words or a rule of yours catches it. A blocked page can show for a moment before Paladin covers it, and its sound can still play behind the cover.
 - Standard can be switched off by someone determined. It makes that slow; only Strong stops it.
 
 ## How it's built

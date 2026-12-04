@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="shield_description">Paladin\'s site filter. It reads the address bar of your browsers and goes back from adult sites and searches, and from the sites and words in your own rules. On the Standard setup it also steps back from a Settings screen that would switch Paladin off. Everything is checked on this phone: nothing is saved or sent, and it never reads the pages themselves or other apps.</string>
+    <string name="shield_description">Paladin\'s site filter. It reads the address bar of your browsers and covers adult sites and searches, and the sites and words in your own rules, with a blocked page. On the Standard setup it also steps back from a Settings screen that would switch Paladin off. Everything is checked on this phone: nothing is saved or sent, and it never reads the pages themselves or other apps.</string>
     <string name="page_blocked">Paladin blocked this page.</string>
+    <string name="block_hint">Go back, or open another address.</string>
+    <string name="block_back">Go back</string>
     <string name="settings_blocked">Switching Paladin off waits your time lock. Pause it in Paladin.</string>
     <string name="guard_channel">Guard</string>
     <string name="guard_on">Paladin is on</string>

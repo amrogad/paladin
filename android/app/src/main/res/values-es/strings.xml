@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="shield_description">El filtro de sitios de Paladin. Lee la barra de direcciones de tus navegadores y vuelve atrás desde sitios y búsquedas para adultos, y desde los sitios y palabras de tus propias reglas. En la configuración Estándar también sale de una pantalla de Ajustes que apagaría Paladin. Todo se comprueba en este teléfono: no se guarda ni se envía nada, y nunca lee las páginas en sí ni otras apps.</string>
+    <string name="shield_description">El filtro de sitios de Paladin. Lee la barra de direcciones de tus navegadores y tapa con una página de bloqueo los sitios y búsquedas para adultos, y los sitios y palabras de tus propias reglas. En la configuración Estándar también sale de una pantalla de Ajustes que apagaría Paladin. Todo se comprueba en este teléfono: no se guarda ni se envía nada, y nunca lee las páginas en sí ni otras apps.</string>
     <string name="page_blocked">Paladin bloqueó esta página.</string>
+    <string name="block_hint">Vuelve atrás o abre otra dirección.</string>
+    <string name="block_back">Volver</string>
     <string name="settings_blocked">Apagar Paladin espera tu bloqueo temporal. Ponlo en pausa en Paladin.</string>
     <string name="guard_channel">Guardia</string>
     <string name="guard_on">Paladin está activo</string>

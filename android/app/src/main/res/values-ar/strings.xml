@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="shield_description">فلتر المواقع في Paladin. يقرأ شريط العنوان في متصفحاتك ويرجع من مواقع البالغين وعمليات البحث عنها، ومن المواقع والكلمات في قواعدك. في الإعداد العادي يرجع أيضًا من أي شاشة إعدادات قد تعطّل Paladin. يتم كل الفحص على هذا الهاتف: لا يُحفظ شيء ولا يُرسل، ولا يقرأ الصفحات نفسها ولا التطبيقات الأخرى أبدًا.</string>
+    <string name="shield_description">فلتر المواقع في Paladin. يقرأ شريط العنوان في متصفحاتك ويغطي مواقع البالغين وعمليات البحث عنها، والمواقع والكلمات في قواعدك، بصفحة محظورة. في الإعداد العادي يرجع أيضًا من أي شاشة إعدادات قد تعطّل Paladin. يتم كل الفحص على هذا الهاتف: لا يُحفظ شيء ولا يُرسل، ولا يقرأ الصفحات نفسها ولا التطبيقات الأخرى أبدًا.</string>
     <string name="page_blocked">حظر Paladin هذه الصفحة.</string>
+    <string name="block_hint">ارجع، أو افتح عنوانًا آخر.</string>
+    <string name="block_back">رجوع</string>
     <string name="settings_blocked">إيقاف Paladin ينتظر قفلك الزمني. أوقفه مؤقتًا من داخل Paladin.</string>
     <string name="guard_channel">الحارس</string>
     <string name="guard_on">Paladin مفعّل</string>
