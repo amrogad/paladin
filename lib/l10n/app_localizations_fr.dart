@@ -556,6 +556,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get uninstallBody => 'Paladin ne peut être désinstallé qu’après sa mise en pause.';
 
   @override
+  String get uninstallBodyChild => 'Paladin ne peut être désinstallé qu’avec le code parental.';
+
+  @override
   String get uninstallOn => 'La protection contre la désinstallation est active.';
 
   @override

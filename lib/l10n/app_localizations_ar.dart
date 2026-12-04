@@ -571,6 +571,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get uninstallBody => 'لا يمكن إلغاء تثبيت Paladin إلا بعد إيقافه مؤقتًا.';
 
   @override
+  String get uninstallBodyChild => 'لا يمكن إلغاء تثبيت Paladin إلا برمز PIN الخاص بالوالدين.';
+
+  @override
   String get uninstallOn => 'الحماية من الإزالة مفعّلة.';
 
   @override

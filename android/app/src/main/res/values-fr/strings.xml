@@ -10,4 +10,5 @@
     <string name="admin_waits">Retirer Paladin attend ton verrou temporel. Mets-le en pause dans Paladin ; une fois en pause, tu peux le retirer.</string>
     <string name="settings_blocked_child">Désactiver Paladin demande le code parental.</string>
     <string name="admin_waits_child">Retirer Paladin demande le code parental.</string>
+    <string name="admin_explain">Pour que Paladin ne soit pas désinstallé sur un coup de tête. Pour le retirer, mets-le d’abord en pause dans Paladin.</string>
 </resources>

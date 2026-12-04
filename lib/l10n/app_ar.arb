@@ -169,6 +169,7 @@
   "switchToStrong": "للتحويل إلى الوضع القوي",
   "uninstallProtection": "الحماية من الإزالة",
   "uninstallBody": "لا يمكن إلغاء تثبيت Paladin إلا بعد إيقافه مؤقتًا.",
+  "uninstallBodyChild": "لا يمكن إلغاء تثبيت Paladin إلا برمز PIN الخاص بالوالدين.",
   "uninstallOn": "الحماية من الإزالة مفعّلة.",
   "turnItOn": "شغّلها",
   "strongTitle": "الوضع القوي يحتاج إلى حاسوب مرة واحدة",

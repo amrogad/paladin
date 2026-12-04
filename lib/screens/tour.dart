@@ -64,7 +64,7 @@ class _TourState extends State<Tour> {
     // Who the phone is for comes first. A parent's phone needs no permissions; otherwise, without device owner,
     // the Standard permissions (or the Strong steps) come next, then the rest of the tour.
     if (!widget.owner && !standardReady && page > 0) {
-      return StandardSetup(onReady: () => setState(() => standardReady = true), onBack: () => go(0));
+      return StandardSetup(onReady: () => setState(() => standardReady = true), onBack: () => go(0), child: mode == 'child');
     }
     final (body, button) = switch (page) {
       0 => (welcome(), null),
@@ -89,7 +89,13 @@ class _TourState extends State<Tour> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Strong shows the filter page only with the filter on; Standard skips the blocking and filter pages.
-              StepHeader(step: widget.owner && page == 4 && !dnsFilter ? 4 : page + 1, total: widget.owner ? (dnsFilter ? 5 : 4) : 3, onBack: back),
+              // Standard counts its own three pages after the first question: who (1), its setup (2 to 4), the time
+              // lock or PIN (5) and the summary (6).
+              StepHeader(
+                step: widget.owner ? (page == 4 && !dnsFilter ? 4 : page + 1) : (page == 0 ? 1 : page + 4),
+                total: widget.owner ? (dnsFilter ? 5 : 4) : 6,
+                onBack: back,
+              ),
               const SizedBox(height: 24),
               Expanded(child: body),
               if (error != null)
@@ -189,6 +195,7 @@ class _TourState extends State<Tour> {
       note: context.l.setPinNote,
       hint: confirming ? context.l.samePinAgain : null,
       error: pinError,
+      setting: true,
       onDone: (digits) => setState(() {
         if (!confirming) {
           firstPin = digits;

@@ -294,6 +294,7 @@
   "switchToStrong": "To switch to Strong",
   "uninstallProtection": "Uninstall protection",
   "uninstallBody": "Paladin can only be uninstalled after you pause it.",
+  "uninstallBodyChild": "Paladin can only be uninstalled with the parent PIN.",
   "uninstallOn": "Uninstall protection is on.",
   "turnItOn": "Turn it on",
   "strongTitle": "Strong mode needs a computer once",

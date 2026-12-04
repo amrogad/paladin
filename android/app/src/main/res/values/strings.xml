@@ -10,4 +10,5 @@
     <string name="admin_waits">Removing Paladin waits your time lock. Pause it in Paladin; once it\'s paused, you can remove it.</string>
     <string name="settings_blocked_child">Switching Paladin off needs the parent PIN.</string>
     <string name="admin_waits_child">Removing Paladin needs the parent PIN.</string>
+    <string name="admin_explain">So Paladin can\'t be uninstalled on a whim. To remove it, pause it in Paladin first.</string>
 </resources>

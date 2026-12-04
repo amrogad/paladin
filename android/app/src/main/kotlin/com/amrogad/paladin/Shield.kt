@@ -24,6 +24,7 @@ class Shield : AccessibilityService() {
     private val bars = HashMap<String, String>()
     @Volatile private var browsers: Set<String> = emptySet()
 
+
     override fun onServiceConnected() {
         running = this
         watch()
@@ -90,6 +91,9 @@ class Shield : AccessibilityService() {
     /** Standard tier only: a Settings screen that would switch Paladin off steps back to where it was. */
     private fun guardSettings() {
         if (Guard.owner(this) || Standard.released(this) || !Rules.protectionOn(this)) return
+        // Android's screen for turning uninstall protection on also offers Uninstall: Paladin just opened it, so let
+        // it through until protection is on.
+        if (!Protection.active(this) && SystemClock.uptimeMillis() - Protection.askedAt < 120_000) return
         val root = rootInActiveWindow ?: return
         val words = mutableListOf<String>()
         collect(root, words, 0)
@@ -172,10 +176,13 @@ class Shield : AccessibilityService() {
 object Protection {
     fun active(c: Context) = Guard.dpm(c).isAdminActive(Guard.admin(c))
 
-    fun askIntent(c: Context): Intent = Intent(android.app.admin.DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
-        .putExtra(android.app.admin.DevicePolicyManager.EXTRA_DEVICE_ADMIN, Guard.admin(c))
-        .putExtra(
-            android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-            "So Paladin can't be uninstalled in a weak moment. You can still remove it: ask in Paladin and it waits your time lock.",
-        )
+    /** When Paladin last opened Android's screen for turning protection on, in uptime milliseconds. */
+    @Volatile var askedAt = -1_000_000L
+
+    fun askIntent(c: Context): Intent {
+        askedAt = SystemClock.uptimeMillis()
+        return Intent(android.app.admin.DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+            .putExtra(android.app.admin.DevicePolicyManager.EXTRA_DEVICE_ADMIN, Guard.admin(c))
+            .putExtra(android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION, c.getString(R.string.admin_explain))
+    }
 }

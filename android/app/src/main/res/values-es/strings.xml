@@ -10,4 +10,5 @@
     <string name="admin_waits">Quitar Paladin espera tu bloqueo temporal. Ponlo en pausa en Paladin; una vez en pausa, puedes quitarlo.</string>
     <string name="settings_blocked_child">Apagar Paladin necesita el PIN parental.</string>
     <string name="admin_waits_child">Quitar Paladin necesita el PIN parental.</string>
+    <string name="admin_explain">Para que Paladin no se desinstale en un impulso. Para quitarlo, primero ponlo en pausa en Paladin.</string>
 </resources>

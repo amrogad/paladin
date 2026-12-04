@@ -1108,6 +1108,12 @@ abstract class AppLocalizations {
   /// **'Paladin can only be uninstalled after you pause it.'**
   String get uninstallBody;
 
+  /// No description provided for @uninstallBodyChild.
+  ///
+  /// In en, this message translates to:
+  /// **'Paladin can only be uninstalled with the parent PIN.'**
+  String get uninstallBodyChild;
+
   /// No description provided for @uninstallOn.
   ///
   /// In en, this message translates to:

@@ -555,6 +555,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uninstallBody => 'Paladin can only be uninstalled after you pause it.';
 
   @override
+  String get uninstallBodyChild => 'Paladin can only be uninstalled with the parent PIN.';
+
+  @override
   String get uninstallOn => 'Uninstall protection is on.';
 
   @override

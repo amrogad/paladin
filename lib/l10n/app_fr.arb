@@ -169,6 +169,7 @@
   "switchToStrong": "Pour passer en Fort",
   "uninstallProtection": "Protection contre la désinstallation",
   "uninstallBody": "Paladin ne peut être désinstallé qu’après sa mise en pause.",
+  "uninstallBodyChild": "Paladin ne peut être désinstallé qu’avec le code parental.",
   "uninstallOn": "La protection contre la désinstallation est active.",
   "turnItOn": "L'activer",
   "strongTitle": "Le mode fort demande un ordinateur une fois",
