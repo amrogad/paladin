@@ -89,7 +89,7 @@ String requestTitle(AppLocalizations l, String what) {
   if (m != null) return l.reqStopProtecting(w.substring(16));
   return switch (low) {
     'remove paladin' => l.reqRemove,
-    'pair a phone' => l.reqPair,
+    'pair another phone of yours' => l.reqPair,
     'pause' => l.reqPause,
     'stop blocking new apps' => l.reqStopBlockingNew,
     'site filter off' => l.reqSiteFilterOff,
@@ -152,9 +152,9 @@ String said(AppLocalizations l, String en) {
     'New apps are blocked until you allow them.': l.rNewAppsBlocked,
     "New apps aren't blocked any more.": l.rNewAppsNotBlocked,
     "Pause Paladin first. Once it's paused, you can remove it.": l.rPauseFirstRemove,
-    'Paladin let go of this phone. You can uninstall it now.': l.rLetGo,
-    'Paladin let go of this phone. You can uninstall it now. Uninstalling deletes your locked notes, so open any you still need first.':
-        l.rLetGoNotes,
+    'Paladin stopped protecting this phone. You can uninstall it now.': l.rLetGo,
+    'Paladin stopped protecting this phone. You can uninstall it now. Uninstalling deletes your locked notes, so open any you still need first.': l.rLetGoNotes,
+    'The parent PIN is changed.': l.rPinChanged,
     "On this phone's setup, app rules follow your other devices but can't block apps here.": l.rAppRulesHere,
     'Cancelled.': l.rCancelled,
     'That request sat ready for over a day, so it lapsed. Ask again if you still want it.': l.rLapsed,
@@ -175,8 +175,7 @@ String said(AppLocalizations l, String en) {
     'That one applies by itself.': l.rAppliesByItself,
     'Update Paladin on both phones, then pair them again.': l.rUpdateBoth,
     "Both phones are set up for a child. Pair each one with a parent's phone instead.": l.rBothChild,
-    'Pairing two of your own phones waits the time lock. On each phone, tap Ask to pair my own phone, then pair once both are ready.':
-        l.rPairOwnWaits,
+    'Pairing two of your own phones waits the time lock. On each phone, tap Ask to pair my own phone, then pair once both are ready.': l.rPairOwnWaits,
     'Paired. The two phones now share their rules.': l.rPairedShare,
     "That code didn't match. Check it and try again.": l.rCodeNoMatch,
     "That didn't work. Try pairing again.": l.rPairFailed,
@@ -192,8 +191,7 @@ String said(AppLocalizations l, String en) {
     "It's open now.": l.rNoteOpenNow,
     'Asked. It opens when the wait is over. You can cancel it in Pending.': l.rNoteAsked,
     'The note is locked.': l.rNoteIsLocked,
-    "This note can't be read on this phone anymore: the key that locked it is gone. Use your paper copy, then delete this note.":
-        l.rNoteKeyGone,
+    "This note can't be read on this phone anymore: the key that locked it is gone. Use your paper copy, then delete this note.": l.rNoteKeyGone,
     'Renamed.': l.rRenamed,
     "That phone isn't paired with this one any more.": l.rNotPairedAnyMore,
     "That didn't work. Nothing was changed.": l.rDidntWork,
@@ -216,6 +214,7 @@ String said(AppLocalizations l, String en) {
     (r'^(.+) is trusted: reinstalls signed with the same key pass at once\.$', (m) => l.rTrusted(m[1]!)),
     (r'^(.+) is no longer trusted\.$', (m) => l.rNoLongerTrusted(m[1]!)),
     (r'^(.+) is blocked again\.$', (m) => l.rBlockedAgain(m[1]!)),
+    (r'^(.+) is blocked\.$', (m) => l.rBlocked(m[1]!)),
     (r'^Pairing your own phones is open for (.+)\.$', (m) => l.rPairOwnOpenFor(_span(l, m[1]!))),
     (r'^Waiting: this happens (?:in )?(.+)\. You can cancel it until then\.$', (m) => l.rWaitingHappens(_span(l, m[1]!))),
     (r"^Already waiting, (?:in )?(.+)\. Asking again doesn't reset the clock\.$", (m) => l.rAlreadyWaitingNoReset(_span(l, m[1]!))),

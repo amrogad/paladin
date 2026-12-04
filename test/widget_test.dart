@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paladin/l10n/words.dart';
 import 'package:paladin/platform/models.dart';
+import 'package:paladin/screens/home.dart';
 import 'package:paladin/widgets/widgets.dart';
 
 final en = lookupAppLocalizations(const Locale('en'));
@@ -67,6 +69,14 @@ void main() {
     );
     expect(said(es, 'Pairing waits the time lock. That needs the parent PIN.'), 'Eso necesita el PIN parental.');
     expect(said(ar, 'Something new the app has not heard of.'), 'Something new the app has not heard of.');
+  });
+
+  test('replies about the parent PIN, blocking, removing and pairing read in every language', () {
+    expect(said(es, 'The parent PIN is changed.'), 'El PIN parental se cambió.');
+    expect(said(ar, 'Snapchat is blocked.'), 'محظور: Snapchat.');
+    expect(said(fr, 'Snapchat is blocked again.'), fr.rBlockedAgain('Snapchat'));
+    expect(said(es, 'Paladin stopped protecting this phone. You can uninstall it now.'), 'Paladin dejó de proteger este teléfono. Ya puedes desinstalarlo.');
+    expect(requestTitle(fr, 'Pair another phone of yours'), fr.reqPair);
   });
 
   test('every language has every message', () {
@@ -233,6 +243,81 @@ void main() {
     await tester.tap(find.text('Block'));
     await tester.pumpAndSettle();
     expect(got, ('app:tiktok', '7d'));
+  });
+
+  testWidgets("on a child's phone a rule blocks for good, with no wait to pick", (tester) async {
+    (String, String)? got;
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      app(
+        Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async => got = await addRule(context, kinds: const ['site', 'word'], noWait: true),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('A site'));
+    await tester.pumpAndSettle();
+    expect(find.text('7 days'), findsNothing);
+    expect(find.text('30 days'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'example.com');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Block'));
+    await tester.pumpAndSettle();
+    expect(got, ('site:example.com', 'never'));
+  });
+
+  testWidgets('the PIN pad says to write the PIN down only when choosing one', (tester) async {
+    await tester.pumpWidget(app(PinPad(title: 'Parent PIN', note: '', onDone: (_) {})));
+    expect(find.text(en.pinWriteDown), findsNothing);
+    await tester.pumpWidget(app(PinPad(title: 'Choose a PIN', note: '', setting: true, onDone: (_) {})));
+    expect(find.text(en.pinWriteDown), findsOneWidget);
+  });
+
+  group('the tabs fit the phone', () {
+    Map<String, Object?> state({bool owner = true, String mode = 'self'}) => {
+      'owner': owner,
+      'setupDone': true,
+      'mode': mode,
+      'on': true,
+      'standard': {'shield': true, 'protection': true},
+      'rules': {'blockInstalls': false, 'dnsFilter': true, 'delayMinutes': 60},
+      'protected': <Object>[],
+      'blocked': <Object>[],
+      'requests': <Object>[],
+    };
+
+    Future<List<String>> tabs(WidgetTester tester, Map<String, Object?> s) async {
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(const MethodChannel('paladin'), (call) async => call.method == 'state' ? s : '');
+      addTearDown(() => messenger.setMockMethodCallHandler(const MethodChannel('paladin'), null));
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(app(const Home()));
+      await tester.pumpAndSettle();
+      return [for (final d in tester.widgetList<NavigationDestination>(find.byType(NavigationDestination))) d.label];
+    }
+
+    testWidgets('Strong has every tab', (tester) async {
+      expect(await tabs(tester, state()), ['Home', 'Rules', 'Apps', 'Pending', 'More']);
+    });
+
+    testWidgets("Standard has no Apps tab, since it can't hide or protect apps", (tester) async {
+      expect(await tabs(tester, state(owner: false)), ['Home', 'Rules', 'Pending', 'More']);
+    });
+
+    testWidgets("a child's phone has no Pending tab, since less strict changes there need the PIN", (tester) async {
+      expect(await tabs(tester, state(mode: 'child')), ['Home', 'Rules', 'Apps', 'More']);
+    });
   });
 
   test('an app rule picked from the list reads by the app name', () {

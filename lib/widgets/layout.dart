@@ -110,7 +110,7 @@ class PCard extends StatelessWidget {
         children: [
           if (title != null) Text(title!, style: ink(context, 20, FontWeight.w800)),
           if (note != null) ...[const SizedBox(height: 4), Text(note!, style: soft(context, 14))],
-          if (title != null || note != null) const SizedBox(height: 12),
+          if ((title != null || note != null) && children.isNotEmpty) const SizedBox(height: 12),
           ...children,
         ],
       ),
@@ -145,16 +145,27 @@ class IconTile extends StatelessWidget {
   );
 }
 
-/// A list of tappable rows with a chevron, like Pause and Remove under "More".
+/// One row of a [MoreList]: a title, a line under it, and a chevron, or [trailing] (like a switch) instead.
+class MoreRow {
+  const MoreRow(this.title, {this.sub, required this.onTap, this.trailing});
+
+  final String title;
+  final String? sub;
+  final VoidCallback onTap;
+  final Widget? trailing;
+}
+
+/// A list of tappable rows, like Pause and Help under "More".
 class MoreList extends StatelessWidget {
   const MoreList({super.key, required this.rows});
 
-  final List<(String, String?, VoidCallback)> rows;
+  final List<MoreRow> rows;
 
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     return Container(
+      margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: pal.card,
         borderRadius: BorderRadius.circular(16),
@@ -163,12 +174,12 @@ class MoreList extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          for (final (i, (title, sub, onTap)) in rows.indexed) ...[
+          for (final (i, r) in rows.indexed) ...[
             if (i > 0) const Line(),
             Material(
               color: Colors.transparent,
               child: InkWell(
-                onTap: onTap,
+                onTap: r.onTap,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(18, 12, 14, 12),
                   child: Row(
@@ -177,12 +188,13 @@ class MoreList extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(title, style: ink(context, 16, FontWeight.w600)),
-                            if (sub != null) ...[const SizedBox(height: 2), Text(sub, style: soft(context, 13.5))],
+                            Text(r.title, style: ink(context, 16, FontWeight.w600)),
+                            if (r.sub != null) ...[const SizedBox(height: 2), Text(r.sub!, style: soft(context, 13.5))],
                           ],
                         ),
                       ),
-                      Icon(Icons.chevron_right_rounded, color: pal.soft),
+                      const SizedBox(width: 8),
+                      r.trailing ?? Icon(Icons.chevron_right_rounded, color: pal.soft),
                     ],
                   ),
                 ),

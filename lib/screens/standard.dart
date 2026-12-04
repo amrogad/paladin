@@ -165,21 +165,54 @@ class _StandardSetupState extends State<StandardSetup> with WidgetsBindingObserv
       stepTitle(context, context.l.strongTitle),
       stepBody(context, context.l.strongBody),
       const SizedBox(height: 20),
-      PCard(
-        children: [
-          Text(context.l.fromComputer, style: ink(context, 16, FontWeight.w700)),
-          const SizedBox(height: 6),
-          Text(context.l.strongStep1, style: soft(context, 15)),
-          Text(context.l.strongStep2, style: soft(context, 15)),
-          Text(context.l.strongStep3, style: soft(context, 15)),
-          const SizedBox(height: 8),
-          const SelectableText('adb shell dpm set-device-owner com.amrogad.paladin/.Admin', textDirection: TextDirection.ltr, style: TextStyle(fontFamily: 'monospace', fontSize: 14)),
-          const SizedBox(height: 8),
-          Text(context.l.strongStep4, style: soft(context, 15)),
-        ],
-      ),
+      PCard(children: strongStepList(context)),
     ],
   );
+}
+
+/// The one-time steps that make Paladin Strong, from a computer: in the setup, and later under More.
+List<Widget> strongStepList(BuildContext context) => [
+  Text(context.l.fromComputer, style: ink(context, 16, FontWeight.w700)),
+  const SizedBox(height: 6),
+  Text(context.l.strongStep1, style: soft(context, 15)),
+  Text(context.l.strongStep2, style: soft(context, 15)),
+  Text(context.l.strongStep3, style: soft(context, 15)),
+  const SizedBox(height: 8),
+  const SelectableText(
+    'adb shell dpm set-device-owner com.amrogad.paladin/.Admin',
+    textDirection: TextDirection.ltr,
+    style: TextStyle(fontFamily: 'monospace', fontSize: 14),
+  ),
+  const SizedBox(height: 8),
+  Text(context.l.strongStep4, style: soft(context, 15)),
+];
+
+/// Says what the filter reads before sending anyone to Android's setting, as on the setup page.
+Future<void> askToTurnOnFilter(BuildContext context, {required bool standard}) async {
+  final yes = await showModalBottomSheet<bool>(
+    context: context,
+    backgroundColor: Pal.of(context).card,
+    showDragHandle: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    builder: (c) => SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + bottomInset(c)),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(c.l.turnOnFilter, style: ink(c, 22, FontWeight.w800)),
+          ...shieldDisclosure(c, standard: standard),
+          const SizedBox(height: 24),
+          PButton(c.l.agreeTurnOn, onTap: () => Navigator.pop(c, true)),
+          const SizedBox(height: 4),
+          PButton(c.l.notNow, look: Look.plain, onTap: () => Navigator.pop(c, false)),
+        ],
+      ),
+    ),
+  );
+  if (yes == true) await Paladin.ask('openShield');
 }
 
 /// The site filter is Android's accessibility service. Google Play wants the app to say plainly what it reads
@@ -234,12 +267,7 @@ class _ShieldStepState extends State<ShieldStep> with WidgetsBindingObserver {
             children: [
               stepTitle(context, context.l.siteFilter),
               ...shieldDisclosure(context, standard: widget.standard),
-              if (on)
-                doneRow(context, context.l.filterIsOn)
-              else ...[
-                const SizedBox(height: 16),
-                Text(context.l.greyedOut, style: soft(context, 14)),
-              ],
+              if (on) doneRow(context, context.l.filterIsOn) else ...[const SizedBox(height: 16), Text(context.l.greyedOut, style: soft(context, 14))],
             ],
           ),
         ),

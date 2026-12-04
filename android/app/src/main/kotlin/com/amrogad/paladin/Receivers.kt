@@ -11,8 +11,11 @@ class Admin : DeviceAdminReceiver() {
 
     /** Standard tier: shown when someone tries to deactivate Paladin in Settings. */
     override fun onDisableRequested(c: Context, i: Intent): CharSequence =
-        if (Standard.released(c)) c.getString(R.string.admin_released)
-        else c.getString(R.string.admin_waits)
+        when {
+            Standard.released(c) -> c.getString(R.string.admin_released)
+            Rules.load(c).mode == "child" -> c.getString(R.string.admin_waits_child)
+            else -> c.getString(R.string.admin_waits)
+        }
 }
 
 class Boot : BroadcastReceiver() {

@@ -54,6 +54,28 @@ class _PhoneScreenState extends State<PhoneScreen> {
     await refresh();
   }
 
+  /// Another of the owner's phones: this phone stops sharing rules with it. Each keeps the rules it has, so it's
+  /// at once.
+  Future<void> unpair(Device p) async {
+    final l = context.l;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(l.unpairTitle(p.title)),
+        content: Text(l.unpairBody),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l.notNow)),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text(l.unpair)),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    final reply = await Paladin.call('unpair');
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(said(l, reply))));
+    Navigator.pop(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = phone;
@@ -68,9 +90,12 @@ class _PhoneScreenState extends State<PhoneScreen> {
           else if (p != null) ...[
             PhoneTitle(title: p.title, sub: [if (p.title != p.name) p.name, syncedText(context.l, p.ago)].join(' · '), onRename: () => rename(p)),
             const SizedBox(height: 20),
-            s!.child
-                ? PCard(title: context.l.managesThisPhone, children: const [])
-                : PCard(title: context.l.sharesYourRules, note: context.l.changeReaches, children: const []),
+            if (s!.child)
+              PCard(title: context.l.managesThisPhone, children: const [])
+            else ...[
+              PCard(title: context.l.sharesYourRules, note: context.l.changeReaches, children: const []),
+              MoreList(rows: [MoreRow(context.l.unpair, onTap: () => unpair(p))]),
+            ],
           ],
         ],
       ),

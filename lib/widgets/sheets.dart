@@ -7,8 +7,9 @@ import 'controls.dart';
 import 'layout.dart';
 import 'theme.dart';
 
-/// A full-screen keypad for the parent PIN. Returns the 4 digits, or null if cancelled.
-Future<String?> askPin(BuildContext context, {String? title, String? note}) {
+/// A full-screen keypad for the parent PIN. Returns the 4 digits, or null if cancelled. [setting] is for choosing
+/// a new PIN, which says to write it down.
+Future<String?> askPin(BuildContext context, {String? title, String? note, bool setting = false}) {
   return Navigator.push<String>(
     context,
     MaterialPageRoute(
@@ -19,6 +20,7 @@ Future<String?> askPin(BuildContext context, {String? title, String? note}) {
           child: PinPad(
             title: title ?? context.l.parentPin,
             note: note ?? context.l.enterParentPin,
+            setting: setting,
             top: Align(
               alignment: Alignment.centerLeft,
               child: IconButton(
@@ -36,9 +38,12 @@ Future<String?> askPin(BuildContext context, {String? title, String? note}) {
 
 /// Four boxes and a number pad. Calls [onDone] with the digits once four are in.
 class PinPad extends StatefulWidget {
-  const PinPad({super.key, required this.title, required this.note, required this.onDone, this.top, this.hint, this.error});
+  const PinPad({super.key, required this.title, required this.note, required this.onDone, this.top, this.hint, this.error, this.setting = false});
 
   final String title;
+
+  /// Choosing a new PIN: the pad says to write it down, since nothing can reset it.
+  final bool setting;
   final String note;
   final Widget? top;
   final String? hint;
@@ -126,7 +131,7 @@ class _PinPadState extends State<PinPad> {
         const SizedBox(height: 12),
         Center(
           child: Text(
-            widget.error ?? context.l.pinWriteDown,
+            widget.error ?? (widget.setting ? context.l.pinWriteDown : ''),
             textAlign: TextAlign.center,
             style: widget.error != null ? const TextStyle(color: Color(0xFFDC2626), fontSize: 14) : soft(context, 14),
           ),
@@ -273,8 +278,9 @@ double bottomInset(BuildContext context) {
 }
 
 /// Asks for a new rule of one of [kinds] (app, site, word) and its wait. Returns ("app:snapchat", "7d") or null.
-/// With [child] set, it blocks something on that child's phone: no wait, it stays until the parent takes it off.
-Future<(String, String)?> addRule(BuildContext context, {required List<String> kinds, String? child, List<App>? apps}) {
+/// With [child] set, it blocks something on that child's phone, and with [noWait] on a child's own phone: no
+/// wait, since there unblocking needs the parent PIN.
+Future<(String, String)?> addRule(BuildContext context, {required List<String> kinds, String? child, List<App>? apps, bool noWait = false}) {
   final pal = Pal.of(context);
   return showModalBottomSheet<(String, String)>(
     context: context,
@@ -283,14 +289,17 @@ Future<(String, String)?> addRule(BuildContext context, {required List<String> k
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     useSafeArea: true,
-    builder: (context) => RuleSheet(kinds: kinds, child: child, apps: apps),
+    builder: (context) => RuleSheet(kinds: kinds, child: child, apps: apps, noWait: noWait || child != null),
   );
 }
 
 class RuleSheet extends StatefulWidget {
-  const RuleSheet({super.key, required this.kinds, this.child, this.apps});
+  const RuleSheet({super.key, required this.kinds, this.child, this.apps, this.noWait = false});
 
   final List<String> kinds;
+
+  /// No wait to pick: on a child's phone, unblocking needs the parent PIN instead.
+  final bool noWait;
 
   /// The child's name, when blocking something on a child's phone.
   final String? child;
@@ -404,7 +413,7 @@ class _RuleSheetState extends State<RuleSheet> {
             ],
           ),
           if (kind == 'word') ...[const SizedBox(height: 8), Text(context.l.wordNote, style: soft(context, 14))],
-          if (widget.child == null) ...[
+          if (!widget.noWait) ...[
             const SizedBox(height: 24),
             Text(context.l.unblockingWaits, style: ink(context, 16, FontWeight.w700)),
             const SizedBox(height: 10),
@@ -430,7 +439,7 @@ class _RuleSheetState extends State<RuleSheet> {
             ),
           ],
           const SizedBox(height: 28),
-          PButton(context.l.block, onTap: valid ? () => Navigator.pop(context, ('$kind:$clean', widget.child == null ? waits[wait].$2 : 'never')) : null),
+          PButton(context.l.block, onTap: valid ? () => Navigator.pop(context, ('$kind:$clean', widget.noWait ? 'never' : waits[wait].$2)) : null),
         ],
       ),
     );
@@ -459,7 +468,13 @@ class NoteSheet extends StatefulWidget {
 }
 
 class _NoteSheetState extends State<NoteSheet> {
-  List<(String, int)> get waits => [(context.l.days(1), 24), (context.l.days(3), 72), (context.l.weeks(1), 168), (context.l.weeks(2), 336), (context.l.days(30), 720)];
+  List<(String, int)> get waits => [
+    (context.l.days(1), 24),
+    (context.l.days(3), 72),
+    (context.l.weeks(1), 168),
+    (context.l.weeks(2), 336),
+    (context.l.days(30), 720),
+  ];
   int wait = 2;
   bool hidden = true;
   final title = TextEditingController();
@@ -494,13 +509,7 @@ class _NoteSheetState extends State<NoteSheet> {
         children: [
           Text(context.l.lockNoteTitle, style: ink(context, 22, FontWeight.w800)),
           const SizedBox(height: 20),
-          TextField(
-            controller: title,
-            maxLength: 60,
-            style: ink(context, 16),
-            onChanged: (_) => setState(() {}),
-            decoration: box(context.l.noteNameHint, pal),
-          ),
+          TextField(controller: title, maxLength: 60, style: ink(context, 16), onChanged: (_) => setState(() {}), decoration: box(context.l.noteNameHint, pal)),
           const SizedBox(height: 10),
           TextField(
             controller: text,

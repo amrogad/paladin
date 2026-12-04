@@ -9,9 +9,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paladin/l10n/words.dart';
+import 'package:paladin/screens/help.dart';
 import 'package:paladin/screens/home.dart';
 import 'package:paladin/screens/pair.dart';
 import 'package:paladin/screens/phone.dart';
+import 'package:paladin/screens/tier.dart';
 import 'package:paladin/screens/tour.dart';
 import 'package:paladin/widgets/widgets.dart';
 
@@ -32,10 +34,15 @@ var filterOff = false;
 /// What the phone is for: self, child or parent.
 var mode = 'self';
 
+/// Strong (device owner) or, when false, Standard.
+var strong = true;
+
 Map<String, Object?> fakeState() {
   final now = DateTime.now().millisecondsSinceEpoch;
   return {
-    'owner': true,
+    'owner': strong,
+    'standard': {'shield': false, 'protection': true, 'released': false},
+    'tourAtStart': false,
     'setupDone': true,
     'mode': mode,
     'on': !paused,
@@ -178,6 +185,7 @@ void main() {
       }
       if (call.method == 'noteText') return 'Tr0ub4dor&3-horse-battery';
       if (call.method == 'pairOffers') return '{"offers": [{"name": "Redmi 13C", "ip": "192.168.1.9", "port": 48763, "role": "child"}], "news": null}';
+      if (call.method == 'pairShow') return '493027';
       return '';
     });
   });
@@ -237,17 +245,57 @@ void main() {
       });
     }
 
-    for (final (i, label) in ['welcome', 'guard', 'block', 'filter', 'ready'].indexed) {
+    for (final (i, label) in ['hello', 'waiting', 'mind', 'children'].indexed) {
+      testWidgets('intro $label ${b.name}', (tester) async {
+        await shoot(tester, 'tour-0${'abcd'[i]}-$label', Tour(owner: true, onDone: () {}), b, taps: List.filled(i, 'Next'));
+      });
+    }
+
+    for (final (i, label) in ['who', 'guard', 'block', 'filter', 'ready'].indexed) {
       testWidgets('tour $label ${b.name}', (tester) async {
-        await shoot(tester, 'tour-${i + 1}-$label', Tour(owner: true, onDone: () {}), b, taps: ['For me', 'Continue', 'Continue', 'Not now'].take(i).toList());
+        await shoot(
+          tester,
+          'tour-${i + 1}-$label',
+          Tour(owner: true, onDone: () {}),
+          b,
+          taps: ['Skip', 'For me', 'Continue', 'Continue', 'Not now'].take(i + 1).toList(),
+        );
       });
     }
 
     for (final (i, label) in ['choose', 'filter', 'protection'].indexed) {
       testWidgets('standard $label ${b.name}', (tester) async {
-        await shoot(tester, 'standard-${i + 1}-$label', Tour(owner: false, onDone: () {}), b, taps: ['For me', 'Standard', 'Not now'].take(i + 1).toList());
+        await shoot(
+          tester,
+          'standard-${i + 1}-$label',
+          Tour(owner: false, onDone: () {}),
+          b,
+          taps: ['Skip', 'For me', 'Standard', 'Not now'].take(i + 2).toList(),
+        );
       });
     }
+
+    for (final (i, tab) in ['Home', 'Rules', 'Pending', 'More'].indexed) {
+      testWidgets('standard home $tab ${b.name}', (tester) async {
+        strong = false;
+        addTearDown(() => strong = true);
+        await shoot(tester, 'standard-home-${i + 1}-${tab.toLowerCase()}', const Home(), b, height: 1200, taps: i == 0 ? [] : ['nav:$tab']);
+      });
+    }
+
+    testWidgets('tier standard ${b.name}', (tester) async {
+      strong = false;
+      addTearDown(() => strong = true);
+      await shoot(tester, 'more-tier-standard', const TierScreen(), b, height: 1300);
+    });
+
+    testWidgets('tier strong ${b.name}', (tester) async {
+      await shoot(tester, 'more-tier-strong', const TierScreen(), b);
+    });
+
+    testWidgets('help ${b.name}', (tester) async {
+      await shoot(tester, 'more-help', const HelpScreen(), b, height: 1700);
+    });
 
     testWidgets('filter off ${b.name}', (tester) async {
       filterOff = true;
@@ -309,8 +357,16 @@ void main() {
       await shoot(tester, 'home-2f-note-delete', const Home(), b, taps: ['nav:More', 'tip:Delete note']);
     });
 
-    testWidgets('pair ${b.name}', (tester) async {
-      await shoot(tester, 'pair', const PairScreen(), b);
+    testWidgets('pair a child ${b.name}', (tester) async {
+      await shoot(tester, 'pair-1-add-child', const PairScreen(), b);
+    });
+
+    testWidgets('own phone waits ${b.name}', (tester) async {
+      await shoot(tester, 'pair-3-own-wait', const PairScreen(purpose: 'own', delayMinutes: 24 * 60), b);
+    });
+
+    testWidgets('own phone open ${b.name}', (tester) async {
+      await shoot(tester, 'pair-4-own-open', const PairScreen(purpose: 'own', pairOpen: true), b, taps: ['Show a code']);
     });
 
     testWidgets('parent home ${b.name}', (tester) async {
@@ -333,8 +389,10 @@ void main() {
       await shoot(tester, 'parent-3-block-sheet', const Home(group: 'g1'), b, taps: ['nav:Apps', '+  Block an app']);
     });
 
-    testWidgets('add a child ${b.name}', (tester) async {
-      await shoot(tester, 'parent-4-add-child', const PairScreen(mode: 'parent'), b);
+    testWidgets('child pairs with a parent ${b.name}', (tester) async {
+      mode = 'child';
+      addTearDown(() => mode = 'self');
+      await shoot(tester, 'child-2-pair-parent', const PairScreen(purpose: 'parent'), b);
     });
 
     testWidgets('own phone ${b.name}', (tester) async {
@@ -347,18 +405,49 @@ void main() {
           testWidgets('$lang home $tab', (tester) async {
             final l = lookupAppLocalizations(Locale(lang));
             final label = [l.navHome, l.navRules, l.navApps, l.navPending, l.navMore][i];
-            await shoot(tester, '$lang-home-${i + 1}-${tab.toLowerCase()}', const Home(), b, height: 1200, taps: i == 0 ? [] : ['nav:$label'], locale: Locale(lang));
+            await shoot(
+              tester,
+              '$lang-home-${i + 1}-${tab.toLowerCase()}',
+              const Home(),
+              b,
+              height: 1200,
+              taps: i == 0 ? [] : ['nav:$label'],
+              locale: Locale(lang),
+            );
           });
         }
       }
 
       testWidgets('ar tour', (tester) async {
-        await shoot(tester, 'ar-tour-1-welcome', Tour(owner: false, onDone: () {}), b, locale: const Locale('ar'));
+        await shoot(tester, 'ar-tour-0a-hello', Tour(owner: false, onDone: () {}), b, locale: const Locale('ar'));
+      });
+
+      testWidgets('ar tour waiting', (tester) async {
+        final l = lookupAppLocalizations(const Locale('ar'));
+        await shoot(
+          tester,
+          'ar-tour-0b-waiting',
+          Tour(owner: false, onDone: () {}),
+          b,
+          taps: [l.next],
+          locale: const Locale('ar'),
+        );
       });
 
       testWidgets('ar standard filter', (tester) async {
         final l = lookupAppLocalizations(const Locale('ar'));
-        await shoot(tester, 'ar-standard-2-filter', Tour(owner: false, onDone: () {}), b, taps: [l.forMe, l.standard], locale: const Locale('ar'));
+        await shoot(
+          tester,
+          'ar-standard-2-filter',
+          Tour(owner: false, onDone: () {}),
+          b,
+          taps: [l.skip, l.forMe, l.standard],
+          locale: const Locale('ar'),
+        );
+      });
+
+      testWidgets('ar help', (tester) async {
+        await shoot(tester, 'ar-more-help', const HelpScreen(), b, height: 1900, locale: const Locale('ar'));
       });
 
       testWidgets('ar rule sheet', (tester) async {
@@ -384,12 +473,18 @@ void main() {
       await shoot(tester, 'child-1-more', const Home(), b, height: 1400, taps: ['nav:More']);
     });
 
+    testWidgets('child rule sheet ${b.name}', (tester) async {
+      mode = 'child';
+      addTearDown(() => mode = 'self');
+      await shoot(tester, 'child-3-rule-sheet', const Home(), b, taps: ['nav:Rules', '+  Block a site or word', 'A site']);
+    });
+
     testWidgets('length sheet ${b.name}', (tester) async {
-      await shoot(tester, 'home-2b-length-sheet', const Home(), b, taps: ['nav:Rules', 'Looser changes wait']);
+      await shoot(tester, 'home-2b-length-sheet', const Home(), b, taps: ['nav:Rules', 'Less strict changes wait']);
     });
 
     testWidgets('pin ${b.name}', (tester) async {
-      await shoot(tester, 'tour-2-pin', Tour(owner: true, onDone: () {}), b, taps: ['For my child', '1', '2']);
+      await shoot(tester, 'tour-2-pin', Tour(owner: true, onDone: () {}), b, taps: ['Skip', 'For my child', '1', '2']);
     });
   }
 }

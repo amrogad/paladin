@@ -98,7 +98,7 @@ class Shield : AccessibilityService() {
         if (now - lastBack < 800) return
         lastBack = now
         performGlobalAction(GLOBAL_ACTION_BACK)
-        Toast.makeText(this, R.string.settings_blocked, Toast.LENGTH_LONG).show()
+        Toast.makeText(this, if (Rules.load(this).mode == "child") R.string.settings_blocked_child else R.string.settings_blocked, Toast.LENGTH_LONG).show()
     }
 
     private fun collect(n: AccessibilityNodeInfo, out: MutableList<String>, depth: Int) {

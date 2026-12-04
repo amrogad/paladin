@@ -5,21 +5,27 @@ import '../platform/models.dart';
 import '../platform/paladin.dart';
 import '../widgets/widgets.dart';
 import 'home.dart' show appIcon;
+import 'intro.dart';
 import 'standard.dart';
 
-/// First run: who the phone is for, how loosening is guarded, and what to block.
+/// First run: the tour's pages that explain Paladin, then the setup: who the phone is for, how less strict changes
+/// are guarded, and what to block. Everything chosen here can be changed later in Rules, Apps and More.
 class Tour extends StatefulWidget {
-  const Tour({super.key, required this.owner, required this.onDone});
+  const Tour({super.key, required this.owner, required this.onDone, this.forMe = false});
 
   final bool owner;
   final VoidCallback onDone;
+
+  /// A parent's phone that starts protecting itself: straight to the "For me" setup.
+  final bool forMe;
 
   @override
   State<Tour> createState() => _TourState();
 }
 
 class _TourState extends State<Tour> {
-  int page = 0;
+  late bool introDone = widget.forMe;
+  late int page = widget.forMe ? 1 : 0;
   String mode = 'self';
   int delayMinutes = 24 * 60;
   bool blockInstalls = true;
@@ -54,6 +60,7 @@ class _TourState extends State<Tour> {
 
   @override
   Widget build(BuildContext context) {
+    if (!introDone) return Intro(firstRun: true, onDone: () => setState(() => introDone = true));
     // Who the phone is for comes first. A parent's phone needs no permissions; otherwise, without device owner,
     // the Standard permissions (or the Strong steps) come next, then the rest of the tour.
     if (!widget.owner && !standardReady && page > 0) {
@@ -71,7 +78,7 @@ class _TourState extends State<Tour> {
       _ => (ready(), (context.l.turnPaladinOn, finish)),
     };
     return PopScope(
-      canPop: page == 0,
+      canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) back();
       },
@@ -82,11 +89,7 @@ class _TourState extends State<Tour> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Strong shows the filter page only with the filter on; Standard skips the blocking and filter pages.
-              StepHeader(
-                step: widget.owner && page == 4 && !dnsFilter ? 4 : page + 1,
-                total: widget.owner ? (dnsFilter ? 5 : 4) : 3,
-                onBack: page == 0 ? null : back,
-              ),
+              StepHeader(step: widget.owner && page == 4 && !dnsFilter ? 4 : page + 1, total: widget.owner ? (dnsFilter ? 5 : 4) : 3, onBack: back),
               const SizedBox(height: 24),
               Expanded(child: body),
               if (error != null)
@@ -103,6 +106,11 @@ class _TourState extends State<Tour> {
   }
 
   void back() {
+    // Back from the first question goes to the tour's pages.
+    if (page == 0) {
+      setState(() => introDone = false);
+      return;
+    }
     if (page == 1 && mode == 'child' && firstPin != null) {
       setState(() {
         firstPin = null;
@@ -165,14 +173,8 @@ class _TourState extends State<Tour> {
     return ListView(
       padding: EdgeInsets.zero,
       children: [
-        const SizedBox(height: 16),
-        const Align(alignment: Alignment.centerLeft, child: Logo(height: 50)),
-        const SizedBox(height: 36),
-        title(context.l.welcome),
-        body(context.l.welcomeBody),
-        const SizedBox(height: 48),
-        Text(context.l.howUse, style: ink(context, 19, FontWeight.w800)),
-        const SizedBox(height: 14),
+        title(context.l.howUse),
+        const SizedBox(height: 24),
         who('self', Icons.person_outline_rounded, context.l.forMe, context.l.forMeNote),
         who('child', Icons.family_restroom_rounded, context.l.forChild, context.l.forChildNote),
         who('parent', Icons.supervisor_account_rounded, context.l.manageChildren, context.l.manageChildrenNote),
@@ -297,11 +299,12 @@ class _TourState extends State<Tour> {
   }
 
   Widget ready() {
+    // Standard can't hide or protect apps, so it never asked about them.
     final rows = [
       if (mode == 'child') (context.l.looserChanges, context.l.needPin) else (context.l.timeLock, lengthText(context.l, delayMinutes)),
-      (context.l.blockNewApps, capitalized(blockInstalls ? context.l.on : context.l.off)),
+      if (widget.owner) (context.l.blockNewApps, capitalized(blockInstalls ? context.l.on : context.l.off)),
       (context.l.filterAdultSites, capitalized(dnsFilter ? context.l.on : context.l.off)),
-      if (protectedApps.isNotEmpty) (context.l.protectedApps, protectedApps.map((a) => a.label).join(', ')),
+      if (widget.owner && protectedApps.isNotEmpty) (context.l.protectedApps, protectedApps.map((a) => a.label).join(', ')),
     ];
     return ListView(
       padding: EdgeInsets.zero,
@@ -310,7 +313,7 @@ class _TourState extends State<Tour> {
         const Align(alignment: Alignment.centerLeft, child: Logo(height: 50)),
         const SizedBox(height: 36),
         title(context.l.readyTitle),
-        body(context.l.readyBody),
+        body(mode == 'child' ? context.l.readyBodyChild : context.l.readyBody),
         const SizedBox(height: 24),
         PCard(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),

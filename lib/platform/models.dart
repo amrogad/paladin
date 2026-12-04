@@ -143,6 +143,9 @@ class PaladinState {
 
   /// Another phone of the owner's may pair and share the rules now (its request waited the time lock).
   bool get pairOpen => _m['pairOpen'] == true;
+
+  /// The tour's pages show each time Paladin opens.
+  bool get tourAtStart => _m['tourAtStart'] == true;
   List<ChildPhone> get children => [for (final c in (_m['children'] as List? ?? const [])) ChildPhone.from(c as Map)];
   bool get on => _m['on'] == true;
   bool get paused => _m['paused'] == true;

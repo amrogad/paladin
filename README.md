@@ -46,7 +46,8 @@ Blocking more applies at once. Anything looser waits, so a weak moment has time 
 | App lock | Strong only. Hides new apps until you allow them. Apps you pick can't be cleared, stopped or uninstalled. |
 | Blocked apps, sites and words | Block an app (Apps tab) or a site or word (Rules tab) with its own wait to unblock: a day up to 30 days. An app can be typed by name before it's installed. A word is blocked in addresses and searches. Removing one waits as long as its rule. |
 | Locked notes | Seal away a text, like a password. It opens after its own wait and seals itself again a day later. |
-| Pairing | Pair phones over Wi-Fi with a 6-digit code. Two of your own phones share one set of rules. A child's phone keeps its own rules, and the parent's phone manages them. Nothing goes through the internet. |
+| Pairing | Pair phones over Wi-Fi with a 6-digit code. A child's phone shows the code after the parent PIN, and the parent's phone types it. Two of your own phones share one set of rules once the time lock has passed on both. Nothing goes through the internet. |
+| Help and tour | A four-page tour on first run, again from More whenever you want, or at every start if you switch that on. Help in More explains each part. |
 | Other devices | A switch at the top, This device or Other devices, lists your paired phones and your children's phones, each by the name you give it. Tap one and it opens the same screens as your own Paladin, for that phone: pause it, its site filter, blocking new apps, what's blocked, protected apps, and allowing a blocked app. Changes apply at once. A phone set up only to manage children blocks nothing itself. |
 | Pause and removal | A pause turns everything off until you resume. While paused, Paladin can remove itself cleanly. |
 
@@ -70,7 +71,7 @@ Most blockers lose to the person who installed them, at 2 a.m., with the phone i
 | Delete the rule | Removing or shortening a rule waits as long as the rule itself. |
 | Android's `testOnly` flag | A device owner installed with it can be removed with one adb command. Release builds don't set it, and only the release key can replace the installed app. |
 | Ask on the other phone | Your paired phones share one log of changes, and the lock is checked when it's read. A request waits the same lock on both phones. |
-| Pair a spare phone | Pairing two of your own phones waits the time lock on both, since joining merges their rules. A child's phone pairs only with the parent PIN, and two children's phones don't pair. |
+| Pair a spare phone | Pairing two of your own phones waits the time lock on both, since joining merges their rules. A child's phone pairs only with the parent PIN, and two children's phones don't pair. Unpairing your own phone is instant: each phone keeps the rules it has. |
 | Damage the saved file | Protection stays on with the phone's own settings, and Paladin says something needs fixing. It never starts over with defaults. |
 | Change the DNS or use a VPN | The filter reads the address in the browser, so the network doesn't matter. |
 

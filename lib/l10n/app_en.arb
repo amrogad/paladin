@@ -23,6 +23,11 @@
   "pick": "Pick",
   "set": "Set",
   "rename": "Rename",
+  "next": "Next",
+  "skip": "Skip",
+  "getStarted": "Get started",
+  "help": "Help",
+  "wrongPin": "That PIN isn't right.",
   "didntWork": "That didn't work. Nothing was changed; try again.",
   "on": "on",
   "off": "off",
@@ -49,9 +54,9 @@
       }
     }
   },
-  "footer": "Works offline. Nothing leaves this phone.",
+  "footer": "Works offline. No account needed.",
   "protectionOn": "Protection is on",
-  "looserWaitTime": "Looser changes wait {time}.",
+  "looserWaitTime": "Less strict changes wait {time}.",
   "@looserWaitTime": {
     "placeholders": {
       "time": {
@@ -59,7 +64,7 @@
       }
     }
   },
-  "looseningNeedsPin": "Loosening needs the parent PIN.",
+  "looseningNeedsPin": "Less strict changes need the parent PIN.",
   "paused": "Paused",
   "pausedNote": "Everything is off until you turn it back on.",
   "offForPass": "Off for a pass",
@@ -104,8 +109,8 @@
   "warnRemoveNotes": "This removes Paladin from this phone for good. Uninstalling it deletes your locked notes.",
   "warnPause": "This switches everything off until you resume.",
   "removeTitle": "Remove Paladin?",
-  "removeBody": "Paladin lets go of this phone now, and you can uninstall it.",
-  "removeBodyNotes": "Paladin lets go of this phone now, and you can uninstall it. Uninstalling it deletes your locked notes, so open any you still need first.",
+  "removeBody": "Paladin stops protecting this phone now, and you can uninstall it.",
+  "removeBodyNotes": "Paladin stops protecting this phone now, and you can uninstall it. Uninstalling it deletes your locked notes, so open any you still need first.",
   "stopManagingTitle": "Stop managing {who}?",
   "@stopManagingTitle": {
     "placeholders": {
@@ -125,13 +130,28 @@
   },
   "childPausedNote": "Everything is off on that phone until you turn it back on.",
   "stopProtectingTitle": "Stop protecting this phone?",
-  "stopProtectingBody": "Paladin lets go of this phone and leaves your other phones' rules. It keeps managing your children's phones.",
+  "stopProtectingBody": "Paladin stops blocking on this phone and stops sharing rules with your other phones. It keeps managing your children's phones.",
   "stopProtecting": "Stop protecting",
   "yourPhone": "Your phone",
   "sharesYourRules": "Shares your rules",
   "childsPhone": "Child's phone",
   "nonePaired": "None paired yet.",
-  "pairDevice": "+  Pair a device",
+  "childrensPhones": "Children's phones",
+  "addChildPhone": "+  Add a child's phone",
+  "addOwnPhone": "+  Add another phone of yours",
+  "unpair": "Unpair",
+  "unpairTitle": "Unpair {name}?",
+  "@unpairTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "unpairBody": "This phone stops sharing rules with it. Do the same on that phone. Both keep the rules they have now.",
+  "changePin": "Change parent PIN",
+  "newPinTitle": "Choose a new PIN",
+  "pinsDidntMatchNothing": "The two PINs didn't match. Nothing was changed.",
   "protectThisToo": "Protect this device too",
   "reportProblem": "Report a problem",
   "noBrowser": "No browser opened it. Go to github.com/amrogad/paladin/issues.",
@@ -152,7 +172,7 @@
   "blockNewApps": "Block new apps",
   "filterAdultSites": "Filter adult sites",
   "timeLock": "Time lock",
-  "looserWait": "Looser changes wait",
+  "looserWait": "Less strict changes wait",
   "timeLockNote": "Raising it applies now. Lowering it waits {time}.",
   "@timeLockNote": {
     "placeholders": {
@@ -162,11 +182,11 @@
     }
   },
   "protectedApps": "Protected apps",
-  "protectedNote": "Can't be cleared, stopped or uninstalled.",
-  "protectedNoteChild": "Can't be cleared, stopped or uninstalled on that phone.",
+  "protectedNote": "Can't be uninstalled or reset.",
+  "protectedNoteChild": "Can't be uninstalled or reset on that phone.",
   "protectApp": "+  Protect an app",
   "trustedApps": "Trusted apps",
-  "trustedNote": "Reinstalls from the same developer pass at once.",
+  "trustedNote": "Can be reinstalled without waiting.",
   "stopTrusting": "Stop trusting",
   "trustApp": "+  Trust an app",
   "pickAppToTrust": "Pick an app to trust",
@@ -229,7 +249,7 @@
   "noteLockedAgain": "That note is locked again.",
   "lockItAgain": "Lock it again",
   "lockNoteTitle": "Lock a note",
-  "noteNameHint": "Name, like Signing key",
+  "noteNameHint": "Name, like Instagram password",
   "noteTextHint": "The text to lock",
   "showTyping": "Show what you type",
   "hideTyping": "Hide what you type",
@@ -251,16 +271,27 @@
   "pauseThisPhone": "Pause this phone",
   "siteFilter": "Site filter",
   "agreeTurnOn": "Agree and turn on",
-  "disclosure": "Paladin uses Android's accessibility service to read your browser's address bar and block adult sites and searches.",
-  "disclosureStandard": "Paladin uses Android's accessibility service to read your browser's address bar and block adult sites and searches, and to stop Settings screens that would switch it off.",
+  "disclosure": "Paladin uses Android's accessibility service to read the web address in your browser and block adult sites and searches.",
+  "disclosureStandard": "Paladin uses Android's accessibility service to read the web address in your browser and block adult sites and searches. It also stops Settings screens that would switch it off.",
   "disclosurePrivacy": "It's checked on this phone. Nothing is saved or sent.",
   "filterIsOn": "The site filter is on.",
   "greyedOut": "Greyed out? In Paladin's app info, tap the three dots, then Allow restricted settings.",
   "howFirm": "How firm should Paladin be?",
   "standard": "Standard",
-  "standardNote": "Set up here. Can be switched off in Settings.",
+  "standardNote": "Set up here in a minute. Easier to get around.",
   "strong": "Strong",
-  "strongNote": "Can't be switched off or uninstalled on a whim. Needs a computer once.",
+  "strongNote": "Much harder to get around. Needs a computer once.",
+  "tierRow": "Standard or Strong",
+  "thisPhoneUses": "This phone uses {tier}.",
+  "@thisPhoneUses": {
+    "placeholders": {
+      "tier": {
+        "type": "String"
+      }
+    }
+  },
+  "tierStandardNote": "Set up on this phone. Someone who knows how can get around it.",
+  "switchToStrong": "To switch to Strong",
   "uninstallProtection": "Uninstall protection",
   "uninstallBody": "Paladin can only be uninstalled after you pause it.",
   "uninstallOn": "Uninstall protection is on.",
@@ -273,39 +304,63 @@
   "strongStep3": "3. On the computer, run:",
   "strongStep4": "4. Open Paladin again to carry on.",
   "welcome": "Welcome to Paladin",
-  "welcomeBody": "Blocks adult content. Offline, no account.",
+  "intro1Body": "Paladin blocks adult sites and searches on this phone.",
+  "intro1Limit": "No account needed. What you browse stays on this phone.",
+  "intro2Title": "Stricter now, less strict later",
+  "intro2Body": "Blocking more works right away. Unblocking waits a time you pick, like a day, so a weak moment can pass.",
+  "intro2Limit": "On a child's phone, unblocking needs a parent PIN instead.",
+  "intro3Title": "Change your mind any time",
+  "intro3Body": "Anything that waits shows in Pending, where you can cancel it. Pause switches Paladin off until you turn it back on, and it waits too.",
+  "intro3Limit": "You can remove Paladin only while it's paused.",
+  "intro4Title": "Your children's phones too",
+  "intro4Body": "Set up Paladin on your child's phone and pair it with yours. Then you change its rules from your phone.",
+  "intro4Limit": "Both phones need the same Wi-Fi to stay in sync.",
+  "tourAtStart": "Show this tour when Paladin opens",
+  "showTour": "Show the tour",
   "howUse": "How will you use Paladin here?",
   "forMe": "For me",
-  "forMeNote": "Looser changes wait a time lock.",
+  "forMeNote": "Less strict changes wait a time you pick.",
   "forChild": "For my child",
   "forChildNote": "Locked with a parent PIN.",
   "manageChildren": "To manage my children",
   "manageChildrenNote": "Nothing is blocked on this phone.",
   "setPin": "Set a parent PIN",
-  "setPinNote": "Needed to loosen rules or remove Paladin.",
+  "setPinNote": "Needed to unblock things or remove Paladin.",
   "samePinAgain": "Enter the same PIN again",
   "pinsDidntMatch": "The two PINs didn't match. Start again.",
   "parentPin": "Parent PIN",
   "enterParentPin": "Enter the parent PIN to continue.",
   "enterPin": "Enter a 4-digit PIN",
   "pinWriteDown": "Write it down somewhere safe. Paladin can't reset it.",
-  "stricterAtOnce": "Stricter changes always apply at once.",
+  "stricterAtOnce": "Making it stricter always works at once.",
   "whatToBlock": "What to block",
   "protectApps": "Protect apps",
   "pickApps": "Pick apps",
   "pickOtherApps": "Pick other apps",
   "readyTitle": "Ready when you are",
-  "readyBody": "You can make it stricter any time.",
-  "looserChanges": "Looser changes",
+  "readyBody": "You can change all of this later in Rules and More.",
+  "readyBodyChild": "Next, pair it with your phone: More, then Pair with a parent's phone.",
+  "looserChanges": "Less strict changes",
   "needPin": "Need the parent PIN",
   "turnPaladinOn": "Turn Paladin on",
-  "pairDeviceTitle": "Pair a device",
-  "pairIntroChild": "Needs the parent PIN. Both phones on the same Wi-Fi.",
   "pairIntro": "Both phones on the same Wi-Fi.",
-  "roleChild": "A child's phone",
-  "roleParent": "A parent's phone",
-  "roleSelf": "Set up for its owner",
-  "roleUnknown": "Showing a code",
+  "addChildTitle": "Add a child's phone",
+  "addChildStep1": "1. On your child's phone, set up Paladin and pick For my child.",
+  "addChildStep2": "2. On that phone, open More and tap Pair with a parent's phone.",
+  "addChildStep3": "3. Tap it below and type the code it shows.",
+  "addOwnTitle": "Add another phone of yours",
+  "addOwnBody": "Both phones will share the same rules.",
+  "addOwnWaits": "Pairing waits {time} first. Ask on both phones, then tap Do it in Pending when it's ready.",
+  "@addOwnWaits": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "addOwnAsk": "Ask on both phones, then tap Do it in Pending.",
+  "addOwnOpen": "Show a code on one phone, then type it on the other.",
+  "parentPairBody": "On the parent's phone, tap Add a child's phone, then type this code.",
   "pairWithName": "Pair with {name}",
   "@pairWithName": {
     "placeholders": {
@@ -317,22 +372,9 @@
   "codeHint": "The 6-digit code it shows",
   "pairing": "Pairing…",
   "phonesShowing": "Phones showing a code",
-  "tapShowCode": "Tap Show a code on the other phone.",
   "looking": "Looking…",
-  "orShowCode": "Or show a code here",
   "showCode": "Show a code",
   "newCode": "New code",
-  "anotherPhone": "Another phone of yours",
-  "pairOpenNow": "Open now. Pair it the same way.",
-  "pairSharesWaits": "It shares your rules, so pairing waits {time}. Ask on both phones.",
-  "@pairSharesWaits": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "pairSharesAsk": "It shares your rules. Ask on both phones.",
   "askPairOwn": "Ask to pair my own phone",
   "notPairedAnyMore": "This phone isn't paired with this one any more.",
   "managesThisPhone": "Manages this phone",
@@ -487,7 +529,7 @@
     }
   },
   "reqRemove": "Remove Paladin",
-  "reqPair": "Pair a phone",
+  "reqPair": "Pair another phone of yours",
   "reqPause": "Pause",
   "reqStopBlockingNew": "Stop blocking new apps",
   "reqStopProtecting": "Stop protecting {name}",
@@ -500,6 +542,18 @@
   },
   "reqSiteFilterOff": "Site filter off",
   "reqSiteFilterOn": "Site filter on",
+  "helpBlocksTitle": "What Paladin blocks",
+  "helpBlocksBody": "Adult sites and searches in your browser, and the sites and words you add in Rules. On Strong it can also hide apps.",
+  "helpLockBody": "Anything that makes Paladin less strict waits the time lock: unblocking, switching something off, pausing. Making it stricter works at once. Change the time lock in Rules.",
+  "helpPendingBody": "Everything that's waiting is listed there with the time left. Cancel anything before it happens. When an app or a pause is ready, tap Do it.",
+  "helpPauseTitle": "Pause and remove",
+  "helpPauseBody": "Pause Paladin in More. Once it's paused, Home shows Remove Paladin. Turning everything back on works at once.",
+  "helpAppsBody": "Block new apps keeps new apps hidden until you unblock them. Protected apps can't be uninstalled or reset. Trusted apps can be reinstalled without waiting. These need Strong.",
+  "helpNotesBody": "Lock away something you don't want to reach on impulse, like a password. Reading it waits the time you picked. It stays on this phone only.",
+  "helpFamilyBody": "Set up a child's phone For my child, with a parent PIN. Pair it with your phone from Other devices. Changes from your phone apply at once; on the child's phone, less strict changes need the PIN.",
+  "helpTierBody": "Standard is set up on the phone in a minute, and someone who knows how can get around it. Strong needs a computer once and is much harder to get around. More, then Standard or Strong, shows how to switch.",
+  "helpPrivacyTitle": "Your privacy",
+  "helpPrivacyBody": "Paladin reads only the web address in your browser, checks it on the phone and keeps nothing. Paired phones share rules over your Wi-Fi, and a child's phone lists its apps for its parents. Nobody sees what anyone browses. There's no account and no server.",
   "rOn": "Paladin is on.",
   "rPinDigits": "Choose a PIN of at least 4 digits.",
   "rAlreadyProtected": "This phone is already protected.",
@@ -578,8 +632,8 @@
     }
   },
   "rPauseFirstRemove": "Pause Paladin first. Once it's paused, you can remove it.",
-  "rLetGo": "Paladin let go of this phone. You can uninstall it now.",
-  "rLetGoNotes": "Paladin let go of this phone. You can uninstall it now. Uninstalling deletes your locked notes, so open any you still need first.",
+  "rLetGo": "Paladin stopped protecting this phone. You can uninstall it now.",
+  "rLetGoNotes": "Paladin stopped protecting this phone. You can uninstall it now. Uninstalling deletes your locked notes, so open any you still need first.",
   "rNeverUnblocks": "No. Your own rule says {name} never unblocks.",
   "@rNeverUnblocks": {
     "placeholders": {
@@ -877,6 +931,15 @@
       }
     }
   },
+  "rBlocked": "{name} is blocked.",
+  "@rBlocked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "rAlreadySetUp": "Paladin is already set up.",
-  "rOnlySelf": "Only a phone set up for yourself can do that."
+  "rOnlySelf": "Only a phone set up for yourself can do that.",
+  "rPinChanged": "The parent PIN is changed."
 }

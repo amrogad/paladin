@@ -78,6 +78,21 @@ class AppLocalizationsEs extends AppLocalizations {
   String get rename => 'Cambiar nombre';
 
   @override
+  String get next => 'Siguiente';
+
+  @override
+  String get skip => 'Saltar';
+
+  @override
+  String get getStarted => 'Empezar';
+
+  @override
+  String get help => 'Ayuda';
+
+  @override
+  String get wrongPin => 'Ese PIN no es correcto.';
+
+  @override
   String get didntWork => 'No funcionó. No se cambió nada; inténtalo de nuevo.';
 
   @override
@@ -128,18 +143,18 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get footer => 'Funciona sin conexión. Nada sale de este teléfono.';
+  String get footer => 'Funciona sin conexión. Sin cuenta.';
 
   @override
   String get protectionOn => 'La protección está activa';
 
   @override
   String looserWaitTime(String time) {
-    return 'Los cambios que aflojan esperan $time.';
+    return 'Los cambios menos estrictos esperan $time.';
   }
 
   @override
-  String get looseningNeedsPin => 'Aflojar necesita el PIN parental.';
+  String get looseningNeedsPin => 'Los cambios menos estrictos necesitan el PIN parental.';
 
   @override
   String get paused => 'En pausa';
@@ -210,11 +225,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get removeTitle => '¿Quitar Paladin?';
 
   @override
-  String get removeBody => 'Paladin suelta este teléfono ahora y puedes desinstalarlo.';
+  String get removeBody => 'Paladin deja de proteger este teléfono ahora y puedes desinstalarlo.';
 
   @override
   String get removeBodyNotes =>
-      'Paladin suelta este teléfono ahora y puedes desinstalarlo. Desinstalarlo borra tus notas bloqueadas, así que abre antes las que aún necesites.';
+      'Paladin deja de proteger este teléfono ahora y puedes desinstalarlo. Desinstalarlo borra tus notas bloqueadas, así que abre antes las que aún necesites.';
 
   @override
   String stopManagingTitle(String who) {
@@ -236,7 +251,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get stopProtectingTitle => '¿Dejar de proteger este teléfono?';
 
   @override
-  String get stopProtectingBody => 'Paladin suelta este teléfono y deja las reglas de tus otros teléfonos. Sigue gestionando los teléfonos de tus hijos.';
+  String get stopProtectingBody =>
+      'Paladin deja de bloquear en este teléfono y de compartir reglas con tus otros teléfonos. Sigue gestionando los teléfonos de tus hijos.';
 
   @override
   String get stopProtecting => 'Dejar de proteger';
@@ -254,7 +270,33 @@ class AppLocalizationsEs extends AppLocalizations {
   String get nonePaired => 'Aún no hay ninguno vinculado.';
 
   @override
-  String get pairDevice => '+  Vincular un dispositivo';
+  String get childrensPhones => 'Teléfonos de los niños';
+
+  @override
+  String get addChildPhone => '+  Añadir el teléfono de un niño';
+
+  @override
+  String get addOwnPhone => '+  Añadir otro teléfono tuyo';
+
+  @override
+  String get unpair => 'Desvincular';
+
+  @override
+  String unpairTitle(String name) {
+    return '¿Desvincular $name?';
+  }
+
+  @override
+  String get unpairBody => 'Este teléfono deja de compartir reglas con él. Haz lo mismo en ese teléfono. Los dos conservan las reglas que tienen ahora.';
+
+  @override
+  String get changePin => 'Cambiar el PIN parental';
+
+  @override
+  String get newPinTitle => 'Elige un PIN nuevo';
+
+  @override
+  String get pinsDidntMatchNothing => 'Los dos PIN no coinciden. No se cambió nada.';
 
   @override
   String get protectThisToo => 'Proteger también este dispositivo';
@@ -298,7 +340,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get timeLock => 'Bloqueo temporal';
 
   @override
-  String get looserWait => 'Los cambios que aflojan esperan';
+  String get looserWait => 'Los cambios menos estrictos esperan';
 
   @override
   String timeLockNote(String time) {
@@ -309,10 +351,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get protectedApps => 'Apps protegidas';
 
   @override
-  String get protectedNote => 'No se pueden borrar, detener ni desinstalar.';
+  String get protectedNote => 'No se pueden desinstalar ni restablecer.';
 
   @override
-  String get protectedNoteChild => 'No se pueden borrar, detener ni desinstalar en ese teléfono.';
+  String get protectedNoteChild => 'No se pueden desinstalar ni restablecer en ese teléfono.';
 
   @override
   String get protectApp => '+  Proteger una app';
@@ -321,7 +363,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get trustedApps => 'Apps de confianza';
 
   @override
-  String get trustedNote => 'Las reinstalaciones del mismo desarrollador pasan al instante.';
+  String get trustedNote => 'Se pueden reinstalar sin esperar.';
 
   @override
   String get stopTrusting => 'Dejar de confiar';
@@ -415,7 +457,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get lockNoteTitle => 'Bloquear una nota';
 
   @override
-  String get noteNameHint => 'Nombre, como Clave de firma';
+  String get noteNameHint => 'Nombre, como Contraseña de Instagram';
 
   @override
   String get noteTextHint => 'El texto a bloquear';
@@ -463,11 +505,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get disclosure =>
-      'Paladin usa el servicio de accesibilidad de Android para leer la barra de direcciones de tu navegador y bloquear sitios y búsquedas para adultos.';
+      'Paladin usa el servicio de accesibilidad de Android para leer la dirección web de tu navegador y bloquear sitios y búsquedas para adultos.';
 
   @override
   String get disclosureStandard =>
-      'Paladin usa el servicio de accesibilidad de Android para leer la barra de direcciones de tu navegador y bloquear sitios y búsquedas para adultos, y para frenar las pantallas de Ajustes que lo apagarían.';
+      'Paladin usa el servicio de accesibilidad de Android para leer la dirección web de tu navegador y bloquear sitios y búsquedas para adultos. También frena las pantallas de Ajustes que lo apagarían.';
 
   @override
   String get disclosurePrivacy => 'Se comprueba en este teléfono. No se guarda ni se envía nada.';
@@ -485,13 +527,27 @@ class AppLocalizationsEs extends AppLocalizations {
   String get standard => 'Estándar';
 
   @override
-  String get standardNote => 'Se configura aquí. Se puede apagar en Ajustes.';
+  String get standardNote => 'Se configura aquí en un minuto. Más fácil de esquivar.';
 
   @override
   String get strong => 'Fuerte';
 
   @override
-  String get strongNote => 'No se puede apagar ni desinstalar por un impulso. Necesita un ordenador una vez.';
+  String get strongNote => 'Mucho más difícil de esquivar. Necesita un ordenador una vez.';
+
+  @override
+  String get tierRow => 'Estándar o Fuerte';
+
+  @override
+  String thisPhoneUses(String tier) {
+    return 'Este teléfono usa $tier.';
+  }
+
+  @override
+  String get tierStandardNote => 'Se configura en este teléfono. Quien sepa cómo puede esquivarlo.';
+
+  @override
+  String get switchToStrong => 'Para pasar a Fuerte';
 
   @override
   String get uninstallProtection => 'Protección contra desinstalación';
@@ -530,7 +586,44 @@ class AppLocalizationsEs extends AppLocalizations {
   String get welcome => 'Te damos la bienvenida a Paladin';
 
   @override
-  String get welcomeBody => 'Bloquea el contenido para adultos. Sin conexión, sin cuenta.';
+  String get intro1Body => 'Paladin bloquea sitios y búsquedas para adultos en este teléfono.';
+
+  @override
+  String get intro1Limit => 'Sin cuenta. Lo que navegas se queda en este teléfono.';
+
+  @override
+  String get intro2Title => 'Más estricto ya, menos estricto después';
+
+  @override
+  String get intro2Body => 'Bloquear más funciona al instante. Desbloquear espera el tiempo que elijas, como un día, para que un momento de debilidad pase.';
+
+  @override
+  String get intro2Limit => 'En el teléfono de un niño, desbloquear necesita un PIN parental en lugar de esperar.';
+
+  @override
+  String get intro3Title => 'Cambia de idea cuando quieras';
+
+  @override
+  String get intro3Body =>
+      'Todo lo que espera aparece en Pendientes, donde puedes cancelarlo. La pausa apaga Paladin hasta que lo vuelvas a activar, y también espera.';
+
+  @override
+  String get intro3Limit => 'Solo puedes quitar Paladin mientras está en pausa.';
+
+  @override
+  String get intro4Title => 'También los teléfonos de tus hijos';
+
+  @override
+  String get intro4Body => 'Configura Paladin en el teléfono de tu hijo o hija y vincúlalo con el tuyo. Luego cambias sus reglas desde tu teléfono.';
+
+  @override
+  String get intro4Limit => 'Los dos teléfonos necesitan el mismo Wi-Fi para mantenerse sincronizados.';
+
+  @override
+  String get tourAtStart => 'Mostrar este recorrido al abrir Paladin';
+
+  @override
+  String get showTour => 'Ver el recorrido';
 
   @override
   String get howUse => '¿Cómo usarás Paladin aquí?';
@@ -539,7 +632,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get forMe => 'Para mí';
 
   @override
-  String get forMeNote => 'Los cambios que aflojan esperan un bloqueo temporal.';
+  String get forMeNote => 'Los cambios menos estrictos esperan el tiempo que elijas.';
 
   @override
   String get forChild => 'Para mi hijo o hija';
@@ -557,7 +650,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get setPin => 'Crea un PIN parental';
 
   @override
-  String get setPinNote => 'Hace falta para aflojar reglas o quitar Paladin.';
+  String get setPinNote => 'Hace falta para desbloquear cosas o quitar Paladin.';
 
   @override
   String get samePinAgain => 'Introduce el mismo PIN otra vez';
@@ -578,7 +671,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get pinWriteDown => 'Apúntalo en un lugar seguro. Paladin no puede restablecerlo.';
 
   @override
-  String get stricterAtOnce => 'Los cambios más estrictos siempre se aplican al instante.';
+  String get stricterAtOnce => 'Hacerlo más estricto siempre funciona al instante.';
 
   @override
   String get whatToBlock => 'Qué bloquear';
@@ -596,10 +689,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get readyTitle => 'Listo cuando quieras';
 
   @override
-  String get readyBody => 'Puedes hacerlo más estricto cuando quieras.';
+  String get readyBody => 'Puedes cambiar todo esto luego en Reglas y Más.';
 
   @override
-  String get looserChanges => 'Cambios que aflojan';
+  String get readyBodyChild => 'Después, vincúlalo con tu teléfono: Más y luego Vincular con el teléfono de un padre.';
+
+  @override
+  String get looserChanges => 'Cambios menos estrictos';
 
   @override
   String get needPin => 'Necesitan el PIN parental';
@@ -608,25 +704,39 @@ class AppLocalizationsEs extends AppLocalizations {
   String get turnPaladinOn => 'Activar Paladin';
 
   @override
-  String get pairDeviceTitle => 'Vincular un dispositivo';
-
-  @override
-  String get pairIntroChild => 'Necesita el PIN parental. Ambos teléfonos en el mismo Wi-Fi.';
-
-  @override
   String get pairIntro => 'Ambos teléfonos en el mismo Wi-Fi.';
 
   @override
-  String get roleChild => 'El teléfono de un hijo';
+  String get addChildTitle => 'Añadir el teléfono de un niño';
 
   @override
-  String get roleParent => 'El teléfono de un padre';
+  String get addChildStep1 => '1. En el teléfono de tu hijo o hija, configura Paladin y elige Para mi hijo o hija.';
 
   @override
-  String get roleSelf => 'Configurado para su dueño';
+  String get addChildStep2 => '2. En ese teléfono, abre Más y toca Vincular con el teléfono de un padre.';
 
   @override
-  String get roleUnknown => 'Mostrando un código';
+  String get addChildStep3 => '3. Tócalo abajo y escribe el código que muestra.';
+
+  @override
+  String get addOwnTitle => 'Añadir otro teléfono tuyo';
+
+  @override
+  String get addOwnBody => 'Los dos teléfonos compartirán las mismas reglas.';
+
+  @override
+  String addOwnWaits(String time) {
+    return 'Vincular espera $time primero. Pídelo en los dos teléfonos y toca Hacerlo en Pendientes cuando esté listo.';
+  }
+
+  @override
+  String get addOwnAsk => 'Pídelo en los dos teléfonos y toca Hacerlo en Pendientes.';
+
+  @override
+  String get addOwnOpen => 'Muestra un código en un teléfono y escríbelo en el otro.';
+
+  @override
+  String get parentPairBody => 'En el teléfono del padre o la madre, toca Añadir el teléfono de un niño y escribe este código.';
 
   @override
   String pairWithName(String name) {
@@ -643,33 +753,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get phonesShowing => 'Teléfonos mostrando un código';
 
   @override
-  String get tapShowCode => 'Toca Mostrar un código en el otro teléfono.';
-
-  @override
   String get looking => 'Buscando…';
-
-  @override
-  String get orShowCode => 'O muestra un código aquí';
 
   @override
   String get showCode => 'Mostrar un código';
 
   @override
   String get newCode => 'Código nuevo';
-
-  @override
-  String get anotherPhone => 'Otro teléfono tuyo';
-
-  @override
-  String get pairOpenNow => 'Abierto ahora. Vincúlalo de la misma forma.';
-
-  @override
-  String pairSharesWaits(String time) {
-    return 'Comparte tus reglas, así que vincularlo espera $time. Pídelo en ambos teléfonos.';
-  }
-
-  @override
-  String get pairSharesAsk => 'Comparte tus reglas. Pídelo en ambos teléfonos.';
 
   @override
   String get askPairOwn => 'Pedir vincular mi propio teléfono';
@@ -835,7 +925,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get reqRemove => 'Quitar Paladin';
 
   @override
-  String get reqPair => 'Vincular un teléfono';
+  String get reqPair => 'Vincular otro teléfono tuyo';
 
   @override
   String get reqPause => 'Pausa';
@@ -853,6 +943,50 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get reqSiteFilterOn => 'Filtro de sitios activado';
+
+  @override
+  String get helpBlocksTitle => 'Qué bloquea Paladin';
+
+  @override
+  String get helpBlocksBody =>
+      'Sitios y búsquedas para adultos en tu navegador, y los sitios y palabras que añadas en Reglas. En Fuerte también puede ocultar apps.';
+
+  @override
+  String get helpLockBody =>
+      'Todo lo que hace Paladin menos estricto espera el bloqueo temporal: desbloquear, apagar algo, pausar. Hacerlo más estricto funciona al instante. Cambia el bloqueo temporal en Reglas.';
+
+  @override
+  String get helpPendingBody =>
+      'Todo lo que espera aparece ahí con el tiempo que falta. Cancela lo que sea antes de que pase. Cuando una app o una pausa esté lista, toca Hacerlo.';
+
+  @override
+  String get helpPauseTitle => 'Pausar y quitar';
+
+  @override
+  String get helpPauseBody => 'Pausa Paladin en Más. Una vez en pausa, Inicio muestra Quitar Paladin. Volver a activarlo todo funciona al instante.';
+
+  @override
+  String get helpAppsBody =>
+      'Bloquear apps nuevas mantiene ocultas las apps nuevas hasta que las desbloquees. Las apps protegidas no se pueden desinstalar ni restablecer. Las apps de confianza se pueden reinstalar sin esperar. Todo esto necesita Fuerte.';
+
+  @override
+  String get helpNotesBody =>
+      'Guarda bajo llave algo que no quieras tener a mano por impulso, como una contraseña. Leerlo espera el tiempo que elegiste. Se queda solo en este teléfono.';
+
+  @override
+  String get helpFamilyBody =>
+      'Configura el teléfono de tu hijo o hija con Para mi hijo o hija y un PIN parental. Vincúlalo con tu teléfono desde Otros dispositivos. Los cambios desde tu teléfono se aplican al instante; en el teléfono del niño, los cambios menos estrictos necesitan el PIN.';
+
+  @override
+  String get helpTierBody =>
+      'Estándar se configura en el teléfono en un minuto, y quien sepa cómo puede esquivarlo. Fuerte necesita un ordenador una vez y es mucho más difícil de esquivar. Más y luego Estándar o Fuerte explica cómo cambiar.';
+
+  @override
+  String get helpPrivacyTitle => 'Tu privacidad';
+
+  @override
+  String get helpPrivacyBody =>
+      'Paladin solo lee la dirección web de tu navegador, la comprueba en el teléfono y no guarda nada. Los teléfonos vinculados comparten reglas por tu Wi-Fi, y el teléfono de un niño muestra sus apps a sus padres. Nadie ve lo que alguien navega. No hay cuenta ni servidor.';
 
   @override
   String get rOn => 'Paladin está activo.';
@@ -937,11 +1071,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get rPauseFirstRemove => 'Pausa Paladin primero. Cuando esté en pausa, podrás quitarlo.';
 
   @override
-  String get rLetGo => 'Paladin soltó este teléfono. Ya puedes desinstalarlo.';
+  String get rLetGo => 'Paladin dejó de proteger este teléfono. Ya puedes desinstalarlo.';
 
   @override
   String get rLetGoNotes =>
-      'Paladin soltó este teléfono. Ya puedes desinstalarlo. Desinstalarlo borra tus notas bloqueadas, así que abre antes las que aún necesites.';
+      'Paladin dejó de proteger este teléfono. Ya puedes desinstalarlo. Desinstalarlo borra tus notas bloqueadas, así que abre antes las que aún necesites.';
 
   @override
   String rNeverUnblocks(String name) {
@@ -1215,8 +1349,16 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String rBlocked(String name) {
+    return 'Bloqueado: $name.';
+  }
+
+  @override
   String get rAlreadySetUp => 'Paladin ya está configurado.';
 
   @override
   String get rOnlySelf => 'Solo un teléfono configurado para ti puede hacerlo.';
+
+  @override
+  String get rPinChanged => 'El PIN parental se cambió.';
 }

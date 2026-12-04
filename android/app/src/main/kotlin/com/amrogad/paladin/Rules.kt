@@ -166,7 +166,7 @@ data class Rules(
             return when (action) {
                 "siteFilter" -> Core.forKid(c, group, "set", "site-filter ${if (v.toBoolean()) "on" else "off"}")
                 "blockInstalls" -> Core.forKid(c, group, "set", "block-installs ${if (v.toBoolean()) "on" else "off"}")
-                "rule" -> Core.forKid(c, group, "set", "rule:$v")
+                "rule" -> blocked(Core.forKid(c, group, "set", "rule:$v"))
                 "protect" -> named(Core.forKid(c, group, "set", "protect:$v on"))
                 "unprotect" -> named(Core.forKid(c, group, "set", "protect:$v off"))
                 "allow" -> named(Core.forKid(c, group, "set", "allow:$v on")).let { if (it.endsWith("is allowed.")) "$it It shows on that phone when the two sync." else it }
@@ -175,6 +175,9 @@ data class Rules(
                 else -> "Unknown setting."
             }
         }
+
+        /** On a child's phone a rule has no wait (unblocking needs the PIN), so "never unblocks" would mislead. */
+        private fun blocked(reply: String): String = reply.replace(Regex("^(.+) now never unblocks\\.$"), "$1 is blocked.")
 
         /** App names on a child's phone, from its last report. */
         private fun kidLabels(c: Context, group: String): Map<String, String> {
@@ -273,6 +276,19 @@ data class Rules(
             Guard.prefs(c).edit().putString("pin_salt", salt).putString("pin_hash", hash(pin, salt)).commit()
         }
 
+        /** A child's phone: the parent PIN changes with the current one. */
+        fun changePin(c: Context, current: String?, next: String?): String {
+            if (!child(c) || !pinOk(c, current)) return "That needs the parent PIN."
+            if (next == null || next.length < 4 || !next.all { it.isDigit() }) return "Choose a PIN of at least 4 digits."
+            setPin(c, next)
+            return "The parent PIN is changed."
+        }
+
+        /** Whether the tour's pages show each time Paladin opens. Off until someone turns it on. */
+        fun tourAtStart(c: Context): Boolean = Guard.prefs(c).getBoolean("tour_at_start", false)
+
+        fun setTourAtStart(c: Context, on: Boolean) = Guard.prefs(c).edit().putBoolean("tour_at_start", on).commit()
+
         fun pinOk(c: Context, pin: String?): Boolean {
             val p = Guard.prefs(c)
             val salt = p.getString("pin_salt", null) ?: return false
@@ -298,7 +314,8 @@ data class Rules(
          *  stays open for an hour. Returns the message to show, or null when pairing may go ahead. */
         fun pairGate(c: Context, pin: String?): String? {
             if (now() < Guard.prefs(c).getLong("pair_until", 0)) return null
-            return gate(c, "pair", "", pin)?.let { "Pairing waits the time lock. $it" }
+            // A child's phone asks for the PIN, which has nothing to do with the time lock.
+            return gate(c, "pair", "", pin)?.let { if (child(c)) it else "Pairing waits the time lock. $it" }
                 ?: run {
                     // A child's phone with the right PIN: open the hour now.
                     Guard.prefs(c).edit().putLong("pair_until", now() + HOUR).commit()
@@ -425,7 +442,7 @@ data class Rules(
             needPin(c, pin)?.let { return it }
             if (Guard.owner(c)) Guard.remove(c) else Standard.release(c)
             val notes = if (Notes.any(c)) " Uninstalling deletes your locked notes, so open any you still need first." else ""
-            return "Paladin let go of this phone. You can uninstall it now.$notes"
+            return "Paladin stopped protecting this phone. You can uninstall it now.$notes"
         }
 
         fun askApp(c: Context, pkg: String, pin: String?): String {
@@ -443,7 +460,7 @@ data class Rules(
         fun rule(c: Context, name: String, wait: String, pin: String?): String {
             val parentOk = child(c) && pinOk(c, pin)
             if (child(c) && !parentOk && ruleLoosens(c, name, wait)) return "That needs the parent PIN."
-            val reply = forPhone(Core.run(c, "set", "rule:${name.trim()} ${wait.trim()}", parentOk))
+            val reply = forPhone(Core.run(c, "set", "rule:${name.trim()} ${wait.trim()}", parentOk)).let { if (child(c)) blocked(it) else it }
             Guard.apply(c)
             // Without device owner Paladin can't hide apps; sites and words it blocks in the browser either way.
             return if (Guard.owner(c) || !name.trim().startsWith("app:")) reply else "$reply On this phone's setup, app rules follow your other devices but can't block apps here."
@@ -550,7 +567,7 @@ data class Rules(
                     }
                     "remove" -> {
                         if (Guard.owner(c)) Guard.remove(c) else Standard.release(c)
-                        "Paladin let go of this phone. You can uninstall it now."
+                        "Paladin stopped protecting this phone. You can uninstall it now."
                     }
                     "pair" -> {
                         Guard.prefs(c).edit().putLong("pair_until", now() + HOUR).commit()
@@ -651,7 +668,7 @@ data class Rules(
             return when (r.optString("kind", "app")) {
                 "app" -> "Unblock ${Guard.label(c, arg)}"
                 "remove" -> "Remove Paladin"
-                "pair" -> "Pair a phone"
+                "pair" -> "Pair another phone of yours"
                 "setting" -> {
                     val (key, value) = arg.split("=", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
                     when (key) {
@@ -709,9 +726,11 @@ data class Rules(
                 "passUntil" to v.optLong("passUntil", 0) * 1000,
                 "paired" to v.optBoolean("paired", false),
                 "peers" to v.optInt("peers", 0),
-                "devices" to (v.optJSONArray("devices") ?: JSONArray()).let { arr -> (0 until arr.length()).map { device(arr.getJSONObject(it)) } },
+                // After unpairing, the old phones are still in the history; they're not paired any more.
+                "devices" to if (!v.optBoolean("paired", false)) emptyList() else (v.optJSONArray("devices") ?: JSONArray()).let { arr -> (0 until arr.length()).map { device(arr.getJSONObject(it)) } },
                 "children" to children(c),
                 "pairOpen" to pairOpen(c),
+                "tourAtStart" to tourAtStart(c),
                 "rules" to mapOf(
                     "blockInstalls" to blockInstalls(c),
                     "dnsFilter" to s.optBoolean("site_filter", true),

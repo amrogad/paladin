@@ -78,6 +78,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rename => 'Rename';
 
   @override
+  String get next => 'Next';
+
+  @override
+  String get skip => 'Skip';
+
+  @override
+  String get getStarted => 'Get started';
+
+  @override
+  String get help => 'Help';
+
+  @override
+  String get wrongPin => 'That PIN isn\'t right.';
+
+  @override
   String get didntWork => 'That didn\'t work. Nothing was changed; try again.';
 
   @override
@@ -128,18 +143,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get footer => 'Works offline. Nothing leaves this phone.';
+  String get footer => 'Works offline. No account needed.';
 
   @override
   String get protectionOn => 'Protection is on';
 
   @override
   String looserWaitTime(String time) {
-    return 'Looser changes wait $time.';
+    return 'Less strict changes wait $time.';
   }
 
   @override
-  String get looseningNeedsPin => 'Loosening needs the parent PIN.';
+  String get looseningNeedsPin => 'Less strict changes need the parent PIN.';
 
   @override
   String get paused => 'Paused';
@@ -210,11 +225,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removeTitle => 'Remove Paladin?';
 
   @override
-  String get removeBody => 'Paladin lets go of this phone now, and you can uninstall it.';
+  String get removeBody => 'Paladin stops protecting this phone now, and you can uninstall it.';
 
   @override
   String get removeBodyNotes =>
-      'Paladin lets go of this phone now, and you can uninstall it. Uninstalling it deletes your locked notes, so open any you still need first.';
+      'Paladin stops protecting this phone now, and you can uninstall it. Uninstalling it deletes your locked notes, so open any you still need first.';
 
   @override
   String stopManagingTitle(String who) {
@@ -236,7 +251,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stopProtectingTitle => 'Stop protecting this phone?';
 
   @override
-  String get stopProtectingBody => 'Paladin lets go of this phone and leaves your other phones\' rules. It keeps managing your children\'s phones.';
+  String get stopProtectingBody =>
+      'Paladin stops blocking on this phone and stops sharing rules with your other phones. It keeps managing your children\'s phones.';
 
   @override
   String get stopProtecting => 'Stop protecting';
@@ -254,7 +270,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nonePaired => 'None paired yet.';
 
   @override
-  String get pairDevice => '+  Pair a device';
+  String get childrensPhones => 'Children\'s phones';
+
+  @override
+  String get addChildPhone => '+  Add a child\'s phone';
+
+  @override
+  String get addOwnPhone => '+  Add another phone of yours';
+
+  @override
+  String get unpair => 'Unpair';
+
+  @override
+  String unpairTitle(String name) {
+    return 'Unpair $name?';
+  }
+
+  @override
+  String get unpairBody => 'This phone stops sharing rules with it. Do the same on that phone. Both keep the rules they have now.';
+
+  @override
+  String get changePin => 'Change parent PIN';
+
+  @override
+  String get newPinTitle => 'Choose a new PIN';
+
+  @override
+  String get pinsDidntMatchNothing => 'The two PINs didn\'t match. Nothing was changed.';
 
   @override
   String get protectThisToo => 'Protect this device too';
@@ -298,7 +340,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timeLock => 'Time lock';
 
   @override
-  String get looserWait => 'Looser changes wait';
+  String get looserWait => 'Less strict changes wait';
 
   @override
   String timeLockNote(String time) {
@@ -309,10 +351,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get protectedApps => 'Protected apps';
 
   @override
-  String get protectedNote => 'Can\'t be cleared, stopped or uninstalled.';
+  String get protectedNote => 'Can\'t be uninstalled or reset.';
 
   @override
-  String get protectedNoteChild => 'Can\'t be cleared, stopped or uninstalled on that phone.';
+  String get protectedNoteChild => 'Can\'t be uninstalled or reset on that phone.';
 
   @override
   String get protectApp => '+  Protect an app';
@@ -321,7 +363,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trustedApps => 'Trusted apps';
 
   @override
-  String get trustedNote => 'Reinstalls from the same developer pass at once.';
+  String get trustedNote => 'Can be reinstalled without waiting.';
 
   @override
   String get stopTrusting => 'Stop trusting';
@@ -415,7 +457,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lockNoteTitle => 'Lock a note';
 
   @override
-  String get noteNameHint => 'Name, like Signing key';
+  String get noteNameHint => 'Name, like Instagram password';
 
   @override
   String get noteTextHint => 'The text to lock';
@@ -462,11 +504,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get agreeTurnOn => 'Agree and turn on';
 
   @override
-  String get disclosure => 'Paladin uses Android\'s accessibility service to read your browser\'s address bar and block adult sites and searches.';
+  String get disclosure => 'Paladin uses Android\'s accessibility service to read the web address in your browser and block adult sites and searches.';
 
   @override
   String get disclosureStandard =>
-      'Paladin uses Android\'s accessibility service to read your browser\'s address bar and block adult sites and searches, and to stop Settings screens that would switch it off.';
+      'Paladin uses Android\'s accessibility service to read the web address in your browser and block adult sites and searches. It also stops Settings screens that would switch it off.';
 
   @override
   String get disclosurePrivacy => 'It\'s checked on this phone. Nothing is saved or sent.';
@@ -484,13 +526,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get standard => 'Standard';
 
   @override
-  String get standardNote => 'Set up here. Can be switched off in Settings.';
+  String get standardNote => 'Set up here in a minute. Easier to get around.';
 
   @override
   String get strong => 'Strong';
 
   @override
-  String get strongNote => 'Can\'t be switched off or uninstalled on a whim. Needs a computer once.';
+  String get strongNote => 'Much harder to get around. Needs a computer once.';
+
+  @override
+  String get tierRow => 'Standard or Strong';
+
+  @override
+  String thisPhoneUses(String tier) {
+    return 'This phone uses $tier.';
+  }
+
+  @override
+  String get tierStandardNote => 'Set up on this phone. Someone who knows how can get around it.';
+
+  @override
+  String get switchToStrong => 'To switch to Strong';
 
   @override
   String get uninstallProtection => 'Uninstall protection';
@@ -529,7 +585,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get welcome => 'Welcome to Paladin';
 
   @override
-  String get welcomeBody => 'Blocks adult content. Offline, no account.';
+  String get intro1Body => 'Paladin blocks adult sites and searches on this phone.';
+
+  @override
+  String get intro1Limit => 'No account needed. What you browse stays on this phone.';
+
+  @override
+  String get intro2Title => 'Stricter now, less strict later';
+
+  @override
+  String get intro2Body => 'Blocking more works right away. Unblocking waits a time you pick, like a day, so a weak moment can pass.';
+
+  @override
+  String get intro2Limit => 'On a child\'s phone, unblocking needs a parent PIN instead.';
+
+  @override
+  String get intro3Title => 'Change your mind any time';
+
+  @override
+  String get intro3Body =>
+      'Anything that waits shows in Pending, where you can cancel it. Pause switches Paladin off until you turn it back on, and it waits too.';
+
+  @override
+  String get intro3Limit => 'You can remove Paladin only while it\'s paused.';
+
+  @override
+  String get intro4Title => 'Your children\'s phones too';
+
+  @override
+  String get intro4Body => 'Set up Paladin on your child\'s phone and pair it with yours. Then you change its rules from your phone.';
+
+  @override
+  String get intro4Limit => 'Both phones need the same Wi-Fi to stay in sync.';
+
+  @override
+  String get tourAtStart => 'Show this tour when Paladin opens';
+
+  @override
+  String get showTour => 'Show the tour';
 
   @override
   String get howUse => 'How will you use Paladin here?';
@@ -538,7 +631,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get forMe => 'For me';
 
   @override
-  String get forMeNote => 'Looser changes wait a time lock.';
+  String get forMeNote => 'Less strict changes wait a time you pick.';
 
   @override
   String get forChild => 'For my child';
@@ -556,7 +649,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setPin => 'Set a parent PIN';
 
   @override
-  String get setPinNote => 'Needed to loosen rules or remove Paladin.';
+  String get setPinNote => 'Needed to unblock things or remove Paladin.';
 
   @override
   String get samePinAgain => 'Enter the same PIN again';
@@ -577,7 +670,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pinWriteDown => 'Write it down somewhere safe. Paladin can\'t reset it.';
 
   @override
-  String get stricterAtOnce => 'Stricter changes always apply at once.';
+  String get stricterAtOnce => 'Making it stricter always works at once.';
 
   @override
   String get whatToBlock => 'What to block';
@@ -595,10 +688,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readyTitle => 'Ready when you are';
 
   @override
-  String get readyBody => 'You can make it stricter any time.';
+  String get readyBody => 'You can change all of this later in Rules and More.';
 
   @override
-  String get looserChanges => 'Looser changes';
+  String get readyBodyChild => 'Next, pair it with your phone: More, then Pair with a parent\'s phone.';
+
+  @override
+  String get looserChanges => 'Less strict changes';
 
   @override
   String get needPin => 'Need the parent PIN';
@@ -607,25 +703,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get turnPaladinOn => 'Turn Paladin on';
 
   @override
-  String get pairDeviceTitle => 'Pair a device';
-
-  @override
-  String get pairIntroChild => 'Needs the parent PIN. Both phones on the same Wi-Fi.';
-
-  @override
   String get pairIntro => 'Both phones on the same Wi-Fi.';
 
   @override
-  String get roleChild => 'A child\'s phone';
+  String get addChildTitle => 'Add a child\'s phone';
 
   @override
-  String get roleParent => 'A parent\'s phone';
+  String get addChildStep1 => '1. On your child\'s phone, set up Paladin and pick For my child.';
 
   @override
-  String get roleSelf => 'Set up for its owner';
+  String get addChildStep2 => '2. On that phone, open More and tap Pair with a parent\'s phone.';
 
   @override
-  String get roleUnknown => 'Showing a code';
+  String get addChildStep3 => '3. Tap it below and type the code it shows.';
+
+  @override
+  String get addOwnTitle => 'Add another phone of yours';
+
+  @override
+  String get addOwnBody => 'Both phones will share the same rules.';
+
+  @override
+  String addOwnWaits(String time) {
+    return 'Pairing waits $time first. Ask on both phones, then tap Do it in Pending when it\'s ready.';
+  }
+
+  @override
+  String get addOwnAsk => 'Ask on both phones, then tap Do it in Pending.';
+
+  @override
+  String get addOwnOpen => 'Show a code on one phone, then type it on the other.';
+
+  @override
+  String get parentPairBody => 'On the parent\'s phone, tap Add a child\'s phone, then type this code.';
 
   @override
   String pairWithName(String name) {
@@ -642,33 +752,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phonesShowing => 'Phones showing a code';
 
   @override
-  String get tapShowCode => 'Tap Show a code on the other phone.';
-
-  @override
   String get looking => 'Looking…';
-
-  @override
-  String get orShowCode => 'Or show a code here';
 
   @override
   String get showCode => 'Show a code';
 
   @override
   String get newCode => 'New code';
-
-  @override
-  String get anotherPhone => 'Another phone of yours';
-
-  @override
-  String get pairOpenNow => 'Open now. Pair it the same way.';
-
-  @override
-  String pairSharesWaits(String time) {
-    return 'It shares your rules, so pairing waits $time. Ask on both phones.';
-  }
-
-  @override
-  String get pairSharesAsk => 'It shares your rules. Ask on both phones.';
 
   @override
   String get askPairOwn => 'Ask to pair my own phone';
@@ -834,7 +924,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reqRemove => 'Remove Paladin';
 
   @override
-  String get reqPair => 'Pair a phone';
+  String get reqPair => 'Pair another phone of yours';
 
   @override
   String get reqPause => 'Pause';
@@ -852,6 +942,49 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reqSiteFilterOn => 'Site filter on';
+
+  @override
+  String get helpBlocksTitle => 'What Paladin blocks';
+
+  @override
+  String get helpBlocksBody => 'Adult sites and searches in your browser, and the sites and words you add in Rules. On Strong it can also hide apps.';
+
+  @override
+  String get helpLockBody =>
+      'Anything that makes Paladin less strict waits the time lock: unblocking, switching something off, pausing. Making it stricter works at once. Change the time lock in Rules.';
+
+  @override
+  String get helpPendingBody =>
+      'Everything that\'s waiting is listed there with the time left. Cancel anything before it happens. When an app or a pause is ready, tap Do it.';
+
+  @override
+  String get helpPauseTitle => 'Pause and remove';
+
+  @override
+  String get helpPauseBody => 'Pause Paladin in More. Once it\'s paused, Home shows Remove Paladin. Turning everything back on works at once.';
+
+  @override
+  String get helpAppsBody =>
+      'Block new apps keeps new apps hidden until you unblock them. Protected apps can\'t be uninstalled or reset. Trusted apps can be reinstalled without waiting. These need Strong.';
+
+  @override
+  String get helpNotesBody =>
+      'Lock away something you don\'t want to reach on impulse, like a password. Reading it waits the time you picked. It stays on this phone only.';
+
+  @override
+  String get helpFamilyBody =>
+      'Set up a child\'s phone For my child, with a parent PIN. Pair it with your phone from Other devices. Changes from your phone apply at once; on the child\'s phone, less strict changes need the PIN.';
+
+  @override
+  String get helpTierBody =>
+      'Standard is set up on the phone in a minute, and someone who knows how can get around it. Strong needs a computer once and is much harder to get around. More, then Standard or Strong, shows how to switch.';
+
+  @override
+  String get helpPrivacyTitle => 'Your privacy';
+
+  @override
+  String get helpPrivacyBody =>
+      'Paladin reads only the web address in your browser, checks it on the phone and keeps nothing. Paired phones share rules over your Wi-Fi, and a child\'s phone lists its apps for its parents. Nobody sees what anyone browses. There\'s no account and no server.';
 
   @override
   String get rOn => 'Paladin is on.';
@@ -936,10 +1069,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rPauseFirstRemove => 'Pause Paladin first. Once it\'s paused, you can remove it.';
 
   @override
-  String get rLetGo => 'Paladin let go of this phone. You can uninstall it now.';
+  String get rLetGo => 'Paladin stopped protecting this phone. You can uninstall it now.';
 
   @override
-  String get rLetGoNotes => 'Paladin let go of this phone. You can uninstall it now. Uninstalling deletes your locked notes, so open any you still need first.';
+  String get rLetGoNotes =>
+      'Paladin stopped protecting this phone. You can uninstall it now. Uninstalling deletes your locked notes, so open any you still need first.';
 
   @override
   String rNeverUnblocks(String name) {
@@ -1211,8 +1345,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String rBlocked(String name) {
+    return '$name is blocked.';
+  }
+
+  @override
   String get rAlreadySetUp => 'Paladin is already set up.';
 
   @override
   String get rOnlySelf => 'Only a phone set up for yourself can do that.';
+
+  @override
+  String get rPinChanged => 'The parent PIN is changed.';
 }

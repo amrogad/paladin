@@ -7,9 +7,12 @@ import '../l10n/words.dart';
 import '../platform/models.dart';
 import '../platform/paladin.dart';
 import '../widgets/widgets.dart';
+import 'help.dart';
+import 'intro.dart';
 import 'pair.dart';
 import 'phone.dart';
 import 'standard.dart';
+import 'tier.dart';
 
 class Home extends StatefulWidget {
   const Home({super.key, this.onReload, this.group});
@@ -27,7 +30,9 @@ class Home extends StatefulWidget {
 class _HomeState extends State<Home> {
   PaladinState? s;
   Timer? timer;
-  int tab = 0;
+
+  /// The tab on screen, by what it is: 0 Home, 1 Rules, 2 Apps, 3 Pending, 4 More.
+  int section = 0;
 
   /// Showing the other devices paired with this one instead of this phone's own Paladin.
   bool others = false;
@@ -89,10 +94,13 @@ class _HomeState extends State<Home> {
       final pin = await askPin(context);
       if (pin == null) return;
       reply = await Paladin.call(method, {...args, 'pin': pin});
+      if (reply.contains('parent PIN') && mounted) reply = l.wrongPin;
     }
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(said(l, reply))));
     await refresh();
   }
+
+  void snack(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
   void change(String key, Object value) => act('change', {'key': key, 'value': '$value'});
 
@@ -137,14 +145,64 @@ class _HomeState extends State<Home> {
     if (yes == true) await act('remove');
   }
 
-  Future<void> openPair(PaladinState st) async {
+  /// [purpose]: 'child' to add a child's phone, 'own' for another of the owner's phones, 'parent' on a child's phone.
+  Future<void> openPair(String purpose, PaladinState st) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => PairScreen(mode: st.child ? 'child' : (st.parent ? 'parent' : 'self'), pairOpen: st.pairOpen, delayMinutes: st.delayMinutes),
+        builder: (_) => PairScreen(purpose: purpose, pairOpen: st.pairOpen, delayMinutes: st.delayMinutes),
       ),
     );
     await refresh();
+  }
+
+  Future<void> openScreen(Widget screen) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+    await refresh();
+  }
+
+  /// The tour's pages again, from More.
+  Future<void> openTour() async {
+    await Navigator.push(context, MaterialPageRoute(builder: (c) => Intro(onDone: () => Navigator.pop(c))));
+    await refresh();
+  }
+
+  Future<void> setTourAtStart(bool on) async {
+    await Paladin.call('tourAtStart', {'on': on});
+    await refresh();
+  }
+
+  /// Help, the tour, the tour at startup and Report a problem: the same rows on every phone.
+  List<MoreRow> helpRows(PaladinState st) => [
+    MoreRow(l.help, onTap: () => openScreen(const HelpScreen())),
+    MoreRow(l.showTour, onTap: openTour),
+    MoreRow(
+      l.tourAtStart,
+      onTap: () => setTourAtStart(!st.tourAtStart),
+      trailing: PSwitch(value: st.tourAtStart, onChanged: setTourAtStart),
+    ),
+    MoreRow(l.reportProblem, onTap: report),
+  ];
+
+  /// A child's phone: the current PIN, then the new one twice.
+  Future<void> changePin() async {
+    final current = await askPin(context);
+    if (current == null || !mounted) return;
+    if (await Paladin.call('checkPin', {'pin': current}) != 'ok') {
+      if (mounted) snack(l.wrongPin);
+      return;
+    }
+    if (!mounted) return;
+    final next = await askPin(context, title: l.newPinTitle, note: l.setPinNote, setting: true);
+    if (next == null || !mounted) return;
+    final again = await askPin(context, title: l.samePinAgain, note: l.setPinNote, setting: true);
+    if (again == null || !mounted) return;
+    if (again != next) {
+      snack(l.pinsDidntMatchNothing);
+      return;
+    }
+    final reply = await Paladin.call('changePin', {'pin': current, 'newPin': next});
+    if (mounted) snack(said(l, reply));
   }
 
   Future<void> openPhone(String id) async {
@@ -163,7 +221,11 @@ class _HomeState extends State<Home> {
   Widget devicesPage(PaladinState st, {required bool parentOnly}) {
     final rows = <Widget>[
       for (final d in st.devices)
-        PhoneRow(title: d.title, sub: [l.yourPhone, if (d.title != d.name) d.name, l.sharesYourRules, syncedText(l, d.ago)].join(' · '), onTap: () => openPhone(d.id)),
+        PhoneRow(
+          title: d.title,
+          sub: [l.yourPhone, if (d.title != d.name) d.name, l.sharesYourRules, syncedText(l, d.ago)].join(' · '),
+          onTap: () => openPhone(d.id),
+        ),
       for (final k in st.children)
         PhoneRow(
           title: k.phone.title,
@@ -182,17 +244,22 @@ class _HomeState extends State<Home> {
             if (!parentOnly) ...[const SizedBox(height: 12), ModeSwitch(others: true, onChanged: (v) => setState(() => others = v))],
             const SizedBox(height: 16),
             PCard(
-              title: parentOnly ? l.otherDevices : null,
+              title: parentOnly ? l.childrensPhones : null,
               children: [
                 if (rows.isEmpty) Text(l.nonePaired, style: soft(context, 15)),
                 for (final (i, r) in rows.indexed) ...[if (i > 0) const Line(), r],
                 const SizedBox(height: 12),
-                PButton(l.pairDevice, look: Look.secondary, height: 48, onTap: () => openPair(st)),
+                PButton(l.addChildPhone, look: Look.secondary, height: 48, onTap: () => openPair('child', st)),
+                if (!parentOnly) ...[const SizedBox(height: 10), PButton(l.addOwnPhone, look: Look.secondary, height: 48, onTap: () => openPair('own', st))],
               ],
             ),
             if (parentOnly)
               MoreList(
-                rows: [(l.protectThisToo, null, protectThisToo), (l.reportProblem, null, report), (l.removePaladin, null, removeWithConfirm)],
+                rows: [
+                  MoreRow(l.protectThisToo, onTap: protectThisToo),
+                  ...helpRows(st),
+                  MoreRow(l.removePaladin, onTap: removeWithConfirm),
+                ],
               ),
           ],
         ),
@@ -307,13 +374,15 @@ class _HomeState extends State<Home> {
     if (st != null && !managed && !st.child && others) return devicesPage(st, parentOnly: false);
     final pal = Pal.of(context);
     final waiting = st?.requests.length ?? 0;
-    // A child's phone never waits, so its screens have no Pending tab.
-    final shown = managed ? const [0, 1, 2, 4] : const [0, 1, 2, 3, 4];
+    // Apps needs Strong: without it Paladin can't hide or protect apps. A child's phone never waits, since
+    // less strict changes there need the PIN, so it has no Pending.
+    final shown = [0, 1, if (st == null || st.owner) 2, if (!managed && !(st?.child ?? false)) 3, 4];
+    final current = shown.contains(section) ? section : 0;
     final switcher = st != null && !managed && !st.child;
     return Backdrop(
       bottom: NavigationBar(
-        selectedIndex: tab,
-        onDestinationSelected: (i) => setState(() => tab = i),
+        selectedIndex: shown.indexOf(current),
+        onDestinationSelected: (i) => setState(() => section = shown[i]),
         backgroundColor: pal.card,
         indicatorColor: pal.chip,
         height: 68,
@@ -354,7 +423,7 @@ class _HomeState extends State<Home> {
             if (managed && st != null) childTop(st) else const Header(),
             if (switcher) ...[const SizedBox(height: 12), ModeSwitch(others: false, onChanged: (v) => setState(() => others = v))],
             const SizedBox(height: 16),
-            if (st != null) ...sections(st)[shown[tab]],
+            if (st != null) ...sections(st)[current],
           ],
         ),
       ),
@@ -368,7 +437,7 @@ class _HomeState extends State<Home> {
     final ready = st.requests.where((r) => r.isReady && !r.auto).length;
     final home = [
       statusCard(st),
-      if (!managed)
+      if (!managed && !st.child)
         PCard(
           title: l.pendingChanges,
           children: [
@@ -379,7 +448,7 @@ class _HomeState extends State<Home> {
             }, style: soft(context, 15)),
             if (st.requests.isNotEmpty) ...[
               const SizedBox(height: 14),
-              PButton(l.seePending, look: Look.secondary, height: 48, onTap: () => setState(() => tab = 3)),
+              PButton(l.seePending, look: Look.secondary, height: 48, onTap: () => setState(() => section = 3)),
             ],
           ],
         ),
@@ -388,11 +457,14 @@ class _HomeState extends State<Home> {
       PCard(
         title: l.blocking,
         children: [
-          SettingRow(
-            title: l.blockNewApps,
-            trailing: PSwitch(value: st.blockInstalls, onChanged: (v) => change('blockInstalls', v)),
-          ),
-          const Line(space: 12),
+          // Hiding new apps needs Strong.
+          if (st.owner) ...[
+            SettingRow(
+              title: l.blockNewApps,
+              trailing: PSwitch(value: st.blockInstalls, onChanged: (v) => change('blockInstalls', v)),
+            ),
+            const Line(space: 12),
+          ],
           SettingRow(
             title: l.filterAdultSites,
             trailing: PSwitch(value: st.dnsFilter, onChanged: (v) => change('dnsFilter', v)),
@@ -444,7 +516,8 @@ class _HomeState extends State<Home> {
           ),
         ],
       ),
-      if (!managed)
+      // Trusting an app only matters while new apps are blocked.
+      if (!managed && st.blockInstalls)
         PCard(
           title: l.trustedApps,
           note: l.trustedNote,
@@ -484,7 +557,12 @@ class _HomeState extends State<Home> {
     ];
     final more = managed
         ? <Widget>[
-            MoreList(rows: [(l.rename, null, renameChild), (l.stopManaging, null, stopManaging)]),
+            MoreList(
+              rows: [
+                MoreRow(l.rename, onTap: renameChild),
+                MoreRow(l.stopManaging, onTap: stopManaging),
+              ],
+            ),
           ]
         : [
             notesCard(st),
@@ -497,10 +575,17 @@ class _HomeState extends State<Home> {
                     PhoneRow(title: d.title, sub: [if (d.title != d.name) d.name, syncedText(l, d.ago)].join(' · '), onTap: () => openPhone(d.id)),
                   ],
                   if (st.devices.isNotEmpty) const SizedBox(height: 12),
-                  PButton(l.pairWithParent, look: Look.secondary, height: 48, onTap: () => openPair(st)),
+                  PButton(l.pairWithParent, look: Look.secondary, height: 48, onTap: () => openPair('parent', st)),
                 ],
               ),
-            MoreList(rows: [(l.pausePaladin, needs, () => act('pause')), (l.reportProblem, null, report)]),
+            MoreList(
+              rows: [
+                MoreRow(l.pausePaladin, sub: needs, onTap: () => act('pause')),
+                if (st.child) MoreRow(l.changePin, onTap: changePin),
+                MoreRow(l.tierRow, sub: st.owner ? l.strong : l.standard, onTap: () => openScreen(const TierScreen())),
+              ],
+            ),
+            MoreList(rows: helpRows(st)),
           ];
     return [home, rules, apps, waitingTab, more];
   }
@@ -528,9 +613,7 @@ class _HomeState extends State<Home> {
           appRow(
             a,
             unblockButton(() => act('ask', {'pkg': a.pkg})),
-            sub: managed
-                ? null
-                : [if (a.browser) l.browser, st.child ? l.unblockNeedsPin : l.unblockWaits(delayText(l, st.delayMinutes))].join(' · '),
+            sub: managed ? null : [if (a.browser) l.browser, st.child ? l.unblockNeedsPin : l.unblockWaits(delayText(l, st.delayMinutes))].join(' · '),
           ),
         ],
         const SizedBox(height: 12),
@@ -544,6 +627,7 @@ class _HomeState extends State<Home> {
               kinds: apps ? const ['app'] : const ['site', 'word'],
               child: managed ? (st.phone?.title ?? l.thisPhone) : null,
               apps: managed ? st.apps : null,
+              noWait: st.child,
             );
             if (rule != null) await act('rule', {'name': rule.$1, 'wait': rule.$2});
           },
@@ -603,10 +687,7 @@ class _HomeState extends State<Home> {
       title: l.lockedNotes,
       note: l.lockedNotesNote,
       children: [
-        if (st.notesBroken) ...[
-          Text(l.notesBroken, style: ink(context, 15)),
-          const SizedBox(height: 12),
-        ],
+        if (st.notesBroken) ...[Text(l.notesBroken, style: ink(context, 15)), const SizedBox(height: 12)],
         for (final (i, n) in st.notes.indexed) ...[
           if (i > 0) const Line(),
           Padding(
@@ -852,14 +933,17 @@ class _HomeState extends State<Home> {
           const SizedBox(height: 20),
           PButton(l.turnBackOn, onTap: () => act('resume')),
           const SizedBox(height: 10),
-          if (!st.child && st.children.isNotEmpty) ...[
-            PButton(l.stopProtectingPhone, look: Look.secondary, onTap: stopProtecting),
-            const SizedBox(height: 10),
-          ],
+          if (!st.child && st.children.isNotEmpty) ...[PButton(l.stopProtectingPhone, look: Look.secondary, onTap: stopProtecting), const SizedBox(height: 10)],
           PButton(l.removePaladin, look: Look.secondary, onTap: removeWithConfirm),
         ] else if (st.on && st.shieldOff) ...[
           const SizedBox(height: 20),
-          PButton(l.turnOnFilter, onTap: () => turnOnFilter(standard: !st.owner)),
+          PButton(
+            l.turnOnFilter,
+            onTap: () async {
+              await askToTurnOnFilter(context, standard: !st.owner);
+              await refresh();
+            },
+          ),
         ] else if (st.on && st.protectionOff) ...[
           const SizedBox(height: 20),
           PButton(
@@ -895,34 +979,6 @@ class _HomeState extends State<Home> {
         if (st.paused) PButton(l.turnBackOn, onTap: () => act('resume')) else PButton(l.pauseThisPhone, look: Look.secondary, onTap: pauseChild),
       ],
     );
-  }
-
-  /// Says what the filter reads before sending anyone to Android's setting, as on the setup page.
-  Future<void> turnOnFilter({required bool standard}) async {
-    final yes = await showModalBottomSheet<bool>(
-      context: context,
-      backgroundColor: Pal.of(context).card,
-      showDragHandle: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (c) => SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + bottomInset(c)),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(l.turnOnFilter, style: ink(c, 22, FontWeight.w800)),
-            ...shieldDisclosure(c, standard: standard),
-            const SizedBox(height: 24),
-            PButton(l.agreeTurnOn, onTap: () => Navigator.pop(c, true)),
-            const SizedBox(height: 4),
-            PButton(l.notNow, look: Look.plain, onTap: () => Navigator.pop(c, false)),
-          ],
-        ),
-      ),
-    );
-    if (yes == true) await Paladin.ask('openShield');
   }
 }
 
