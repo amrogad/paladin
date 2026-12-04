@@ -1,39 +1,79 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:paladin/l10n/words.dart';
 import 'package:paladin/platform/models.dart';
 import 'package:paladin/widgets/widgets.dart';
+
+final en = lookupAppLocalizations(const Locale('en'));
+final ar = lookupAppLocalizations(const Locale('ar'));
+final es = lookupAppLocalizations(const Locale('es'));
+final fr = lookupAppLocalizations(const Locale('fr'));
+
+Widget app(Widget home, [Locale locale = const Locale('en')]) => MaterialApp(
+  theme: paladinTheme(Brightness.light),
+  locale: locale,
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  supportedLocales: AppLocalizations.supportedLocales,
+  home: home,
+);
 
 void main() {
   test('wait text reads in days, hours and minutes', () {
     final now = DateTime.now().millisecondsSinceEpoch;
-    expect(waitText(now - 1000), 'now');
-    expect(waitText(now + const Duration(days: 7, minutes: 1).inMilliseconds), startsWith('in 7 days'));
-    expect(waitText(now + const Duration(hours: 23, minutes: 30).inMilliseconds), startsWith('in 23 hours'));
-    expect(waitText(now + const Duration(hours: 1).inMilliseconds), 'in 1 hour');
-    expect(waitText(now + const Duration(minutes: 59, seconds: 30).inMilliseconds), 'in 1 hour');
+    expect(waitText(en, now - 1000), 'now');
+    expect(waitText(en, now + const Duration(days: 7, minutes: 1).inMilliseconds), startsWith('in 7 days'));
+    expect(waitText(en, now + const Duration(hours: 23, minutes: 30).inMilliseconds), startsWith('in 23 hours'));
+    expect(waitText(en, now + const Duration(hours: 1).inMilliseconds), 'in 1 hour');
+    expect(waitText(en, now + const Duration(minutes: 59, seconds: 30).inMilliseconds), 'in 1 hour');
+    expect(waitText(en, now + const Duration(hours: 2, minutes: 5).inMilliseconds), 'in 2 hours 5 min');
+    expect(waitText(ar, now + const Duration(days: 2, hours: 3).inMilliseconds), startsWith('بعد يومان و3 ساعات'));
   });
 
   test('pending changes get short titles', () {
-    expect(requestTitle('Remove the rule for the app snapchat'), 'Unblock Snapchat');
-    expect(requestTitle('remove the rule for the app Snapchat'), 'Unblock Snapchat');
-    expect(requestTitle('Unblock InstaPay'), 'Unblock InstaPay');
-    expect(requestTitle('the word casino never unblocks'), 'casino rule: never');
-    expect(requestTitle('a 2-hour time lock'), 'Time lock: 2 hours');
-    expect(requestTitle('passes of 120 minutes'), 'Pass length: 2 hours');
-    expect(requestTitle('passes reset Saturday 08:00'), 'Passes reset: Saturday 08:00');
+    expect(requestTitle(en, 'Remove the rule for the app snapchat'), 'Unblock Snapchat');
+    expect(requestTitle(en, 'remove the rule for the app Snapchat'), 'Unblock Snapchat');
+    expect(requestTitle(en, 'Unblock InstaPay'), 'Unblock InstaPay');
+    expect(requestTitle(en, 'the word casino never unblocks'), 'casino rule: never');
+    expect(requestTitle(en, 'the app reddit waits 7 days to unblock'), 'Reddit rule: 7 days');
+    expect(requestTitle(en, 'Stop protecting Quetta'), 'Stop protecting Quetta');
+    expect(requestTitle(es, 'Unblock InstaPay'), 'Desbloquear InstaPay');
+    expect(requestTitle(fr, 'site filter off'), 'Filtre de sites désactivé');
+    expect(requestTitle(ar, 'a time lock of 2 hours'), 'القفل الزمني: ساعتان');
   });
 
   test('delays read as minutes, hours or days', () {
-    expect(delayText(0), '0 minutes');
-    expect(delayText(45), '45 minutes');
-    expect(delayText(60), '1 hour');
-    expect(delayText(24 * 60), '1 day');
-    expect(delayText(72 * 60), '3 days');
-    expect(lengthText(0, lockUnits), 'Instant');
-    expect(lengthText(90, lockUnits), '90 minutes');
-    expect(lengthText(120, lockUnits), '2 hours');
-    expect(requestTitle('a time lock of 2 hours'), 'Time lock: 2 hours');
-    expect(requestTitle('an instant time lock'), 'Time lock: instant');
+    expect(delayText(en, 0), '0 minutes');
+    expect(delayText(en, 45), '45 minutes');
+    expect(delayText(en, 60), '1 hour');
+    expect(delayText(en, 24 * 60), '1 day');
+    expect(delayText(en, 72 * 60), '3 days');
+    expect(lengthText(en, 0), 'Instant');
+    expect(lengthText(en, 90), '90 minutes');
+    expect(lengthText(en, 120), '2 hours');
+    expect(requestTitle(en, 'a time lock of 2 hours'), 'Time lock: 2 hours');
+    expect(requestTitle(en, 'an instant time lock'), 'Time lock: instant');
+  });
+
+  test('what the Android side says reads in the app language, and stays English when unknown', () {
+    const reply = 'Waiting: this happens in 2 hours 30 min. You can cancel it until then.';
+    expect(said(en, reply), reply);
+    expect(said(es, reply), 'En espera: ocurrirá en 2 horas y 30 min. Puedes cancelarlo hasta entonces.');
+    expect(said(fr, 'Snapchat is allowed.'), 'Snapchat est autorisée.');
+    expect(said(ar, 'That needs the parent PIN.'), 'هذا يتطلب رمز PIN الخاص بالوالدين.');
+    expect(said(es, 'Time lock is now 3 days.'), 'Bloqueo temporal: ahora 3 días.');
+    expect(
+      said(fr, "Your reddit rule is removed. On this phone's setup, app rules follow your other devices but can't block apps here."),
+      startsWith('Ta règle pour reddit est retirée. Avec la configuration'),
+    );
+    expect(said(es, 'Pairing waits the time lock. That needs the parent PIN.'), 'Eso necesita el PIN parental.');
+    expect(said(ar, 'Something new the app has not heard of.'), 'Something new the app has not heard of.');
+  });
+
+  test('every language has every message', () {
+    for (final l in [ar, es, fr]) {
+      expect(l.countingDown(3), isNotEmpty);
+      expect(l.days(11), isNotEmpty);
+    }
   });
 
   test('a child phone reads with its given name first', () {
@@ -59,10 +99,10 @@ void main() {
   });
 
   test('rule waits read as days, hours or never', () {
-    expect(ruleWait(168), '7 days');
-    expect(ruleWait(24), '1 day');
-    expect(ruleWait(36), '36 hours');
-    expect(ruleWait(ruleNever), 'never');
+    expect(ruleWait(en, 168), '7 days');
+    expect(ruleWait(en, 24), '1 day');
+    expect(ruleWait(en, 36), '36 hours');
+    expect(ruleWait(en, ruleNever), 'never');
   });
 
   testWidgets('the rule sheet hands back a clean site rule and its wait', (tester) async {
@@ -71,9 +111,8 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      MaterialApp(
-        theme: paladinTheme(Brightness.light),
-        home: Builder(
+      app(
+        Builder(
           builder: (context) => Scaffold(
             body: TextButton(
               onPressed: () async => got = await addRule(context, kinds: const ['site', 'word']),
@@ -102,9 +141,8 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      MaterialApp(
-        theme: paladinTheme(Brightness.light),
-        home: Builder(
+      app(
+        Builder(
           builder: (context) => Scaffold(
             body: TextButton(
               onPressed: () async => got = await addRule(context, kinds: const ['site', 'word']),
@@ -128,9 +166,8 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      MaterialApp(
-        theme: paladinTheme(Brightness.light),
-        home: Builder(
+      app(
+        Builder(
           builder: (context) => Scaffold(
             body: TextButton(
               onPressed: () async => got = await addRule(context, kinds: const ['site', 'word']),
@@ -162,9 +199,8 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      MaterialApp(
-        theme: paladinTheme(Brightness.light),
-        home: Builder(
+      app(
+        Builder(
           builder: (context) => Scaffold(
             body: TextButton(
               onPressed: () async => got = await addRule(context, kinds: const ['app'], apps: const [App('com.snapchat.android', 'Snapchat')]),

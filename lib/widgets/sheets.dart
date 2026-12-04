@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/words.dart';
 import '../platform/models.dart';
 import '../platform/paladin.dart';
 import 'controls.dart';
@@ -7,7 +8,7 @@ import 'layout.dart';
 import 'theme.dart';
 
 /// A full-screen keypad for the parent PIN. Returns the 4 digits, or null if cancelled.
-Future<String?> askPin(BuildContext context, {String title = 'Parent PIN', String note = 'Enter the parent PIN to continue.'}) {
+Future<String?> askPin(BuildContext context, {String? title, String? note}) {
   return Navigator.push<String>(
     context,
     MaterialPageRoute(
@@ -16,8 +17,8 @@ Future<String?> askPin(BuildContext context, {String title = 'Parent PIN', Strin
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           child: PinPad(
-            title: title,
-            note: note,
+            title: title ?? context.l.parentPin,
+            note: note ?? context.l.enterParentPin,
             top: Align(
               alignment: Alignment.centerLeft,
               child: IconButton(
@@ -95,7 +96,7 @@ class _PinPadState extends State<PinPad> {
         const SizedBox(height: 8),
         Text(widget.note, style: soft(context, 17)),
         const SizedBox(height: 28),
-        Center(child: Text(widget.hint ?? 'Enter a 4-digit PIN', style: ink(context, 16, FontWeight.w600))),
+        Center(child: Text(widget.hint ?? context.l.enterPin, style: ink(context, 16, FontWeight.w600))),
         const SizedBox(height: 14),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -125,7 +126,7 @@ class _PinPadState extends State<PinPad> {
         const SizedBox(height: 12),
         Center(
           child: Text(
-            widget.error ?? 'Write it down somewhere safe. Paladin can\'t reset it.',
+            widget.error ?? context.l.pinWriteDown,
             textAlign: TextAlign.center,
             style: widget.error != null ? const TextStyle(color: Color(0xFFDC2626), fontSize: 14) : soft(context, 14),
           ),
@@ -154,7 +155,7 @@ class _PinPadState extends State<PinPad> {
 }
 
 /// Picks one of this phone's apps, or one of [from] (a child's phone's apps).
-Future<App?> pickApp(BuildContext context, {Set<String> exclude = const {}, String title = 'Pick an app to protect', List<App>? from}) async {
+Future<App?> pickApp(BuildContext context, {Set<String> exclude = const {}, String? title, List<App>? from}) async {
   final apps = (from ?? await Paladin.apps()).where((a) => !exclude.contains(a.pkg)).toList();
   if (!context.mounted) return null;
   final pal = Pal.of(context);
@@ -171,7 +172,7 @@ Future<App?> pickApp(BuildContext context, {Set<String> exclude = const {}, Stri
       initialChildSize: 0.9,
       minChildSize: 0.5,
       maxChildSize: 0.95,
-      builder: (context, scroll) => AppList(apps: apps, title: title, scroll: scroll),
+      builder: (context, scroll) => AppList(apps: apps, title: title ?? context.l.pickAppToProtect, scroll: scroll),
     ),
   );
 }
@@ -215,7 +216,7 @@ class _AppListState extends State<AppList> {
               style: ink(context, 16),
               onChanged: (v) => setState(() => query = v),
               decoration: InputDecoration(
-                hintText: 'Search apps',
+                hintText: context.l.searchApps,
                 hintStyle: soft(context, 15),
                 prefixIcon: Icon(Icons.search_rounded, color: pal.soft),
                 filled: true,
@@ -227,7 +228,7 @@ class _AppListState extends State<AppList> {
         if (shown.isEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-            child: Text(widget.apps.isEmpty ? 'No apps to pick.' : 'No app matches that.', style: soft(context, 15)),
+            child: Text(widget.apps.isEmpty ? context.l.noApps : context.l.noAppMatch, style: soft(context, 15)),
           ),
         for (final a in shown)
           ListTile(
@@ -247,7 +248,7 @@ Future<String?> askPhoneName(BuildContext context, Device p) async {
     context: context,
     builder: (c) => AlertDialog(
       backgroundColor: Pal.of(c).card,
-      title: const Text('Rename'),
+      title: Text(c.l.rename),
       content: TextField(
         controller: controller,
         autofocus: true,
@@ -256,8 +257,8 @@ Future<String?> askPhoneName(BuildContext context, Device p) async {
         decoration: InputDecoration(hintText: p.name, border: const OutlineInputBorder()),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
-        TextButton(onPressed: () => Navigator.pop(c, controller.text), child: const Text('Save')),
+        TextButton(onPressed: () => Navigator.pop(c), child: Text(c.l.cancel)),
+        TextButton(onPressed: () => Navigator.pop(c, controller.text), child: Text(c.l.save)),
       ],
     ),
   );
@@ -302,7 +303,7 @@ class RuleSheet extends StatefulWidget {
 }
 
 class _RuleSheetState extends State<RuleSheet> {
-  static const waits = [('1 day', '24'), ('3 days', '72'), ('1 week', '7d'), ('30 days', '30d')];
+  List<(String, String)> get waits => [(context.l.days(1), '24'), (context.l.days(3), '72'), (context.l.weeks(1), '7d'), (context.l.days(30), '30d')];
   late String kind = widget.kinds.first;
   int wait = 2;
   final name = TextEditingController();
@@ -330,8 +331,11 @@ class _RuleSheetState extends State<RuleSheet> {
   bool get valid => clean.length >= 2 && !clean.contains(RegExp(r'\s'));
 
   String get title {
-    final what = kind == 'app' && widget.kinds.length == 1 ? 'Block an app' : 'Block a site or word';
-    return widget.child == null ? what : '$what for ${widget.child}';
+    final l = context.l;
+    final app = kind == 'app' && widget.kinds.length == 1;
+    final child = widget.child;
+    if (child == null) return app ? l.blockAnAppTitle : l.blockSiteOrWordTitle;
+    return app ? l.blockAnAppFor(child) : l.blockSiteOrWordFor(child);
   }
 
   @override
@@ -350,9 +354,9 @@ class _RuleSheetState extends State<RuleSheet> {
               values: widget.kinds,
               selected: kind,
               label: (v) => switch (v) {
-                'app' => 'An app',
-                'site' => 'A site',
-                _ => 'A word',
+                'app' => context.l.anApp,
+                'site' => context.l.aSite,
+                _ => context.l.aWord,
               },
               onPick: (v) => setState(() => kind = v),
             ),
@@ -369,9 +373,9 @@ class _RuleSheetState extends State<RuleSheet> {
                   onChanged: (_) => setState(() => picked = null),
                   decoration: InputDecoration(
                     hintText: switch (kind) {
-                      'app' => 'App name, like Snapchat',
+                      'app' => context.l.appHint,
                       'site' => 'example.com',
-                      _ => 'casino',
+                      _ => context.l.wordHint,
                     },
                     hintStyle: soft(context, 15),
                     filled: true,
@@ -383,14 +387,14 @@ class _RuleSheetState extends State<RuleSheet> {
               if (kind == 'app') ...[
                 const SizedBox(width: 8),
                 PButton(
-                  'Pick',
+                  context.l.pick,
                   look: Look.secondary,
                   height: 52,
                   wide: false,
                   radius: 12,
                   size: 15,
                   onTap: () async {
-                    final app = await pickApp(context, title: 'Pick an app', from: widget.apps);
+                    final app = await pickApp(context, title: context.l.pickAnApp, from: widget.apps);
                     if (app == null) return;
                     name.text = app.label;
                     setState(() => picked = app);
@@ -399,10 +403,10 @@ class _RuleSheetState extends State<RuleSheet> {
               ],
             ],
           ),
-          if (kind == 'word') ...[const SizedBox(height: 8), Text('Blocked in web addresses and searches.', style: soft(context, 14))],
+          if (kind == 'word') ...[const SizedBox(height: 8), Text(context.l.wordNote, style: soft(context, 14))],
           if (widget.child == null) ...[
             const SizedBox(height: 24),
-            Text('Unblocking waits', style: ink(context, 16, FontWeight.w700)),
+            Text(context.l.unblockingWaits, style: ink(context, 16, FontWeight.w700)),
             const SizedBox(height: 10),
             LayoutBuilder(
               builder: (context, box) => Wrap(
@@ -426,7 +430,7 @@ class _RuleSheetState extends State<RuleSheet> {
             ),
           ],
           const SizedBox(height: 28),
-          PButton('Block', onTap: valid ? () => Navigator.pop(context, ('$kind:$clean', widget.child == null ? waits[wait].$2 : 'never')) : null),
+          PButton(context.l.block, onTap: valid ? () => Navigator.pop(context, ('$kind:$clean', widget.child == null ? waits[wait].$2 : 'never')) : null),
         ],
       ),
     );
@@ -455,7 +459,7 @@ class NoteSheet extends StatefulWidget {
 }
 
 class _NoteSheetState extends State<NoteSheet> {
-  static const waits = [('1 day', 24), ('3 days', 72), ('1 week', 168), ('2 weeks', 336), ('30 days', 720)];
+  List<(String, int)> get waits => [(context.l.days(1), 24), (context.l.days(3), 72), (context.l.weeks(1), 168), (context.l.weeks(2), 336), (context.l.days(30), 720)];
   int wait = 2;
   bool hidden = true;
   final title = TextEditingController();
@@ -488,14 +492,14 @@ class _NoteSheetState extends State<NoteSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Lock a note', style: ink(context, 22, FontWeight.w800)),
+          Text(context.l.lockNoteTitle, style: ink(context, 22, FontWeight.w800)),
           const SizedBox(height: 20),
           TextField(
             controller: title,
             maxLength: 60,
             style: ink(context, 16),
             onChanged: (_) => setState(() {}),
-            decoration: box('Name, like Signing key', pal),
+            decoration: box(context.l.noteNameHint, pal),
           ),
           const SizedBox(height: 10),
           TextField(
@@ -509,17 +513,17 @@ class _NoteSheetState extends State<NoteSheet> {
             style: ink(context, 16),
             onChanged: (_) => setState(() {}),
             decoration: box(
-              'The text to lock',
+              context.l.noteTextHint,
               pal,
               suffix: IconButton(
-                tooltip: hidden ? 'Show what you type' : 'Hide what you type',
+                tooltip: hidden ? context.l.showTyping : context.l.hideTyping,
                 onPressed: () => setState(() => hidden = !hidden),
                 icon: Icon(hidden ? Icons.visibility_rounded : Icons.visibility_off_rounded, color: pal.soft),
               ),
             ),
           ),
           const SizedBox(height: 18),
-          Text('Reading it waits', style: ink(context, 16, FontWeight.w700)),
+          Text(context.l.readingWaits, style: ink(context, 16, FontWeight.w700)),
           const SizedBox(height: 10),
           LayoutBuilder(
             builder: (context, b) => Wrap(
@@ -542,9 +546,9 @@ class _NoteSheetState extends State<NoteSheet> {
             ),
           ),
           const SizedBox(height: 12),
-          Text('Stays on this phone only. Removing Paladin deletes it.', style: soft(context, 14)),
+          Text(context.l.noteStays, style: soft(context, 14)),
           const SizedBox(height: 22),
-          PButton('Lock note', onTap: ready ? () => Navigator.pop(context, (title.text.trim(), text.text, waits[wait].$2)) : null),
+          PButton(context.l.lockNoteButton, onTap: ready ? () => Navigator.pop(context, (title.text.trim(), text.text, waits[wait].$2)) : null),
         ],
       ),
     );
@@ -593,7 +597,7 @@ class _LengthPickerState extends State<LengthPicker> {
     box.text = size == 0 ? '1' : '${widget.value ~/ size}';
   }
 
-  String shown() => lengthText(widget.value, widget.units);
+  String shown() => lengthText(context.l, widget.value);
 
   @override
   Widget build(BuildContext context) {
@@ -658,7 +662,7 @@ class _LengthPickerState extends State<LengthPicker> {
             ),
             const SizedBox(width: 8),
             PButton(
-              'Set',
+              context.l.set,
               look: Look.secondary,
               height: 44,
               wide: false,
@@ -692,14 +696,9 @@ int bestUnit(int value, List<(String, int)> units) {
 }
 
 /// "2 hours", "90 minutes", "7 days", "Instant": a length in the largest unit it divides into evenly.
-String lengthText(int value, List<(String, int)> units) {
-  final (name, size) = units[bestUnit(value, units)];
-  if (size == 0) return capitalized(name);
-  final n = value ~/ size;
-  return '$n ${n == 1 ? name.substring(0, name.length - 1) : name}';
-}
+String lengthText(AppLocalizations l, int minutes) => minutes <= 0 ? l.instant : delayText(l, minutes);
 
-const lockUnits = [('instant', 0), ('minutes', 1), ('hours', 60), ('days', 1440)];
+List<(String, int)> lockUnits(AppLocalizations l) => [(l.unitInstant, 0), (l.unitMinutes, 1), (l.unitHours, 60), (l.unitDays, 1440)];
 
 /// A bottom sheet with a title and one editor; returns what the editor hands back.
 Future<T?> editSheet<T>(BuildContext context, String title, Widget Function(void Function(T) done) body, {String? note}) {

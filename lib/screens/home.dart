@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/words.dart';
 import '../platform/models.dart';
 import '../platform/paladin.dart';
 import '../widgets/widgets.dart';
@@ -32,6 +33,8 @@ class _HomeState extends State<Home> {
   bool others = false;
 
   bool get managed => widget.group != null;
+
+  AppLocalizations get l => context.l;
 
   @override
   void initState() {
@@ -67,9 +70,9 @@ class _HomeState extends State<Home> {
     try {
       reply = await Paladin.call('kid', {'group': widget.group, 'action': action, 'value': value});
     } catch (_) {
-      reply = "That didn't work. Nothing was changed; try again.";
+      reply = l.didntWork;
     }
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(reply)));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(said(l, reply))));
     await refresh();
   }
 
@@ -80,14 +83,14 @@ class _HomeState extends State<Home> {
     try {
       reply = await Paladin.call(method, args);
     } catch (_) {
-      reply = "That didn't work. Nothing was changed; try again.";
+      reply = l.didntWork;
     }
     if (reply.contains('parent PIN') && mounted) {
       final pin = await askPin(context);
       if (pin == null) return;
       reply = await Paladin.call(method, {...args, 'pin': pin});
     }
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(reply)));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(said(l, reply))));
     await refresh();
   }
 
@@ -97,19 +100,19 @@ class _HomeState extends State<Home> {
   Future<void> goWithConfirm(Request r) async {
     final w = r.what.toLowerCase();
     final warn = w == 'remove paladin'
-        ? 'This removes Paladin from this phone for good.${(s?.notes.isNotEmpty ?? false) ? ' Uninstalling it deletes your locked notes.' : ''}'
+        ? ((s?.notes.isNotEmpty ?? false) ? l.warnRemoveNotes : l.warnRemove)
         : w.contains('pause')
-        ? 'This switches everything off until you resume.'
+        ? l.warnPause
         : null;
     if (warn != null) {
       final yes = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-          title: const Text('Are you sure?'),
+          title: Text(l.areYouSure),
           content: Text(warn),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Not now')),
-            TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Yes, do it')),
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l.notNow)),
+            TextButton(onPressed: () => Navigator.pop(c, true), child: Text(l.yesDoIt)),
           ],
         ),
       );
@@ -120,15 +123,14 @@ class _HomeState extends State<Home> {
 
   /// Removing is only offered while paused, since the pause already waited the time lock. It still asks once.
   Future<void> removeWithConfirm() async {
-    final notes = (s?.notes.isNotEmpty ?? false) ? ' Uninstalling it deletes your locked notes, so open any you still need first.' : '';
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Remove Paladin?'),
-        content: Text('Paladin lets go of this phone now, and you can uninstall it.$notes'),
+        title: Text(l.removeTitle),
+        content: Text((s?.notes.isNotEmpty ?? false) ? l.removeBodyNotes : l.removeBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Not now')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Remove')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l.notNow)),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text(l.remove)),
         ],
       ),
     );
@@ -161,11 +163,11 @@ class _HomeState extends State<Home> {
   Widget devicesPage(PaladinState st, {required bool parentOnly}) {
     final rows = <Widget>[
       for (final d in st.devices)
-        PhoneRow(title: d.title, sub: ['Your phone', if (d.title != d.name) d.name, 'Shares your rules', d.when].join(' · '), onTap: () => openPhone(d.id)),
+        PhoneRow(title: d.title, sub: [l.yourPhone, if (d.title != d.name) d.name, l.sharesYourRules, syncedText(l, d.ago)].join(' · '), onTap: () => openPhone(d.id)),
       for (final k in st.children)
         PhoneRow(
           title: k.phone.title,
-          sub: ["Child's phone", if (k.phone.title != k.phone.name) k.phone.name, k.paused ? 'Paused' : k.phone.when].join(' · '),
+          sub: [l.childsPhone, if (k.phone.title != k.phone.name) k.phone.name, k.paused ? l.paused : syncedText(l, k.phone.ago)].join(' · '),
           icon: Icons.child_care_rounded,
           onTap: () => openChild(k.group),
         ),
@@ -180,17 +182,17 @@ class _HomeState extends State<Home> {
             if (!parentOnly) ...[const SizedBox(height: 12), ModeSwitch(others: true, onChanged: (v) => setState(() => others = v))],
             const SizedBox(height: 16),
             PCard(
-              title: parentOnly ? 'Other devices' : null,
+              title: parentOnly ? l.otherDevices : null,
               children: [
-                if (rows.isEmpty) Text('None paired yet.', style: soft(context, 15)),
+                if (rows.isEmpty) Text(l.nonePaired, style: soft(context, 15)),
                 for (final (i, r) in rows.indexed) ...[if (i > 0) const Line(), r],
                 const SizedBox(height: 12),
-                PButton('+  Pair a device', look: Look.secondary, height: 48, onTap: () => openPair(st)),
+                PButton(l.pairDevice, look: Look.secondary, height: 48, onTap: () => openPair(st)),
               ],
             ),
             if (parentOnly)
               MoreList(
-                rows: [('Protect this device too', null, protectThisToo), ('Report a problem', null, report), ('Remove Paladin', null, removeWithConfirm)],
+                rows: [(l.protectThisToo, null, protectThisToo), (l.reportProblem, null, report), (l.removePaladin, null, removeWithConfirm)],
               ),
           ],
         ),
@@ -202,7 +204,7 @@ class _HomeState extends State<Home> {
   Future<void> report() async {
     final opened = await Paladin.ask('openIssues');
     if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No browser opened it. Go to github.com/amrogad/paladin/issues.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.noBrowser)));
     }
   }
 
@@ -212,7 +214,7 @@ class _HomeState extends State<Home> {
     if (reply == 'ok') {
       widget.onReload?.call();
     } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(reply)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(said(l, reply))));
     }
   }
 
@@ -227,8 +229,8 @@ class _HomeState extends State<Home> {
           const BackLink(),
           const SizedBox(height: 8),
           PhoneTitle(
-            title: p?.title ?? "Child's phone",
-            sub: [if (p != null && p.title != p.name) p.name, heardText(st.heard)].join(' · '),
+            title: p?.title ?? l.childsPhone,
+            sub: [if (p != null && p.title != p.name) p.name, heardText(l, st.heard)].join(' · '),
             onRename: renameChild,
           ),
         ],
@@ -242,40 +244,40 @@ class _HomeState extends State<Home> {
     final name = await askPhoneName(context, p);
     if (name == null) return;
     final reply = await Paladin.call('rename', {'id': p.id, 'name': name});
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(reply)));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(said(l, reply))));
     await refresh();
   }
 
   Future<void> stopManaging() async {
-    final who = s?.phone?.title ?? 'this phone';
+    final who = s?.phone?.title ?? l.thisPhone;
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text('Stop managing $who?'),
-        content: const Text('That phone keeps its rules. To manage it again, pair the two phones again.'),
+        title: Text(l.stopManagingTitle(who)),
+        content: Text(l.stopManagingBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Not now')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Stop')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l.notNow)),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text(l.stop)),
         ],
       ),
     );
     if (yes != true) return;
     final reply = await Paladin.call('unmanage', {'group': widget.group});
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(reply)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(said(l, reply))));
     Navigator.pop(context);
   }
 
   Future<void> pauseChild() async {
-    final who = s?.phone?.title ?? 'this phone';
+    final who = s?.phone?.title ?? l.thisPhone;
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text('Pause $who?'),
-        content: const Text('Everything is off on that phone until you turn it back on.'),
+        title: Text(l.pauseWho(who)),
+        content: Text(l.childPausedNote),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Not now')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Pause')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l.notNow)),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text(l.pause)),
         ],
       ),
     );
@@ -287,11 +289,11 @@ class _HomeState extends State<Home> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Stop protecting this phone?'),
-        content: const Text("Paladin lets go of this phone and leaves your other phones' rules. It keeps managing your children's phones."),
+        title: Text(l.stopProtectingTitle),
+        content: Text(l.stopProtectingBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Not now')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Stop protecting')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l.notNow)),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text(l.stopProtecting)),
         ],
       ),
     );
@@ -317,13 +319,13 @@ class _HomeState extends State<Home> {
         height: 68,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         destinations: [
-          const NavigationDestination(
-            icon: ImageIcon(AssetImage('assets/helmet.png')),
-            selectedIcon: ImageIcon(AssetImage('assets/helmet.png')),
-            label: 'Home',
+          NavigationDestination(
+            icon: const ImageIcon(AssetImage('assets/helmet.png')),
+            selectedIcon: const ImageIcon(AssetImage('assets/helmet.png')),
+            label: l.navHome,
           ),
-          const NavigationDestination(icon: Icon(Icons.rule_rounded), selectedIcon: Icon(Icons.rule_rounded), label: 'Rules'),
-          const NavigationDestination(icon: Icon(Icons.apps_rounded), selectedIcon: Icon(Icons.apps_rounded), label: 'Apps'),
+          NavigationDestination(icon: const Icon(Icons.rule_rounded), selectedIcon: const Icon(Icons.rule_rounded), label: l.navRules),
+          NavigationDestination(icon: const Icon(Icons.apps_rounded), selectedIcon: const Icon(Icons.apps_rounded), label: l.navApps),
           NavigationDestination(
             icon: Badge(
               isLabelVisible: waiting > 0,
@@ -339,9 +341,9 @@ class _HomeState extends State<Home> {
               textColor: Colors.white,
               child: const Icon(Icons.schedule_rounded),
             ),
-            label: 'Pending',
+            label: l.navPending,
           ),
-          const NavigationDestination(icon: Icon(Icons.more_horiz_rounded), selectedIcon: Icon(Icons.more_horiz_rounded), label: 'More'),
+          NavigationDestination(icon: const Icon(Icons.more_horiz_rounded), selectedIcon: const Icon(Icons.more_horiz_rounded), label: l.navMore),
         ].indexed.where((d) => shown.contains(d.$1)).map((d) => d.$2).toList(),
       ),
       child: RefreshIndicator(
@@ -361,38 +363,38 @@ class _HomeState extends State<Home> {
 
   /// The widgets of each tab: Home, Rules, Apps, Waiting, More.
   List<List<Widget>> sections(PaladinState st) {
-    final wait = delayText(st.delayMinutes);
-    final needs = st.child ? 'Needs the parent PIN' : 'Waits $wait';
+    final wait = delayText(l, st.delayMinutes);
+    final needs = st.child ? l.needsPin : l.waitsTime(wait);
     final ready = st.requests.where((r) => r.isReady && !r.auto).length;
     final home = [
       statusCard(st),
       if (!managed)
         PCard(
-          title: 'Pending changes',
+          title: l.pendingChanges,
           children: [
             Text(switch ((st.requests.length, ready)) {
-              (0, _) => 'Nothing is waiting.',
-              (final n, 0) => '$n change${n == 1 ? '' : 's'} counting down.',
-              (final n, final r) => '$n change${n == 1 ? '' : 's'} waiting, $r ready now.',
+              (0, _) => l.nothingWaiting,
+              (final n, 0) => l.countingDown(n),
+              (final n, final r) => l.pendingSummary(n, r),
             }, style: soft(context, 15)),
             if (st.requests.isNotEmpty) ...[
               const SizedBox(height: 14),
-              PButton('See pending changes', look: Look.secondary, height: 48, onTap: () => setState(() => tab = 3)),
+              PButton(l.seePending, look: Look.secondary, height: 48, onTap: () => setState(() => tab = 3)),
             ],
           ],
         ),
     ];
     final List<Widget> rules = [
       PCard(
-        title: 'Blocking',
+        title: l.blocking,
         children: [
           SettingRow(
-            title: 'Block new apps',
+            title: l.blockNewApps,
             trailing: PSwitch(value: st.blockInstalls, onChanged: (v) => change('blockInstalls', v)),
           ),
           const Line(space: 12),
           SettingRow(
-            title: 'Filter adult sites',
+            title: l.filterAdultSites,
             trailing: PSwitch(value: st.dnsFilter, onChanged: (v) => change('dnsFilter', v)),
           ),
         ],
@@ -400,13 +402,13 @@ class _HomeState extends State<Home> {
       ruleCard(st, apps: false),
       if (!st.child && !managed)
         PCard(
-          title: 'Time lock',
+          title: l.timeLock,
           children: [
             ValueRow(
-              title: 'Looser changes wait',
+              title: l.looserWait,
               value: wait,
               onTap: () async {
-                final v = await editLength(context, 'Time lock', st.delayMinutes, lockUnits, note: 'Raising it applies now. Lowering it waits $wait.');
+                final v = await editLength(context, l.timeLock, st.delayMinutes, lockUnits(l), note: l.timeLockNote(wait));
                 if (v != null) change('delayMinutes', v);
               },
             ),
@@ -416,15 +418,15 @@ class _HomeState extends State<Home> {
     final apps = [
       ruleCard(st, apps: true),
       PCard(
-        title: 'Protected apps',
-        note: managed ? "Can't be cleared, stopped or uninstalled on that phone." : 'Can\'t be cleared, stopped or uninstalled.',
+        title: l.protectedApps,
+        note: managed ? l.protectedNoteChild : l.protectedNote,
         children: [
           for (final (i, a) in st.protectedApps.indexed) ...[
             if (i > 0) const Line(),
             appRow(
               a,
               IconButton(
-                tooltip: 'Stop protecting',
+                tooltip: l.stopProtecting,
                 onPressed: () => change('unprotect', a.pkg),
                 icon: const Icon(Icons.verified_user_rounded, color: blue, size: 22),
               ),
@@ -432,7 +434,7 @@ class _HomeState extends State<Home> {
           ],
           const SizedBox(height: 12),
           PButton(
-            '+  Protect an app',
+            l.protectApp,
             look: Look.secondary,
             height: 48,
             onTap: () async {
@@ -444,15 +446,15 @@ class _HomeState extends State<Home> {
       ),
       if (!managed)
         PCard(
-          title: 'Trusted apps',
-          note: 'Reinstalls from the same developer pass at once.',
+          title: l.trustedApps,
+          note: l.trustedNote,
           children: [
             for (final (i, a) in st.trusted.indexed) ...[
               if (i > 0) const Line(),
               appRow(
                 a,
                 IconButton(
-                  tooltip: 'Stop trusting',
+                  tooltip: l.stopTrusting,
                   onPressed: () => act('untrust', {'pkg': a.pkg}),
                   icon: const Icon(Icons.key_rounded, color: blue, size: 22),
                 ),
@@ -460,11 +462,11 @@ class _HomeState extends State<Home> {
             ],
             const SizedBox(height: 12),
             PButton(
-              '+  Trust an app',
+              l.trustApp,
               look: Look.secondary,
               height: 48,
               onTap: () async {
-                final app = await pickApp(context, exclude: {for (final a in st.trusted) a.pkg}, title: 'Pick an app to trust');
+                final app = await pickApp(context, exclude: {for (final a in st.trusted) a.pkg}, title: l.pickAppToTrust);
                 if (app != null) await act('trust', {'pkg': app.pkg});
               },
             ),
@@ -473,32 +475,32 @@ class _HomeState extends State<Home> {
     ];
     final waitingTab = [
       PCard(
-        title: 'Pending changes',
+        title: l.pendingChanges,
         children: [
-          if (st.requests.isEmpty) Text('Nothing is waiting.', style: soft(context, 15)),
+          if (st.requests.isEmpty) Text(l.nothingWaiting, style: soft(context, 15)),
           for (final (i, r) in st.requests.indexed) ...[if (i > 0) const Line(), waitingRow(r)],
         ],
       ),
     ];
     final more = managed
         ? <Widget>[
-            MoreList(rows: [('Rename', null, renameChild), ('Stop managing this phone', null, stopManaging)]),
+            MoreList(rows: [(l.rename, null, renameChild), (l.stopManaging, null, stopManaging)]),
           ]
         : [
             notesCard(st),
             if (st.child)
               PCard(
-                title: "Parents' phones",
+                title: l.parentsPhones,
                 children: [
                   for (final (i, d) in st.devices.indexed) ...[
                     if (i > 0) const Line(),
-                    PhoneRow(title: d.title, sub: [if (d.title != d.name) d.name, d.when].join(' · '), onTap: () => openPhone(d.id)),
+                    PhoneRow(title: d.title, sub: [if (d.title != d.name) d.name, syncedText(l, d.ago)].join(' · '), onTap: () => openPhone(d.id)),
                   ],
                   if (st.devices.isNotEmpty) const SizedBox(height: 12),
-                  PButton("Pair with a parent's phone", look: Look.secondary, height: 48, onTap: () => openPair(st)),
+                  PButton(l.pairWithParent, look: Look.secondary, height: 48, onTap: () => openPair(st)),
                 ],
               ),
-            MoreList(rows: [('Pause Paladin', needs, () => act('pause')), ('Report a problem', null, report)]),
+            MoreList(rows: [(l.pausePaladin, needs, () => act('pause')), (l.reportProblem, null, report)]),
           ];
     return [home, rules, apps, waitingTab, more];
   }
@@ -516,10 +518,10 @@ class _HomeState extends State<Home> {
           if (!a.ruled) a,
     ];
     return PCard(
-      title: apps ? 'Blocked apps' : 'Blocked sites and words',
-      note: apps && managed && st.heard == null ? 'Its apps show here once it syncs over your home Wi-Fi.' : null,
+      title: apps ? l.blockedApps : l.blockedSitesWords,
+      note: apps && managed && st.heard == null ? l.appsShowOnceSync : null,
       children: [
-        if (rules.isEmpty && hidden.isEmpty) Text('Nothing yet.', style: soft(context, 15)),
+        if (rules.isEmpty && hidden.isEmpty) Text(l.nothingYet, style: soft(context, 15)),
         for (final (i, r) in rules.indexed) ...[if (i > 0) const Line(), ruleRow(r, waiting)],
         for (final (i, a) in hidden.indexed) ...[
           if (i > 0 || rules.isNotEmpty) const Line(),
@@ -528,19 +530,19 @@ class _HomeState extends State<Home> {
             unblockButton(() => act('ask', {'pkg': a.pkg})),
             sub: managed
                 ? null
-                : [if (a.browser) 'Browser', st.child ? 'Unblocking needs the parent PIN' : 'Unblocking waits ${delayText(st.delayMinutes)}'].join(' · '),
+                : [if (a.browser) l.browser, st.child ? l.unblockNeedsPin : l.unblockWaits(delayText(l, st.delayMinutes))].join(' · '),
           ),
         ],
         const SizedBox(height: 12),
         PButton(
-          apps ? '+  Block an app' : '+  Block a site or word',
+          apps ? l.blockAnApp : l.blockSiteOrWord,
           look: Look.secondary,
           height: 48,
           onTap: () async {
             final rule = await addRule(
               context,
               kinds: apps ? const ['app'] : const ['site', 'word'],
-              child: managed ? (st.phone?.title ?? 'this phone') : null,
+              child: managed ? (st.phone?.title ?? l.thisPhone) : null,
               apps: managed ? st.apps : null,
             );
             if (rule != null) await act('rule', {'name': rule.$1, 'wait': rule.$2});
@@ -554,12 +556,12 @@ class _HomeState extends State<Home> {
   Widget ruleRow(Rule r, List<String> waiting) {
     final leaving = waiting.contains('remove the rule for the ${r.kind} ${r.name}');
     final sub = leaving
-        ? 'Removal pending'
+        ? l.removalPending
         : managed
         ? null
         : s?.child == true
-        ? 'Unblocking needs the parent PIN'
-        : 'Unblocking waits ${delayText(max(min(r.hours, ruleMaxHours) * 60, s?.delayMinutes ?? 0))}';
+        ? l.unblockNeedsPin
+        : l.unblockWaits(delayText(l, max(min(r.hours, ruleMaxHours) * 60, s?.delayMinutes ?? 0)));
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
@@ -585,7 +587,7 @@ class _HomeState extends State<Home> {
     );
   }
 
-  Widget unblockButton(VoidCallback onTap) => PButton('Unblock', look: Look.secondary, height: 44, wide: false, radius: 12, size: 15, onTap: onTap);
+  Widget unblockButton(VoidCallback onTap) => PButton(l.unblock, look: Look.secondary, height: 44, wide: false, radius: 12, size: 15, onTap: onTap);
 
   /// A pending change names an app rule by its package when the app was picked from the list; this shows its name.
   String named(String what) {
@@ -598,11 +600,11 @@ class _HomeState extends State<Home> {
   /// Locked notes: texts sealed away, each readable only after its own wait.
   Widget notesCard(PaladinState st) {
     return PCard(
-      title: 'Locked notes',
-      note: 'Read only after a wait you pick.',
+      title: l.lockedNotes,
+      note: l.lockedNotesNote,
       children: [
         if (st.notesBroken) ...[
-          Text('Your locked notes can\'t be read right now. Nothing was deleted; reopen Paladin to try again.', style: ink(context, 15)),
+          Text(l.notesBroken, style: ink(context, 15)),
           const SizedBox(height: 12),
         ],
         for (final (i, n) in st.notes.indexed) ...[
@@ -619,22 +621,22 @@ class _HomeState extends State<Home> {
                     children: [
                       Text(n.title, style: ink(context, 17)),
                       Text(switch (n.state) {
-                        'waiting' => 'Opens ${waitText(n.until)}',
-                        'open' => 'Open for ${waitText(n.until).replaceFirst('in ', '')}',
-                        _ => 'Locked · waits ${ruleWait(n.hours)}',
+                        'waiting' => l.noteOpensIn(leftText(l, n.until) ?? l.now),
+                        'open' => l.noteOpenFor(leftText(l, n.until) ?? l.now),
+                        _ => l.noteLockedWaits(ruleWait(l, n.hours)),
                       }, style: soft(context, 13.5)),
                     ],
                   ),
                 ),
                 if (n.state == 'open')
-                  PButton('Show', height: 44, wide: false, radius: 12, size: 15, onTap: () => showNote(n))
+                  PButton(l.show, height: 44, wide: false, radius: 12, size: 15, onTap: () => showNote(n))
                 else if (n.state == 'sealed')
-                  PButton('Ask', look: Look.secondary, height: 44, wide: false, radius: 12, size: 15, onTap: () => act('noteAsk', {'id': n.id}))
+                  PButton(l.ask, look: Look.secondary, height: 44, wide: false, radius: 12, size: 15, onTap: () => act('noteAsk', {'id': n.id}))
                 else
                   // Stops the wait; the note stays locked.
-                  PButton('Cancel', look: Look.secondary, height: 44, wide: false, radius: 12, size: 15, onTap: () => act('noteClose', {'id': n.id})),
+                  PButton(l.cancel, look: Look.secondary, height: 44, wide: false, radius: 12, size: 15, onTap: () => act('noteClose', {'id': n.id})),
                 IconButton(
-                  tooltip: 'Delete note',
+                  tooltip: l.deleteNoteTip,
                   onPressed: () => deleteNote(n),
                   icon: Icon(Icons.close_rounded, color: Pal.of(context).soft, size: 22),
                 ),
@@ -644,7 +646,7 @@ class _HomeState extends State<Home> {
         ],
         if (st.notes.isNotEmpty) const SizedBox(height: 12),
         PButton(
-          '+  Lock a note',
+          l.lockNote,
           look: Look.secondary,
           height: 48,
           onTap: () async {
@@ -668,11 +670,11 @@ class _HomeState extends State<Home> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text('Delete "${n.title}"?'),
-        content: const Text('It\'s gone for good, and nobody can read it after. Keep a paper copy of anything you can\'t lose.'),
+        title: Text(l.deleteNoteTitle(n.title)),
+        content: Text(l.deleteNoteBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep it')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l.keepIt)),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text(l.delete)),
         ],
       ),
     );
@@ -689,7 +691,7 @@ class _HomeState extends State<Home> {
     }
     if (!mounted) return;
     if (text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('That note is locked again.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.noteLockedAgain)));
       await refresh();
       return;
     }
@@ -726,7 +728,7 @@ class _HomeState extends State<Home> {
                   Expanded(
                     child: StatefulBuilder(
                       builder: (c2, set) => PButton(
-                        copied ? 'Copied' : 'Copy',
+                        copied ? l.copied : l.copy,
                         look: Look.secondary,
                         height: 48,
                         onTap: () async {
@@ -738,7 +740,7 @@ class _HomeState extends State<Home> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Expanded(child: PButton('Lock it again', height: 48, onTap: () => Navigator.pop(c, true))),
+                  Expanded(child: PButton(l.lockItAgain, height: 48, onTap: () => Navigator.pop(c, true))),
                 ],
               ),
             ],
@@ -787,7 +789,7 @@ class _HomeState extends State<Home> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(requestTitle(named(r.what)), style: ink(context, 17, FontWeight.w600)),
+                    Text(requestTitle(l, named(r.what)), style: ink(context, 17, FontWeight.w600)),
                     const SizedBox(height: 2),
                     if (r.isReady)
                       Row(
@@ -798,19 +800,19 @@ class _HomeState extends State<Home> {
                             decoration: const BoxDecoration(color: blue, shape: BoxShape.circle),
                           ),
                           const SizedBox(width: 6),
-                          Text('Ready now', style: ink(context, 14)),
+                          Text(l.readyNow, style: ink(context, 14)),
                         ],
                       )
                     else
-                      Text('${waitText(r.ready).replaceFirst('in ', '')} left', style: soft(context, 14)),
+                      Text(l.timeLeft(leftText(l, r.ready) ?? l.now), style: soft(context, 14)),
                   ],
                 ),
               ),
               if (r.isReady && !r.auto) ...[
-                PButton('Do it', height: 44, wide: false, radius: 12, size: 15, onTap: () => goWithConfirm(r)),
+                PButton(l.doIt, height: 44, wide: false, radius: 12, size: 15, onTap: () => goWithConfirm(r)),
                 const SizedBox(width: 4),
               ],
-              PButton('Cancel', look: Look.plain, height: 44, wide: false, radius: 12, size: 15, onTap: () => act('cancel', {'id': r.id})),
+              PButton(l.cancel, look: Look.plain, height: 44, wide: false, radius: 12, size: 15, onTap: () => act('cancel', {'id': r.id})),
             ],
           ),
           if (!r.isReady && progress != null) ...[const SizedBox(height: 12), Progress(value: progress)],
@@ -824,19 +826,19 @@ class _HomeState extends State<Home> {
     final String title;
     final String note;
     if (st.paused) {
-      title = 'Paused';
-      note = 'Everything is off until you turn it back on.';
+      title = l.paused;
+      note = l.pausedNote;
     } else if (!st.on) {
       // A pass started on an older version runs to its end.
-      title = 'Off for a pass';
-      note = 'Everything comes back on ${waitText(st.passUntil)}.';
+      title = l.offForPass;
+      note = l.passNote(waitText(l, st.passUntil));
     } else if (st.problems.isNotEmpty) {
       // "On" only when it was checked just now; otherwise what isn't working and what happens next.
-      title = 'On, but something needs you';
-      note = st.problems.first;
+      title = l.somethingNeedsYou;
+      note = said(l, st.problems.first);
     } else {
-      title = 'Protection is on';
-      note = st.child ? 'Loosening needs the parent PIN.' : 'Looser changes wait ${delayText(st.delayMinutes)}.';
+      title = l.protectionOn;
+      note = st.child ? l.looseningNeedsPin : l.looserWaitTime(delayText(l, st.delayMinutes));
     }
     return PCard(
       padding: const EdgeInsets.all(22),
@@ -848,20 +850,20 @@ class _HomeState extends State<Home> {
         Text(note, style: soft(context, 15)),
         if (st.paused) ...[
           const SizedBox(height: 20),
-          PButton('Turn everything back on', onTap: () => act('resume')),
+          PButton(l.turnBackOn, onTap: () => act('resume')),
           const SizedBox(height: 10),
           if (!st.child && st.children.isNotEmpty) ...[
-            PButton('Stop protecting this phone', look: Look.secondary, onTap: stopProtecting),
+            PButton(l.stopProtectingPhone, look: Look.secondary, onTap: stopProtecting),
             const SizedBox(height: 10),
           ],
-          PButton('Remove Paladin', look: Look.secondary, onTap: removeWithConfirm),
+          PButton(l.removePaladin, look: Look.secondary, onTap: removeWithConfirm),
         ] else if (st.on && st.shieldOff) ...[
           const SizedBox(height: 20),
-          PButton('Turn on the site filter', onTap: () => turnOnFilter(standard: !st.owner)),
+          PButton(l.turnOnFilter, onTap: () => turnOnFilter(standard: !st.owner)),
         ] else if (st.on && st.protectionOff) ...[
           const SizedBox(height: 20),
           PButton(
-            'Turn on uninstall protection',
+            l.turnOnProtection,
             onTap: () async {
               await Paladin.ask('allowProtection');
               await refresh();
@@ -875,12 +877,12 @@ class _HomeState extends State<Home> {
   /// A child's phone, seen from here: on or paused, what isn't working on it, and the switch between the two.
   Widget childStatus(PaladinState st) {
     final (title, note) = st.paused
-        ? ('Paused', 'Everything is off on that phone until you turn it back on.')
+        ? (l.paused, l.childPausedNote)
         : st.problems.isNotEmpty
-        ? ('On, but something needs you', st.problems.first)
+        ? (l.somethingNeedsYou, said(l, st.problems.first))
         : st.heard == null
-        ? ('Protection is on', 'Not heard from yet. Its apps show here once it syncs over your home Wi-Fi.')
-        : ('Protection is on', 'Changes you make here apply at once.');
+        ? (l.protectionOn, l.notHeardYet)
+        : (l.protectionOn, l.changesApplyAtOnce);
     return PCard(
       padding: const EdgeInsets.all(22),
       children: [
@@ -890,7 +892,7 @@ class _HomeState extends State<Home> {
         const SizedBox(height: 4),
         Text(note, style: soft(context, 15)),
         const SizedBox(height: 20),
-        if (st.paused) PButton('Turn everything back on', onTap: () => act('resume')) else PButton('Pause this phone', look: Look.secondary, onTap: pauseChild),
+        if (st.paused) PButton(l.turnBackOn, onTap: () => act('resume')) else PButton(l.pauseThisPhone, look: Look.secondary, onTap: pauseChild),
       ],
     );
   }
@@ -910,12 +912,12 @@ class _HomeState extends State<Home> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Turn on the site filter', style: ink(c, 22, FontWeight.w800)),
+            Text(l.turnOnFilter, style: ink(c, 22, FontWeight.w800)),
             ...shieldDisclosure(c, standard: standard),
             const SizedBox(height: 24),
-            PButton('Agree and turn on', onTap: () => Navigator.pop(c, true)),
+            PButton(l.agreeTurnOn, onTap: () => Navigator.pop(c, true)),
             const SizedBox(height: 4),
-            PButton('Not now', look: Look.plain, onTap: () => Navigator.pop(c, false)),
+            PButton(l.notNow, look: Look.plain, onTap: () => Navigator.pop(c, false)),
           ],
         ),
       ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/words.dart';
 import '../platform/models.dart';
 import '../platform/paladin.dart';
 import '../widgets/widgets.dart';
@@ -61,13 +62,13 @@ class _TourState extends State<Tour> {
     final (body, button) = switch (page) {
       0 => (welcome(), null),
       1 when mode == 'child' => (pinPage(), null),
-      1 => (guard(), ('Continue', () => go(2))),
+      1 => (guard(), (context.l.continueButton, () => go(2))),
       // Blocking new apps and protecting apps need device owner, so Standard skips that page. It turned the
       // site filter on in its own setup.
-      2 when !widget.owner => (ready(), ('Turn Paladin on', finish)),
-      2 => (blocks(), ('Continue', () => go(dnsFilter ? 3 : 4))),
+      2 when !widget.owner => (ready(), (context.l.turnPaladinOn, finish)),
+      2 => (blocks(), (context.l.continueButton, () => go(dnsFilter ? 3 : 4))),
       3 => (ShieldStep(standard: false, onDone: () => go(4)), null),
-      _ => (ready(), ('Turn Paladin on', finish)),
+      _ => (ready(), (context.l.turnPaladinOn, finish)),
     };
     return PopScope(
       canPop: page == 0,
@@ -91,7 +92,7 @@ class _TourState extends State<Tour> {
               if (error != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: Text(error!, style: const TextStyle(color: Color(0xFFDC2626))),
+                  child: Text(said(context.l, error!), style: const TextStyle(color: Color(0xFFDC2626))),
                 ),
               if (button != null) ...[const SizedBox(height: 12), PButton(button.$1, onTap: button.$2)],
             ],
@@ -167,14 +168,14 @@ class _TourState extends State<Tour> {
         const SizedBox(height: 16),
         const Align(alignment: Alignment.centerLeft, child: Logo(height: 50)),
         const SizedBox(height: 36),
-        title('Welcome to Paladin'),
-        body('Blocks adult content. Offline, no account.'),
+        title(context.l.welcome),
+        body(context.l.welcomeBody),
         const SizedBox(height: 48),
-        Text('How will you use Paladin here?', style: ink(context, 19, FontWeight.w800)),
+        Text(context.l.howUse, style: ink(context, 19, FontWeight.w800)),
         const SizedBox(height: 14),
-        who('self', Icons.person_outline_rounded, 'For me', 'Looser changes wait a time lock.'),
-        who('child', Icons.family_restroom_rounded, 'For my child', 'Locked with a parent PIN.'),
-        who('parent', Icons.supervisor_account_rounded, 'To manage my children', 'Nothing is blocked on this phone.'),
+        who('self', Icons.person_outline_rounded, context.l.forMe, context.l.forMeNote),
+        who('child', Icons.family_restroom_rounded, context.l.forChild, context.l.forChildNote),
+        who('parent', Icons.supervisor_account_rounded, context.l.manageChildren, context.l.manageChildrenNote),
       ],
     );
   }
@@ -182,9 +183,9 @@ class _TourState extends State<Tour> {
   Widget pinPage() {
     final confirming = firstPin != null;
     return PinPad(
-      title: 'Set a parent PIN',
-      note: 'Needed to loosen rules or remove Paladin.',
-      hint: confirming ? 'Enter the same PIN again' : null,
+      title: context.l.setPin,
+      note: context.l.setPinNote,
+      hint: confirming ? context.l.samePinAgain : null,
       error: pinError,
       onDone: (digits) => setState(() {
         if (!confirming) {
@@ -197,7 +198,7 @@ class _TourState extends State<Tour> {
           page = 2;
         } else {
           firstPin = null;
-          pinError = 'The two PINs didn\'t match. Start again.';
+          pinError = context.l.pinsDidntMatch;
         }
       }),
     );
@@ -206,16 +207,16 @@ class _TourState extends State<Tour> {
   Widget guard() => ListView(
     padding: EdgeInsets.zero,
     children: [
-      title('Time lock'),
-      body('Stricter changes always apply at once.'),
+      title(context.l.timeLock),
+      body(context.l.stricterAtOnce),
       const SizedBox(height: 24),
       PCard(
         children: [
           ValueRow(
-            title: 'Looser changes wait',
-            value: lengthText(delayMinutes, lockUnits),
+            title: context.l.looserWait,
+            value: lengthText(context.l, delayMinutes),
             onTap: () async {
-              final v = await editLength(context, 'Time lock', delayMinutes, lockUnits);
+              final v = await editLength(context, context.l.timeLock, delayMinutes, lockUnits(context.l));
               if (v != null) setState(() => delayMinutes = v);
             },
           ),
@@ -229,24 +230,24 @@ class _TourState extends State<Tour> {
     return ListView(
       padding: EdgeInsets.zero,
       children: [
-        title('What to block'),
+        title(context.l.whatToBlock),
         const SizedBox(height: 24),
         PCard(
           children: [
             SettingRow(
-              title: 'Block new apps',
+              title: context.l.blockNewApps,
               trailing: PSwitch(value: blockInstalls, onChanged: (v) => setState(() => blockInstalls = v)),
             ),
             const Line(space: 14),
             SettingRow(
-              title: 'Filter adult sites',
+              title: context.l.filterAdultSites,
               trailing: PSwitch(value: dnsFilter, onChanged: (v) => setState(() => dnsFilter = v)),
             ),
           ],
         ),
         PCard(
-          title: 'Protect apps',
-          note: 'Can\'t be cleared, stopped or uninstalled.',
+          title: context.l.protectApps,
+          note: context.l.protectedNote,
           children: [
             for (final a in protectedApps) ...[
               Padding(
@@ -284,7 +285,7 @@ class _TourState extends State<Tour> {
                       child: Icon(Icons.add_rounded, color: pal.ink),
                     ),
                     const SizedBox(width: 14),
-                    Text(protectedApps.isEmpty ? 'Pick apps' : 'Pick other apps', style: ink(context, 17)),
+                    Text(protectedApps.isEmpty ? context.l.pickApps : context.l.pickOtherApps, style: ink(context, 17)),
                   ],
                 ),
               ),
@@ -297,10 +298,10 @@ class _TourState extends State<Tour> {
 
   Widget ready() {
     final rows = [
-      if (mode == 'child') ('Looser changes', 'Need the parent PIN') else ('Time lock', lengthText(delayMinutes, lockUnits)),
-      ('Block new apps', blockInstalls ? 'On' : 'Off'),
-      ('Filter adult sites', dnsFilter ? 'On' : 'Off'),
-      if (protectedApps.isNotEmpty) ('Protected apps', protectedApps.map((a) => a.label).join(', ')),
+      if (mode == 'child') (context.l.looserChanges, context.l.needPin) else (context.l.timeLock, lengthText(context.l, delayMinutes)),
+      (context.l.blockNewApps, capitalized(blockInstalls ? context.l.on : context.l.off)),
+      (context.l.filterAdultSites, capitalized(dnsFilter ? context.l.on : context.l.off)),
+      if (protectedApps.isNotEmpty) (context.l.protectedApps, protectedApps.map((a) => a.label).join(', ')),
     ];
     return ListView(
       padding: EdgeInsets.zero,
@@ -308,8 +309,8 @@ class _TourState extends State<Tour> {
         const SizedBox(height: 16),
         const Align(alignment: Alignment.centerLeft, child: Logo(height: 50)),
         const SizedBox(height: 36),
-        title('Ready when you are'),
-        body('You can make it stricter any time.'),
+        title(context.l.readyTitle),
+        body(context.l.readyBody),
         const SizedBox(height: 24),
         PCard(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
@@ -324,7 +325,7 @@ class _TourState extends State<Tour> {
                     Text(k, style: soft(context, 16)),
                     const SizedBox(width: 16),
                     Expanded(
-                      child: Text(v, textAlign: TextAlign.right, style: ink(context, 16, FontWeight.w600)),
+                      child: Text(v, textAlign: TextAlign.end, style: ink(context, 16, FontWeight.w600)),
                     ),
                   ],
                 ),

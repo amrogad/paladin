@@ -1,0 +1,1223 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for French (`fr`).
+class AppLocalizationsFr extends AppLocalizations {
+  AppLocalizationsFr([String locale = 'fr']) : super(locale);
+
+  @override
+  String get notNow => 'Pas maintenant';
+
+  @override
+  String get cancel => 'Annuler';
+
+  @override
+  String get back => 'Retour';
+
+  @override
+  String get continueButton => 'Continuer';
+
+  @override
+  String get remove => 'Retirer';
+
+  @override
+  String get delete => 'Supprimer';
+
+  @override
+  String get keepIt => 'La garder';
+
+  @override
+  String get yesDoIt => 'Oui, vas-y';
+
+  @override
+  String get stop => 'Arrêter';
+
+  @override
+  String get pause => 'Mettre en pause';
+
+  @override
+  String get save => 'Enregistrer';
+
+  @override
+  String get pair => 'Associer';
+
+  @override
+  String get show => 'Afficher';
+
+  @override
+  String get ask => 'Demander';
+
+  @override
+  String get copy => 'Copier';
+
+  @override
+  String get copied => 'Copié';
+
+  @override
+  String get tryAgain => 'Réessayer';
+
+  @override
+  String get done => 'Terminé';
+
+  @override
+  String get unblock => 'Débloquer';
+
+  @override
+  String get block => 'Bloquer';
+
+  @override
+  String get pick => 'Choisir';
+
+  @override
+  String get set => 'Définir';
+
+  @override
+  String get rename => 'Renommer';
+
+  @override
+  String get didntWork => 'Ça n\'a pas marché. Rien n\'a changé ; réessaie.';
+
+  @override
+  String get on => 'activé';
+
+  @override
+  String get off => 'désactivé';
+
+  @override
+  String get never => 'jamais';
+
+  @override
+  String get thisPhone => 'ce téléphone';
+
+  @override
+  String get cantReadSettings => 'Paladin n\'a pas pu lire ses réglages.';
+
+  @override
+  String get starting => 'Démarrage…';
+
+  @override
+  String get protectionStaysOn => 'La protection reste active en attendant. Réessaie, ou redémarre le téléphone si ça continue.';
+
+  @override
+  String get navHome => 'Accueil';
+
+  @override
+  String get navRules => 'Règles';
+
+  @override
+  String get navApps => 'Apps';
+
+  @override
+  String get navPending => 'En attente';
+
+  @override
+  String get navMore => 'Plus';
+
+  @override
+  String get thisDevice => 'Cet appareil';
+
+  @override
+  String get otherDevices => 'Autres appareils';
+
+  @override
+  String stepOf(int step, int total) {
+    return 'Étape $step sur $total';
+  }
+
+  @override
+  String get footer => 'Fonctionne hors ligne. Rien ne quitte ce téléphone.';
+
+  @override
+  String get protectionOn => 'La protection est active';
+
+  @override
+  String looserWaitTime(String time) {
+    return 'Les assouplissements attendent $time.';
+  }
+
+  @override
+  String get looseningNeedsPin => 'Assouplir demande le code parental.';
+
+  @override
+  String get paused => 'En pause';
+
+  @override
+  String get pausedNote => 'Tout est coupé jusqu\'à ce que tu le réactives.';
+
+  @override
+  String get offForPass => 'Coupé pour un pass';
+
+  @override
+  String passNote(String when) {
+    return 'Tout se réactive $when.';
+  }
+
+  @override
+  String get somethingNeedsYou => 'Actif, mais quelque chose t\'attend';
+
+  @override
+  String get turnBackOn => 'Tout réactiver';
+
+  @override
+  String get stopProtectingPhone => 'Ne plus protéger ce téléphone';
+
+  @override
+  String get removePaladin => 'Retirer Paladin';
+
+  @override
+  String get turnOnFilter => 'Activer le filtre de sites';
+
+  @override
+  String get turnOnProtection => 'Activer la protection contre la désinstallation';
+
+  @override
+  String get pendingChanges => 'Changements en attente';
+
+  @override
+  String get nothingWaiting => 'Rien n\'est en attente.';
+
+  @override
+  String countingDown(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n changements en cours de décompte.', one: '1 changement en cours de décompte.');
+    return '$_temp0';
+  }
+
+  @override
+  String pendingSummary(int n, int r) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n changements en attente, $r prêts.', one: '1 changement en attente, $r prêt.');
+    return '$_temp0';
+  }
+
+  @override
+  String get seePending => 'Voir les changements en attente';
+
+  @override
+  String get areYouSure => 'Tu es sûr ?';
+
+  @override
+  String get warnRemove => 'Cela retire Paladin de ce téléphone pour de bon.';
+
+  @override
+  String get warnRemoveNotes => 'Cela retire Paladin de ce téléphone pour de bon. Le désinstaller supprime tes notes verrouillées.';
+
+  @override
+  String get warnPause => 'Cela coupe tout jusqu\'à ce que tu reprennes.';
+
+  @override
+  String get removeTitle => 'Retirer Paladin ?';
+
+  @override
+  String get removeBody => 'Paladin libère ce téléphone maintenant et tu peux le désinstaller.';
+
+  @override
+  String get removeBodyNotes =>
+      'Paladin libère ce téléphone maintenant et tu peux le désinstaller. Le désinstaller supprime tes notes verrouillées : ouvre d\'abord celles dont tu as encore besoin.';
+
+  @override
+  String stopManagingTitle(String who) {
+    return 'Arrêter de gérer $who ?';
+  }
+
+  @override
+  String get stopManagingBody => 'Ce téléphone garde ses règles. Pour le gérer à nouveau, associe de nouveau les deux téléphones.';
+
+  @override
+  String pauseWho(String who) {
+    return 'Mettre $who en pause ?';
+  }
+
+  @override
+  String get childPausedNote => 'Tout est coupé sur ce téléphone jusqu\'à ce que tu le réactives.';
+
+  @override
+  String get stopProtectingTitle => 'Ne plus protéger ce téléphone ?';
+
+  @override
+  String get stopProtectingBody =>
+      'Paladin libère ce téléphone et quitte les règles de tes autres téléphones. Il continue de gérer les téléphones de tes enfants.';
+
+  @override
+  String get stopProtecting => 'Ne plus protéger';
+
+  @override
+  String get yourPhone => 'Ton téléphone';
+
+  @override
+  String get sharesYourRules => 'Partage tes règles';
+
+  @override
+  String get childsPhone => 'Téléphone d\'enfant';
+
+  @override
+  String get nonePaired => 'Aucun appareil associé pour le moment.';
+
+  @override
+  String get pairDevice => '+  Associer un appareil';
+
+  @override
+  String get protectThisToo => 'Protéger aussi cet appareil';
+
+  @override
+  String get reportProblem => 'Signaler un problème';
+
+  @override
+  String get noBrowser => 'Aucun navigateur ne l\'a ouvert. Va sur github.com/amrogad/paladin/issues.';
+
+  @override
+  String get parentsPhones => 'Téléphones des parents';
+
+  @override
+  String get pairWithParent => 'Associer au téléphone d\'un parent';
+
+  @override
+  String get pausePaladin => 'Mettre Paladin en pause';
+
+  @override
+  String get needsPin => 'Demande le code parental';
+
+  @override
+  String waitsTime(String time) {
+    return 'Attend $time';
+  }
+
+  @override
+  String get stopManaging => 'Arrêter de gérer ce téléphone';
+
+  @override
+  String get blocking => 'Blocage';
+
+  @override
+  String get blockNewApps => 'Bloquer les nouvelles apps';
+
+  @override
+  String get filterAdultSites => 'Filtrer les sites pour adultes';
+
+  @override
+  String get timeLock => 'Verrou temporel';
+
+  @override
+  String get looserWait => 'Les assouplissements attendent';
+
+  @override
+  String timeLockNote(String time) {
+    return 'L\'augmenter s\'applique tout de suite. Le réduire attend $time.';
+  }
+
+  @override
+  String get protectedApps => 'Apps protégées';
+
+  @override
+  String get protectedNote => 'Impossible de les vider, arrêter ou désinstaller.';
+
+  @override
+  String get protectedNoteChild => 'Impossible de les vider, arrêter ou désinstaller sur ce téléphone.';
+
+  @override
+  String get protectApp => '+  Protéger une app';
+
+  @override
+  String get trustedApps => 'Apps de confiance';
+
+  @override
+  String get trustedNote => 'Les réinstallations du même développeur passent tout de suite.';
+
+  @override
+  String get stopTrusting => 'Ne plus faire confiance';
+
+  @override
+  String get trustApp => '+  Faire confiance à une app';
+
+  @override
+  String get pickAppToTrust => 'Choisis une app de confiance';
+
+  @override
+  String get pickAppToProtect => 'Choisis une app à protéger';
+
+  @override
+  String get blockedApps => 'Apps bloquées';
+
+  @override
+  String get blockedSitesWords => 'Sites et mots bloqués';
+
+  @override
+  String get appsShowOnceSync => 'Ses apps s\'affichent ici dès qu\'il se synchronise via le Wi-Fi de la maison.';
+
+  @override
+  String get nothingYet => 'Rien pour le moment.';
+
+  @override
+  String get browser => 'Navigateur';
+
+  @override
+  String get unblockNeedsPin => 'Débloquer demande le code parental';
+
+  @override
+  String unblockWaits(String time) {
+    return 'Débloquer prend $time';
+  }
+
+  @override
+  String get blockAnApp => '+  Bloquer une app';
+
+  @override
+  String get blockSiteOrWord => '+  Bloquer un site ou un mot';
+
+  @override
+  String get removalPending => 'Retrait en attente';
+
+  @override
+  String get lockedNotes => 'Notes verrouillées';
+
+  @override
+  String get lockedNotesNote => 'Lisibles seulement après une attente que tu choisis.';
+
+  @override
+  String get notesBroken => 'Tes notes verrouillées sont illisibles pour l\'instant. Rien n\'a été supprimé ; rouvre Paladin pour réessayer.';
+
+  @override
+  String noteOpensIn(String time) {
+    return 'S\'ouvre dans $time';
+  }
+
+  @override
+  String noteOpenFor(String time) {
+    return 'Ouverte pendant $time';
+  }
+
+  @override
+  String noteLockedWaits(String time) {
+    return 'Verrouillée · attend $time';
+  }
+
+  @override
+  String get deleteNoteTip => 'Supprimer la note';
+
+  @override
+  String get lockNote => '+  Verrouiller une note';
+
+  @override
+  String deleteNoteTitle(String title) {
+    return 'Supprimer « $title » ?';
+  }
+
+  @override
+  String get deleteNoteBody => 'Elle disparaît pour de bon et personne ne pourra la lire. Garde une copie papier de ce que tu ne peux pas perdre.';
+
+  @override
+  String get noteLockedAgain => 'Cette note est de nouveau verrouillée.';
+
+  @override
+  String get lockItAgain => 'La reverrouiller';
+
+  @override
+  String get lockNoteTitle => 'Verrouiller une note';
+
+  @override
+  String get noteNameHint => 'Nom, comme Clé de signature';
+
+  @override
+  String get noteTextHint => 'Le texte à verrouiller';
+
+  @override
+  String get showTyping => 'Afficher ce que tu tapes';
+
+  @override
+  String get hideTyping => 'Masquer ce que tu tapes';
+
+  @override
+  String get readingWaits => 'La lire attend';
+
+  @override
+  String get noteStays => 'Reste uniquement sur ce téléphone. Retirer Paladin la supprime.';
+
+  @override
+  String get lockNoteButton => 'Verrouiller la note';
+
+  @override
+  String get readyNow => 'Prêt';
+
+  @override
+  String timeLeft(String time) {
+    return 'Encore $time';
+  }
+
+  @override
+  String get doIt => 'Le faire';
+
+  @override
+  String get notHeardYet => 'Pas encore de nouvelles. Ses apps s\'affichent ici dès qu\'il se synchronise via le Wi-Fi de la maison.';
+
+  @override
+  String get changesApplyAtOnce => 'Les changements faits ici s\'appliquent tout de suite.';
+
+  @override
+  String get pauseThisPhone => 'Mettre ce téléphone en pause';
+
+  @override
+  String get siteFilter => 'Filtre de sites';
+
+  @override
+  String get agreeTurnOn => 'Accepter et activer';
+
+  @override
+  String get disclosure =>
+      'Paladin utilise le service d\'accessibilité d\'Android pour lire la barre d\'adresse de ton navigateur et bloquer les sites et recherches pour adultes.';
+
+  @override
+  String get disclosureStandard =>
+      'Paladin utilise le service d\'accessibilité d\'Android pour lire la barre d\'adresse de ton navigateur et bloquer les sites et recherches pour adultes, et pour arrêter les écrans de Paramètres qui le désactiveraient.';
+
+  @override
+  String get disclosurePrivacy => 'La vérification se fait sur ce téléphone. Rien n\'est enregistré ni envoyé.';
+
+  @override
+  String get filterIsOn => 'Le filtre de sites est actif.';
+
+  @override
+  String get greyedOut => 'Grisé ? Dans les infos de l\'app Paladin, touche les trois points, puis Autoriser les paramètres restreints.';
+
+  @override
+  String get howFirm => 'Quelle fermeté pour Paladin ?';
+
+  @override
+  String get standard => 'Standard';
+
+  @override
+  String get standardNote => 'Se configure ici. Peut être désactivé dans les Paramètres.';
+
+  @override
+  String get strong => 'Fort';
+
+  @override
+  String get strongNote => 'Impossible de le désactiver ou de le désinstaller sur un coup de tête. Demande un ordinateur une fois.';
+
+  @override
+  String get uninstallProtection => 'Protection contre la désinstallation';
+
+  @override
+  String get uninstallBody => 'Paladin ne peut être désinstallé qu’après sa mise en pause.';
+
+  @override
+  String get uninstallOn => 'La protection contre la désinstallation est active.';
+
+  @override
+  String get turnItOn => 'L\'activer';
+
+  @override
+  String get strongTitle => 'Le mode fort demande un ordinateur une fois';
+
+  @override
+  String get strongBody => 'Android ne le permet que par une configuration unique.';
+
+  @override
+  String get fromComputer => 'Depuis un ordinateur';
+
+  @override
+  String get strongStep1 => '1. Retire tous les comptes de ce téléphone (Paramètres, Comptes). Tu pourras les rajouter après.';
+
+  @override
+  String get strongStep2 => '2. Active le débogage USB (Paramètres, Options pour les développeurs) et branche le téléphone.';
+
+  @override
+  String get strongStep3 => '3. Sur l\'ordinateur, lance :';
+
+  @override
+  String get strongStep4 => '4. Rouvre Paladin pour continuer.';
+
+  @override
+  String get welcome => 'Bienvenue dans Paladin';
+
+  @override
+  String get welcomeBody => 'Bloque le contenu pour adultes. Hors ligne, sans compte.';
+
+  @override
+  String get howUse => 'Comment vas-tu utiliser Paladin ici ?';
+
+  @override
+  String get forMe => 'Pour moi';
+
+  @override
+  String get forMeNote => 'Les assouplissements attendent un verrou temporel.';
+
+  @override
+  String get forChild => 'Pour mon enfant';
+
+  @override
+  String get forChildNote => 'Verrouillé par un code parental.';
+
+  @override
+  String get manageChildren => 'Pour gérer mes enfants';
+
+  @override
+  String get manageChildrenNote => 'Rien n\'est bloqué sur ce téléphone.';
+
+  @override
+  String get setPin => 'Choisis un code parental';
+
+  @override
+  String get setPinNote => 'Nécessaire pour assouplir les règles ou retirer Paladin.';
+
+  @override
+  String get samePinAgain => 'Saisis le même code à nouveau';
+
+  @override
+  String get pinsDidntMatch => 'Les deux codes ne correspondent pas. Recommence.';
+
+  @override
+  String get parentPin => 'Code parental';
+
+  @override
+  String get enterParentPin => 'Saisis le code parental pour continuer.';
+
+  @override
+  String get enterPin => 'Saisis un code à 4 chiffres';
+
+  @override
+  String get pinWriteDown => 'Note-le en lieu sûr. Paladin ne peut pas le réinitialiser.';
+
+  @override
+  String get stricterAtOnce => 'Les durcissements s\'appliquent toujours tout de suite.';
+
+  @override
+  String get whatToBlock => 'Quoi bloquer';
+
+  @override
+  String get protectApps => 'Protéger des apps';
+
+  @override
+  String get pickApps => 'Choisir des apps';
+
+  @override
+  String get pickOtherApps => 'Choisir d\'autres apps';
+
+  @override
+  String get readyTitle => 'Prêt quand tu veux';
+
+  @override
+  String get readyBody => 'Tu peux le durcir à tout moment.';
+
+  @override
+  String get looserChanges => 'Assouplissements';
+
+  @override
+  String get needPin => 'Demandent le code parental';
+
+  @override
+  String get turnPaladinOn => 'Activer Paladin';
+
+  @override
+  String get pairDeviceTitle => 'Associer un appareil';
+
+  @override
+  String get pairIntroChild => 'Demande le code parental. Les deux téléphones sur le même Wi-Fi.';
+
+  @override
+  String get pairIntro => 'Les deux téléphones sur le même Wi-Fi.';
+
+  @override
+  String get roleChild => 'Le téléphone d\'un enfant';
+
+  @override
+  String get roleParent => 'Le téléphone d\'un parent';
+
+  @override
+  String get roleSelf => 'Configuré pour son propriétaire';
+
+  @override
+  String get roleUnknown => 'Affiche un code';
+
+  @override
+  String pairWithName(String name) {
+    return 'Associer à $name';
+  }
+
+  @override
+  String get codeHint => 'Le code à 6 chiffres affiché';
+
+  @override
+  String get pairing => 'Association…';
+
+  @override
+  String get phonesShowing => 'Téléphones qui affichent un code';
+
+  @override
+  String get tapShowCode => 'Touche Afficher un code sur l\'autre téléphone.';
+
+  @override
+  String get looking => 'Recherche…';
+
+  @override
+  String get orShowCode => 'Ou affiche un code ici';
+
+  @override
+  String get showCode => 'Afficher un code';
+
+  @override
+  String get newCode => 'Nouveau code';
+
+  @override
+  String get anotherPhone => 'Un autre de tes téléphones';
+
+  @override
+  String get pairOpenNow => 'Ouvert maintenant. Associe-le de la même façon.';
+
+  @override
+  String pairSharesWaits(String time) {
+    return 'Il partage tes règles, donc l\'association attend $time. Demande-la sur les deux téléphones.';
+  }
+
+  @override
+  String get pairSharesAsk => 'Il partage tes règles. Demande-le sur les deux téléphones.';
+
+  @override
+  String get askPairOwn => 'Demander à associer mon téléphone';
+
+  @override
+  String get notPairedAnyMore => 'Ce téléphone n\'est plus associé à celui-ci.';
+
+  @override
+  String get managesThisPhone => 'Gère ce téléphone';
+
+  @override
+  String get changeReaches => 'Un changement sur l\'un arrive sur l\'autre par Wi-Fi.';
+
+  @override
+  String get blockAnAppTitle => 'Bloquer une app';
+
+  @override
+  String get blockSiteOrWordTitle => 'Bloquer un site ou un mot';
+
+  @override
+  String blockAnAppFor(String who) {
+    return 'Bloquer une app pour $who';
+  }
+
+  @override
+  String blockSiteOrWordFor(String who) {
+    return 'Bloquer un site ou un mot pour $who';
+  }
+
+  @override
+  String get anApp => 'Une app';
+
+  @override
+  String get aSite => 'Un site';
+
+  @override
+  String get aWord => 'Un mot';
+
+  @override
+  String get appHint => 'Nom de l\'app, comme Snapchat';
+
+  @override
+  String get wordHint => 'casino';
+
+  @override
+  String get pickAnApp => 'Choisis une app';
+
+  @override
+  String get wordNote => 'Bloqué dans les adresses web et les recherches.';
+
+  @override
+  String get unblockingWaits => 'Débloquer prend';
+
+  @override
+  String get searchApps => 'Rechercher des apps';
+
+  @override
+  String get noApps => 'Aucune app à choisir.';
+
+  @override
+  String get noAppMatch => 'Aucune app ne correspond.';
+
+  @override
+  String get unitInstant => 'immédiat';
+
+  @override
+  String get unitMinutes => 'minutes';
+
+  @override
+  String get unitHours => 'heures';
+
+  @override
+  String get unitDays => 'jours';
+
+  @override
+  String get instant => 'Immédiat';
+
+  @override
+  String minutes(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n minutes', one: '1 minute');
+    return '$_temp0';
+  }
+
+  @override
+  String hours(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n heures', one: '1 heure');
+    return '$_temp0';
+  }
+
+  @override
+  String days(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n jours', one: '1 jour');
+    return '$_temp0';
+  }
+
+  @override
+  String weeks(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n semaines', one: '1 semaine');
+    return '$_temp0';
+  }
+
+  @override
+  String minShort(int n) {
+    return '$n min';
+  }
+
+  @override
+  String twoParts(String a, String b) {
+    return '$a et $b';
+  }
+
+  @override
+  String inTime(String time) {
+    return 'dans $time';
+  }
+
+  @override
+  String get now => 'maintenant';
+
+  @override
+  String get notSynced => 'Pas synchronisé depuis le démarrage de Paladin';
+
+  @override
+  String get syncedNow => 'Synchronisé à l\'instant';
+
+  @override
+  String syncedAgo(String time) {
+    return 'Synchronisé il y a $time';
+  }
+
+  @override
+  String get notHeard => 'Pas encore de nouvelles';
+
+  @override
+  String get heardNow => 'Nouvelles à l\'instant';
+
+  @override
+  String heardAgo(String time) {
+    return 'Nouvelles il y a $time';
+  }
+
+  @override
+  String reqUnblock(String name) {
+    return 'Débloquer $name';
+  }
+
+  @override
+  String reqRule(String name, String wait) {
+    return 'Règle $name : $wait';
+  }
+
+  @override
+  String reqReadNote(String title) {
+    return 'Lire la note : $title';
+  }
+
+  @override
+  String reqTimeLock(String time) {
+    return 'Verrou temporel : $time';
+  }
+
+  @override
+  String get reqRemove => 'Retirer Paladin';
+
+  @override
+  String get reqPair => 'Associer un téléphone';
+
+  @override
+  String get reqPause => 'Pause';
+
+  @override
+  String get reqStopBlockingNew => 'Ne plus bloquer les nouvelles apps';
+
+  @override
+  String reqStopProtecting(String name) {
+    return 'Ne plus protéger $name';
+  }
+
+  @override
+  String get reqSiteFilterOff => 'Filtre de sites désactivé';
+
+  @override
+  String get reqSiteFilterOn => 'Filtre de sites activé';
+
+  @override
+  String get rOn => 'Paladin est actif.';
+
+  @override
+  String get rPinDigits => 'Choisis un code d’au moins 4 chiffres.';
+
+  @override
+  String get rAlreadyProtected => 'Ce téléphone est déjà protégé.';
+
+  @override
+  String get rPauseFirstStop => 'Mets d\'abord Paladin en pause. Une fois en pause, ce téléphone pourra arrêter de se protéger.';
+
+  @override
+  String get rNotProtectedAnyMore => 'Ce téléphone n\'est plus protégé. Il gère toujours les téléphones de tes enfants.';
+
+  @override
+  String rAllowed(String name) {
+    return '$name est autorisée.';
+  }
+
+  @override
+  String rAllowedSync(String name) {
+    return '$name est autorisée. Elle apparaîtra sur ce téléphone à la prochaine synchronisation.';
+  }
+
+  @override
+  String rNoLongerAllowed(String name) {
+    return '$name n\'est plus autorisée.';
+  }
+
+  @override
+  String get rParentPairsChildren => 'Le téléphone d\'un parent s\'associe seulement à des téléphones d\'enfants.';
+
+  @override
+  String get rPairOpenHour => 'L\'association est ouverte pendant l\'heure qui vient.';
+
+  @override
+  String get rPairOwnOpenHour => 'L\'association de tes téléphones est ouverte pendant l\'heure qui vient.';
+
+  @override
+  String rPairOwnOpenFor(String time) {
+    return 'L\'association de tes téléphones est ouverte pendant $time.';
+  }
+
+  @override
+  String get rNeedsPin => 'Il faut le code parental.';
+
+  @override
+  String rWaitingHappens(String time) {
+    return 'En attente : ça se fera dans $time. Tu peux l\'annuler d\'ici là.';
+  }
+
+  @override
+  String rAlreadyWaitingNoReset(String time) {
+    return 'Déjà en attente, dans $time. Redemander ne remet pas le compteur à zéro.';
+  }
+
+  @override
+  String get rUnknownSetting => 'Réglage inconnu.';
+
+  @override
+  String get rNothingToChange => 'Rien à changer.';
+
+  @override
+  String get rNewAppsBlocked => 'Les nouvelles apps sont bloquées jusqu\'à ce que tu les autorises.';
+
+  @override
+  String get rNewAppsNotBlocked => 'Les nouvelles apps ne sont plus bloquées.';
+
+  @override
+  String rProtected(String name) {
+    return '$name est protégée.';
+  }
+
+  @override
+  String rNoLongerProtected(String name) {
+    return '$name n\'est plus protégée.';
+  }
+
+  @override
+  String get rPauseFirstRemove => 'Mets d\'abord Paladin en pause. Une fois en pause, tu pourras le retirer.';
+
+  @override
+  String get rLetGo => 'Paladin a libéré ce téléphone. Tu peux le désinstaller maintenant.';
+
+  @override
+  String get rLetGoNotes =>
+      'Paladin a libéré ce téléphone. Tu peux le désinstaller maintenant. Le désinstaller supprime tes notes verrouillées : ouvre d\'abord celles dont tu as encore besoin.';
+
+  @override
+  String rNeverUnblocks(String name) {
+    return 'Non. Ta propre règle dit que $name ne se débloque jamais.';
+  }
+
+  @override
+  String get rAppRulesHere => 'Avec la configuration de ce téléphone, les règles d’apps suivent tes autres appareils mais ne peuvent pas bloquer d’apps ici.';
+
+  @override
+  String get rCancelled => 'Annulé.';
+
+  @override
+  String rNotYetIn(String time) {
+    return 'Pas encore : dans $time.';
+  }
+
+  @override
+  String get rLapsed => 'Cette demande est restée prête plus d’un jour, elle a expiré. Redemande-la si tu la veux toujours.';
+
+  @override
+  String get rDone => 'Fait.';
+
+  @override
+  String get rNoSuchRequest => 'Cette demande n\'existe pas.';
+
+  @override
+  String rRuleWaitsLonger(String name, String time) {
+    return 'Pas encore : ta règle pour $name le fait attendre plus, dans $time.';
+  }
+
+  @override
+  String get rFilterOffHidden => 'Le filtre de sites est coupé, donc les navigateurs sont masqués jusqu\'à son retour.';
+
+  @override
+  String get rSharedRulesBroken => 'Les règles partagées de Paladin ne se sont pas ouvertes, il applique donc ses réglages les plus stricts en attendant.';
+
+  @override
+  String get rGuardNotRunning => 'La garde de Paladin ne tourne pas. Elle redémarre d\'elle-même sous 15 minutes, ou quand tu rouvres Paladin.';
+
+  @override
+  String get rNewerPeer => 'Un autre téléphone a un Paladin plus récent. Mets celui-ci à jour pour qu\'ils restent synchronisés.';
+
+  @override
+  String get rStdFilterOff => 'Le filtre de sites est coupé dans les paramètres d\'accessibilité d\'Android, donc Paladin ne bloque pas de sites.';
+
+  @override
+  String get rStdProtectionOff => 'La protection contre la désinstallation est coupée, donc Paladin peut être désinstallé tout de suite.';
+
+  @override
+  String get rNothingToResume => 'Rien à reprendre : Paladin est actif.';
+
+  @override
+  String get rBackOn => 'Tout est réactivé.';
+
+  @override
+  String get rRuleName => 'Une règle vise une app ou un site, nommé avec des lettres, chiffres, points ou tirets.';
+
+  @override
+  String get rNoRule => 'Il n\'y a pas de règle pour ça.';
+
+  @override
+  String rRuleRemoved(String name) {
+    return 'Ta règle pour $name est retirée.';
+  }
+
+  @override
+  String rRuleNowWaits(String name, String time) {
+    return '$name attend maintenant $time avant déblocage.';
+  }
+
+  @override
+  String rRuleNever(String name) {
+    return '$name ne se débloque plus jamais.';
+  }
+
+  @override
+  String rAlreadyWaitingApplies(String time) {
+    return 'Déjà en attente, s\'applique dans $time.';
+  }
+
+  @override
+  String rAlreadyWaitingLeft(String time) {
+    return 'Déjà en attente, encore $time.';
+  }
+
+  @override
+  String rRemovingRuleWaits(String name, String time) {
+    return 'Retirer ta règle pour $name attend $time. Tu peux l’annuler dans En attente.';
+  }
+
+  @override
+  String rThatWaits(String time) {
+    return 'Ça attend $time. Tu peux l’annuler dans En attente.';
+  }
+
+  @override
+  String rSettingNow(String setting, String value) {
+    return '$setting : maintenant $value.';
+  }
+
+  @override
+  String rSettingAlready(String setting, String value) {
+    return '$setting : déjà $value.';
+  }
+
+  @override
+  String rSettingGoes(String setting, String from, String to, String time) {
+    return '$setting passe de $from à $to dans $time, tout seul. Tu peux l’annuler dans En attente.';
+  }
+
+  @override
+  String rRuleAlready(String wait) {
+    return 'Cette règle est déjà de $wait.';
+  }
+
+  @override
+  String rShorteningRuleWaits(String name, String wait, String time) {
+    return 'Raccourcir ta règle pour $name à $wait attend $time. Tu peux l’annuler dans En attente.';
+  }
+
+  @override
+  String rCancelledWhat(String what) {
+    return 'Annulé : $what.';
+  }
+
+  @override
+  String get rAlreadyPaused => 'Déjà en pause.';
+
+  @override
+  String get rPausedNow => 'En pause : tout est coupé jusqu\'à la reprise.';
+
+  @override
+  String rAlreadyWaitingReady(String time) {
+    return 'Déjà en attente, prêt dans $time.';
+  }
+
+  @override
+  String rPauseWaiting(String time) {
+    return 'La pause est en attente, prête dans $time. Lance-la ensuite depuis En attente.';
+  }
+
+  @override
+  String rNotYetReady(String time) {
+    return 'Pas encore. Prêt dans $time.';
+  }
+
+  @override
+  String get rAppliesByItself => 'Celui-là s\'applique tout seul.';
+
+  @override
+  String get rUpdateBoth => 'Mets Paladin à jour sur les deux téléphones, puis associe-les à nouveau.';
+
+  @override
+  String get rBothChild => 'Les deux téléphones sont configurés pour un enfant. Associe plutôt chacun au téléphone d\'un parent.';
+
+  @override
+  String get rPairOwnWaits =>
+      'Associer deux de tes téléphones attend le verrou temporel. Sur chacun, touche Demander à associer mon téléphone, puis associe-les quand les deux sont prêts.';
+
+  @override
+  String rPairedShareWith(String name) {
+    return 'Associé à $name. Les deux téléphones partagent maintenant leurs règles.';
+  }
+
+  @override
+  String get rPairedShare => 'Associés. Les deux téléphones partagent maintenant leurs règles.';
+
+  @override
+  String rPairedManagedBy(String name) {
+    return 'Associé. $name peut maintenant gérer les règles de ce téléphone.';
+  }
+
+  @override
+  String rPairedYouManage(String name) {
+    return 'Associé. Tu gères maintenant $name depuis ce téléphone.';
+  }
+
+  @override
+  String get rCodeNoMatch => 'Ce code ne correspond pas. Vérifie-le et réessaie.';
+
+  @override
+  String get rPairFailed => 'Ça n\'a pas marché. Réessaie l\'association.';
+
+  @override
+  String get rUpdateOther => 'Mets Paladin à jour sur l\'autre téléphone, puis associe-les à nouveau.';
+
+  @override
+  String get rCoreNotOpen => 'Le cœur de Paladin n\'est pas ouvert.';
+
+  @override
+  String get rNoLongerManages => 'Ce téléphone ne gère plus ce téléphone-là.';
+
+  @override
+  String get rSharedNoAnswer => 'Les règles partagées de Paladin n\'ont pas répondu. Rien n\'a changé.';
+
+  @override
+  String get rStoppedSyncing => 'Cet appareil ne se synchronise plus. Ses règles restent telles quelles.';
+
+  @override
+  String get rNoteNeedsText => 'Une note a besoin d\'un peu de texte.';
+
+  @override
+  String get rNoteTooLong => 'Une note contient 4000 caractères au plus.';
+
+  @override
+  String get rKeystore => 'Le coffre de clés du téléphone n\'a pas répondu, rien n\'a été verrouillé. Réessaie dans un instant.';
+
+  @override
+  String get rLockCheck => 'Le verrouillage n\'a pas pu être vérifié, rien n\'a été verrouillé. Réessaie.';
+
+  @override
+  String rNoteLocked(String time) {
+    return 'Verrouillée. La lire attend $time à partir de ta demande.';
+  }
+
+  @override
+  String get rNoteOpenNow => 'Elle est ouverte.';
+
+  @override
+  String get rNoteAsked => 'Demandé. Elle s\'ouvre à la fin de l\'attente. Tu peux l\'annuler dans En attente.';
+
+  @override
+  String get rNoteIsLocked => 'La note est verrouillée.';
+
+  @override
+  String get rNoteKeyGone =>
+      'Cette note n\'est plus lisible sur ce téléphone : la clé qui l\'a verrouillée a disparu. Utilise ta copie papier, puis supprime cette note.';
+
+  @override
+  String get rRenamed => 'Renommé.';
+
+  @override
+  String get rNotPairedAnyMore => 'Ce téléphone n\'est plus associé à celui-ci.';
+
+  @override
+  String get rDidntWork => 'Ça n\'a pas marché. Rien n\'a changé.';
+
+  @override
+  String get rUnmanaged => 'Ce téléphone ne le gère plus. Ses règles restent telles quelles.';
+
+  @override
+  String get rAlreadyDone => 'Déjà fait.';
+
+  @override
+  String get rWentWrong => 'Un problème est survenu.';
+
+  @override
+  String rCantTrust(String name) {
+    return '$name est bloquée, on ne peut donc pas lui faire confiance. Autorise-la d\'abord.';
+  }
+
+  @override
+  String rNotOnPhone(String name) {
+    return '$name n\'est pas sur ce téléphone.';
+  }
+
+  @override
+  String rTrusted(String name) {
+    return '$name est de confiance : les réinstallations signées avec la même clé passent tout de suite.';
+  }
+
+  @override
+  String rNoLongerTrusted(String name) {
+    return '$name n\'est plus de confiance.';
+  }
+
+  @override
+  String rBlockedAgain(String name) {
+    return '$name est de nouveau bloquée.';
+  }
+
+  @override
+  String get rAlreadySetUp => 'Paladin est déjà configuré.';
+
+  @override
+  String get rOnlySelf => 'Seul un téléphone configuré pour toi peut faire ça.';
+}

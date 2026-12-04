@@ -84,7 +84,7 @@ class Shield : AccessibilityService() {
         val again = now - lastLeave < 4000
         lastLeave = now
         performGlobalAction(if (again) GLOBAL_ACTION_HOME else GLOBAL_ACTION_BACK)
-        Toast.makeText(this, "Paladin blocked this page.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, R.string.page_blocked, Toast.LENGTH_SHORT).show()
     }
 
     /** Standard tier only: a Settings screen that would switch Paladin off steps back to where it was. */
@@ -98,7 +98,7 @@ class Shield : AccessibilityService() {
         if (now - lastBack < 800) return
         lastBack = now
         performGlobalAction(GLOBAL_ACTION_BACK)
-        Toast.makeText(this, "Switching Paladin off waits your time lock. Ask for it in Paladin.", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, R.string.settings_blocked, Toast.LENGTH_LONG).show()
     }
 
     private fun collect(n: AccessibilityNodeInfo, out: MutableList<String>, depth: Int) {

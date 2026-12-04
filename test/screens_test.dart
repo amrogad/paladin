@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:paladin/l10n/words.dart';
 import 'package:paladin/screens/home.dart';
 import 'package:paladin/screens/pair.dart';
 import 'package:paladin/screens/phone.dart';
@@ -144,6 +145,8 @@ void main() {
     await loadFont('Nunito', ['$fonts/Nunito-Regular.ttf', '$fonts/Nunito-SemiBold.ttf', '$fonts/Nunito-Bold.ttf', '$fonts/Nunito-ExtraBold.ttf']);
     final flutterRoot = File(Platform.resolvedExecutable).parent.parent.parent.parent.parent.parent.path;
     await loadFont('MaterialIcons', ['$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
+    // Nunito has no Arabic letters. Phones fill them in from Android's own fonts; here Windows' Segoe UI does.
+    await loadFont('Segoe UI', ['C:/Windows/Fonts/segoeui.ttf', 'C:/Windows/Fonts/segoeuib.ttf']);
   });
 
   setUp(() {
@@ -182,13 +185,31 @@ void main() {
   // A Redmi Note 14 Pro: 1220 x 2712 pixels at about 2.75 per point, with a status bar and the
   // gesture bar at the bottom, so anything the bars would cover shows up here.
   const dpr = 2.75;
-  Future<void> shoot(WidgetTester tester, String name, Widget screen, Brightness b, {double height = 986, List<String> taps = const []}) async {
+  Future<void> shoot(
+    WidgetTester tester,
+    String name,
+    Widget screen,
+    Brightness b, {
+    double height = 986,
+    List<String> taps = const [],
+    Locale locale = const Locale('en'),
+  }) async {
+    final theme = paladinTheme(b);
     tester.view.physicalSize = Size(443 * dpr, height * dpr);
     tester.view.devicePixelRatio = dpr;
     tester.view.padding = const FakeViewPadding(top: 32 * dpr, bottom: 24 * dpr);
     tester.view.viewPadding = const FakeViewPadding(top: 32 * dpr, bottom: 24 * dpr);
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(debugShowCheckedModeBanner: false, theme: paladinTheme(b), home: screen));
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: theme.copyWith(textTheme: theme.textTheme.apply(fontFamilyFallback: const ['Segoe UI'])),
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: screen,
+      ),
+    );
     await tester.runAsync(() async {
       for (final e in find.byType(Image).evaluate()) {
         await precacheImage((e.widget as Image).image, e);
@@ -319,6 +340,43 @@ void main() {
     testWidgets('own phone ${b.name}', (tester) async {
       await shoot(tester, 'pair-2-own-phone', const PhoneScreen(id: 'a1'), b);
     });
+
+    if (b == Brightness.light) {
+      for (final lang in ['ar', 'es', 'fr']) {
+        for (final (i, tab) in ['Home', 'Rules', 'Apps', 'Pending', 'More'].indexed) {
+          testWidgets('$lang home $tab', (tester) async {
+            final l = lookupAppLocalizations(Locale(lang));
+            final label = [l.navHome, l.navRules, l.navApps, l.navPending, l.navMore][i];
+            await shoot(tester, '$lang-home-${i + 1}-${tab.toLowerCase()}', const Home(), b, height: 1200, taps: i == 0 ? [] : ['nav:$label'], locale: Locale(lang));
+          });
+        }
+      }
+
+      testWidgets('ar tour', (tester) async {
+        await shoot(tester, 'ar-tour-1-welcome', Tour(owner: false, onDone: () {}), b, locale: const Locale('ar'));
+      });
+
+      testWidgets('ar standard filter', (tester) async {
+        final l = lookupAppLocalizations(const Locale('ar'));
+        await shoot(tester, 'ar-standard-2-filter', Tour(owner: false, onDone: () {}), b, taps: [l.forMe, l.standard], locale: const Locale('ar'));
+      });
+
+      testWidgets('ar rule sheet', (tester) async {
+        final l = lookupAppLocalizations(const Locale('ar'));
+        await shoot(tester, 'ar-home-3b-rule-sheet', const Home(), b, taps: ['nav:${l.navRules}', l.blockSiteOrWord], locale: const Locale('ar'));
+      });
+
+      testWidgets('ar pair', (tester) async {
+        await shoot(tester, 'ar-pair', const PairScreen(), b, locale: const Locale('ar'));
+      });
+
+      testWidgets('ar child more', (tester) async {
+        mode = 'child';
+        addTearDown(() => mode = 'self');
+        final l = lookupAppLocalizations(const Locale('ar'));
+        await shoot(tester, 'ar-child-1-more', const Home(), b, height: 1400, taps: ['nav:${l.navMore}'], locale: const Locale('ar'));
+      });
+    }
 
     testWidgets('child more ${b.name}', (tester) async {
       mode = 'child';

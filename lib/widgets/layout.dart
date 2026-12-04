@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/words.dart';
 import 'theme.dart';
 
 /// The page: its colour, plus the soft gold light at the top in the light theme.
@@ -203,7 +204,7 @@ class Footer extends StatelessWidget {
     children: [
       Icon(Icons.lock_outline_rounded, size: 15, color: Pal.of(context).soft),
       const SizedBox(width: 6),
-      Text('Works offline. Nothing leaves this phone.', style: soft(context, 13)),
+      Text(context.l.footer, style: soft(context, 13)),
     ],
   );
 }
@@ -234,13 +235,13 @@ class StepHeader extends StatelessWidget {
                     child: Row(
                       children: [
                         Icon(Icons.chevron_left_rounded, color: pal.ink, size: 26),
-                        Text('Back', style: ink(context, 17, FontWeight.w600)),
+                        Text(context.l.back, style: ink(context, 17, FontWeight.w600)),
                       ],
                     ),
                   ),
                 ),
               const Spacer(),
-              Text('Step $step of $total', style: soft(context, 15)),
+              Text(context.l.stepOf(step, total), style: soft(context, 15)),
             ],
           ),
         ),
@@ -279,7 +280,7 @@ class BackLink extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.chevron_left_rounded, color: Pal.of(context).ink, size: 26),
-            Text('Back', style: ink(context, 17, FontWeight.w600)),
+            Text(context.l.back, style: ink(context, 17, FontWeight.w600)),
           ],
         ),
       ),
@@ -303,7 +304,7 @@ class PhoneTitle extends StatelessWidget {
         children: [
           Expanded(child: Text(title, style: ink(context, 30, FontWeight.w800).copyWith(letterSpacing: -0.4))),
           IconButton(
-            tooltip: 'Rename',
+            tooltip: context.l.rename,
             onPressed: onRename,
             icon: Icon(Icons.edit_rounded, color: Pal.of(context).soft),
           ),
@@ -349,7 +350,7 @@ class ModeSwitch extends StatelessWidget {
       height: 46,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(color: pal.chip, borderRadius: BorderRadius.circular(14)),
-      child: Row(children: [side('This device', false), side('Other devices', true)]),
+      child: Row(children: [side(context.l.thisDevice, false), side(context.l.otherDevices, true)]),
     );
   }
 }

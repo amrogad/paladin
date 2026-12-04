@@ -11,8 +11,8 @@ class Admin : DeviceAdminReceiver() {
 
     /** Standard tier: shown when someone tries to deactivate Paladin in Settings. */
     override fun onDisableRequested(c: Context, i: Intent): CharSequence =
-        if (Standard.released(c)) "Paladin will stop protecting this phone."
-        else "Removing Paladin waits your time lock. Ask for it in Paladin, and it's let go when the wait is over."
+        if (Standard.released(c)) c.getString(R.string.admin_released)
+        else c.getString(R.string.admin_waits)
 }
 
 class Boot : BroadcastReceiver() {

@@ -42,15 +42,6 @@ const ruleNever = 100000;
 /// "never" rule waits this long too.
 const ruleMaxHours = 720;
 
-/// "7 days", "36 hours", "never".
-String ruleWait(int hours) => switch (hours) {
-  >= ruleNever => 'never',
-  24 => '1 day',
-  1 => '1 hour',
-  _ when hours % 24 == 0 => '${hours ~/ 24} days',
-  _ => '$hours hours',
-};
-
 /// A text sealed away. [state] is sealed, waiting or open; [until] is when it opens (waiting) or seals itself
 /// again (open), in milliseconds.
 class LockedNote {
@@ -87,13 +78,6 @@ class Device {
     label: d['label'] as String?,
     role: d['role'] as String?,
   );
-
-  String get when => switch (ago) {
-    null => 'Not synced since Paladin started',
-    < 90 => 'Synced just now',
-    < 3600 => 'Synced ${ago! ~/ 60} min ago',
-    _ => 'Synced ${ago! ~/ 3600} h ago',
-  };
 }
 
 /// A child's phone managed from this one, with its rules as this phone last heard them.
@@ -186,69 +170,4 @@ class PaladinState {
   int get peers => _m['peers'] as int? ?? 0;
 }
 
-/// "Heard from just now", "Heard from 5 min ago", or "Not heard from yet".
-String heardText(int? ms) {
-  if (ms == null) return 'Not heard from yet';
-  final s = (DateTime.now().millisecondsSinceEpoch - ms) ~/ 1000;
-  return switch (s) {
-    < 90 => 'Heard from just now',
-    < 3600 => 'Heard from ${s ~/ 60} min ago',
-    < 86400 => 'Heard from ${s ~/ 3600} h ago',
-    _ => 'Heard from ${s ~/ 86400} d ago',
-  };
-}
-
-String waitText(int readyMs) {
-  final left = Duration(milliseconds: readyMs - DateTime.now().millisecondsSinceEpoch);
-  if (left.isNegative) return 'now';
-  String unit(int n, String one, String many) => '$n ${n == 1 ? one : many}';
-  // Whole minutes, rounded up, so the last minute shows as "1 minute" and an hour never as "60 min".
-  final mins = (left.inSeconds + 59) ~/ 60;
-  final (d, h, m) = (mins ~/ 1440, mins ~/ 60 % 24, mins % 60);
-  if (d > 0) return 'in ${unit(d, 'day', 'days')}${h > 0 ? ' ${unit(h, 'hour', 'hours')}' : ''}';
-  if (mins >= 60) return 'in ${unit(mins ~/ 60, 'hour', 'hours')}${m > 0 ? ' $m min' : ''}';
-  return 'in ${unit(m, 'minute', 'minutes')}';
-}
-
-/// The time lock inside a sentence ("waits 2 hours"); an instant lock reads "0 minutes".
-String delayText(int minutes) => switch (minutes) {
-  <= 0 => '0 minutes',
-  1 => '1 minute',
-  _ when minutes % 1440 == 0 => minutes == 1440 ? '1 day' : '${minutes ~/ 1440} days',
-  _ when minutes % 60 == 0 => minutes == 60 ? '1 hour' : '${minutes ~/ 60} hours',
-  _ => '$minutes minutes',
-};
-
 String capitalized(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
-
-/// A short title for a pending change: "Remove rule: Snapchat", "Time lock: 2 hours", "Allow InstaPay".
-String requestTitle(String what) {
-  final w = what.trim();
-  final l = w.toLowerCase();
-  RegExpMatch? m = RegExp(r'^remove the rule for the (app|site|word) (\S+)$').firstMatch(l);
-  if (m != null) return 'Unblock ${m.group(1) == 'app' ? capitalized(m.group(2)!) : m.group(2)!}';
-  m = RegExp(r'^the (app|site|word) (\S+) waits (.+) to unblock$').firstMatch(l);
-  if (m != null) return '${m.group(1) == 'app' ? capitalized(m.group(2)!) : m.group(2)!} rule: ${m.group(3)}';
-  m = RegExp(r'^the (app|site|word) (\S+) never unblocks$').firstMatch(l);
-  if (m != null) return '${m.group(1) == 'app' ? capitalized(m.group(2)!) : m.group(2)!} rule: never';
-  m = RegExp(r'^passes lift the rule for the (app|site|word) (\S+)$').firstMatch(l);
-  if (m != null) return 'Let passes lift: ${m.group(1) == 'app' ? capitalized(m.group(2)!) : m.group(2)!}';
-  m = RegExp(r'^read the note "(.+)"$').firstMatch(l);
-  if (m != null) return 'Read note: ${RegExp(r'"(.+)"$').firstMatch(w)!.group(1)}';
-  m = RegExp(r'^a (\d+)-hour time lock$').firstMatch(l);
-  if (m != null) return 'Time lock: ${hoursText(int.parse(m.group(1)!))}';
-  m = RegExp(r'^a time lock of (.+)$').firstMatch(l);
-  if (m != null) return 'Time lock: ${m.group(1)}';
-  if (l == 'an instant time lock') return 'Time lock: instant';
-  m = RegExp(r'^passes of (\d+) minutes$').firstMatch(l);
-  if (m != null) return 'Pass length: ${minutesText(int.parse(m.group(1)!))}';
-  m = RegExp(r'^(\d+) passes a week$').firstMatch(l);
-  if (m != null) return 'Passes per week: ${m.group(1)}';
-  if (l.startsWith('passes reset ')) return 'Passes reset: ${w.substring(13)}';
-  if (l.startsWith('site filter ')) return 'Site filter ${w.substring(12)}';
-  return capitalized(w);
-}
-
-String hoursText(int h) => h % 24 == 0 ? '${h ~/ 24} day${h == 24 ? '' : 's'}' : '$h hour${h == 1 ? '' : 's'}';
-
-String minutesText(int m) => m % 60 == 0 ? '${m ~/ 60} hour${m == 60 ? '' : 's'}' : '$m minutes';

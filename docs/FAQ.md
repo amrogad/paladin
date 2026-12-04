@@ -50,6 +50,10 @@ It's how the site filter reads a browser's address bar. Paladin checks the addre
 
 Only the address, for the moment it takes to check it. Nothing is logged or sent. See [PRIVACY.md](PRIVACY.md).
 
+## Which languages does it speak?
+
+English, Arabic, Spanish and French. Paladin follows the phone's language. To use another one for Paladin only, open Android's Settings, then Apps, Paladin, Language. A message the app hasn't got a translation for yet shows in English; Report a problem says which one.
+
 ## Something is broken
 
-The home screen says what isn't working. Copy that into an issue; it never includes sites.
+The home screen says what isn't working. Tap Report a problem in the More tab and copy that into the form; it never includes sites.

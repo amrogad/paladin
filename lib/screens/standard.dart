@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/words.dart';
 import '../platform/paladin.dart';
 import '../widgets/widgets.dart';
 
@@ -62,15 +63,15 @@ class _StandardSetupState extends State<StandardSetup> with WidgetsBindingObserv
         ListView(
           padding: EdgeInsets.zero,
           children: [
-            stepTitle(context, 'Uninstall protection'),
-            stepBody(context, 'Paladin can only be uninstalled after you pause it.'),
-            if (protectionOk) doneRow(context, 'Uninstall protection is on.'),
+            stepTitle(context, context.l.uninstallProtection),
+            stepBody(context, context.l.uninstallBody),
+            if (protectionOk) doneRow(context, context.l.uninstallOn),
           ],
         ),
         protectionOk
-            ? ('Continue', widget.onReady)
+            ? (context.l.continueButton, widget.onReady)
             : (
-                'Turn it on',
+                context.l.turnItOn,
                 () async {
                   await Paladin.ask('allowProtection');
                   await refresh();
@@ -150,10 +151,10 @@ class _StandardSetupState extends State<StandardSetup> with WidgetsBindingObserv
         const SizedBox(height: 16),
         const Align(alignment: Alignment.centerLeft, child: Logo(height: 50)),
         const SizedBox(height: 36),
-        stepTitle(context, 'How firm should Paladin be?'),
+        stepTitle(context, context.l.howFirm),
         const SizedBox(height: 32),
-        option(false, Icons.shield_outlined, 'Standard', 'Set up here. Can be switched off in Settings.'),
-        option(true, Icons.lock_outline_rounded, 'Strong', 'Can\'t be switched off or uninstalled on a whim. Needs a computer once.'),
+        option(false, Icons.shield_outlined, context.l.standard, context.l.standardNote),
+        option(true, Icons.lock_outline_rounded, context.l.strong, context.l.strongNote),
       ],
     );
   }
@@ -161,20 +162,20 @@ class _StandardSetupState extends State<StandardSetup> with WidgetsBindingObserv
   Widget strongSteps() => ListView(
     padding: EdgeInsets.zero,
     children: [
-      stepTitle(context, 'Strong mode needs a computer once'),
-      stepBody(context, 'Android allows this only through a one-time setup.'),
+      stepTitle(context, context.l.strongTitle),
+      stepBody(context, context.l.strongBody),
       const SizedBox(height: 20),
       PCard(
         children: [
-          Text('From a computer', style: ink(context, 16, FontWeight.w700)),
+          Text(context.l.fromComputer, style: ink(context, 16, FontWeight.w700)),
           const SizedBox(height: 6),
-          Text('1. Remove every account from this phone (Settings, Accounts). You can add them back after.', style: soft(context, 15)),
-          Text('2. Turn on USB debugging (Settings, Developer options) and connect the phone.', style: soft(context, 15)),
-          Text('3. On the computer, run:', style: soft(context, 15)),
+          Text(context.l.strongStep1, style: soft(context, 15)),
+          Text(context.l.strongStep2, style: soft(context, 15)),
+          Text(context.l.strongStep3, style: soft(context, 15)),
           const SizedBox(height: 8),
-          const SelectableText('adb shell dpm set-device-owner com.amrogad.paladin/.Admin', style: TextStyle(fontFamily: 'monospace', fontSize: 14)),
+          const SelectableText('adb shell dpm set-device-owner com.amrogad.paladin/.Admin', textDirection: TextDirection.ltr, style: TextStyle(fontFamily: 'monospace', fontSize: 14)),
           const SizedBox(height: 8),
-          Text('4. Open Paladin again to carry on.', style: soft(context, 15)),
+          Text(context.l.strongStep4, style: soft(context, 15)),
         ],
       ),
     ],
@@ -231,24 +232,24 @@ class _ShieldStepState extends State<ShieldStep> with WidgetsBindingObserver {
           child: ListView(
             padding: EdgeInsets.zero,
             children: [
-              stepTitle(context, 'Site filter'),
+              stepTitle(context, context.l.siteFilter),
               ...shieldDisclosure(context, standard: widget.standard),
               if (on)
-                doneRow(context, 'The site filter is on.')
+                doneRow(context, context.l.filterIsOn)
               else ...[
                 const SizedBox(height: 16),
-                Text('Greyed out? In Paladin\'s app info, tap the three dots, then Allow restricted settings.', style: soft(context, 14)),
+                Text(context.l.greyedOut, style: soft(context, 14)),
               ],
             ],
           ),
         ),
         const SizedBox(height: 12),
         if (on)
-          PButton('Continue', onTap: widget.onDone)
+          PButton(context.l.continueButton, onTap: widget.onDone)
         else ...[
-          PButton('Agree and turn on', onTap: () => Paladin.ask('openShield')),
+          PButton(context.l.agreeTurnOn, onTap: () => Paladin.ask('openShield')),
           const SizedBox(height: 4),
-          PButton('Not now', look: Look.plain, onTap: widget.onDone),
+          PButton(context.l.notNow, look: Look.plain, onTap: widget.onDone),
         ],
       ],
     );
@@ -257,11 +258,8 @@ class _ShieldStepState extends State<ShieldStep> with WidgetsBindingObserver {
 
 /// What Paladin reads with Android's accessibility setting, and what it never does with it.
 List<Widget> shieldDisclosure(BuildContext context, {required bool standard}) => [
-  stepBody(
-    context,
-    'Paladin uses Android\'s accessibility service to read your browser\'s address bar and block adult sites and searches${standard ? ', and to stop Settings screens that would switch it off' : ''}.',
-  ),
-  stepBody(context, 'It\'s checked on this phone. Nothing is saved or sent.'),
+  stepBody(context, standard ? context.l.disclosureStandard : context.l.disclosure),
+  stepBody(context, context.l.disclosurePrivacy),
 ];
 
 Widget stepTitle(BuildContext context, String t) => Text(t, style: ink(context, 30, FontWeight.w800).copyWith(letterSpacing: -0.4, height: 1.15));
@@ -275,7 +273,7 @@ Widget doneRow(BuildContext context, String yes) => Padding(
   padding: const EdgeInsets.only(top: 16),
   child: Row(
     children: [
-      const Icon(Icons.check_circle_rounded, color: blue, semanticLabel: 'Done'),
+      Icon(Icons.check_circle_rounded, color: blue, semanticLabel: context.l.done),
       const SizedBox(width: 8),
       Expanded(child: Text(yes, style: ink(context, 16, FontWeight.w600))),
     ],

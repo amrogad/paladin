@@ -51,10 +51,10 @@ class Watch : Service() {
         super.onCreate()
         Guard.watchStarted()
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel("guard", "Guard", NotificationManager.IMPORTANCE_MIN))
+        nm.createNotificationChannel(NotificationChannel("guard", getString(R.string.guard_channel), NotificationManager.IMPORTANCE_MIN))
         val n = Notification.Builder(this, "guard")
             .setSmallIcon(android.R.drawable.ic_lock_lock)
-            .setContentTitle("Paladin is on")
+            .setContentTitle(getString(R.string.guard_on))
             .build()
         startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         val f = IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply {

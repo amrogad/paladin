@@ -97,7 +97,7 @@ object Guard {
         if (prefs(c).getBoolean("released", false)) prefs(c).edit().remove("released").commit()
         pruneAllowed(c)
         val d = dpm(c)
-        d.setShortSupportMessage(admin(c), "Paladin blocked this.")
+        d.setShortSupportMessage(admin(c), c.getString(R.string.short_support))
         if (!prefs(c).getBoolean("browser_config_gone", false)) {
             CONFIGURED_BROWSERS.forEach { d.setApplicationRestrictions(admin(c), it, Bundle()) }
             prefs(c).edit().putBoolean("browser_config_gone", true).commit()

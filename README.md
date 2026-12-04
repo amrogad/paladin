@@ -8,6 +8,7 @@ An Android app that blocks adult content and puts every way of loosening it behi
 - Free and offline, with no account and no server.
 - It never records what you browse.
 - For your own phone, or your child's, with a parent PIN instead of the lock. Your phone can manage your children's phones over home Wi-Fi.
+- In English, Arabic, Spanish and French. It follows the phone's language, or the one you pick for Paladin in Android's settings.
 
 <p>
   <img src="docs/screenshots/phone-home.png" width="220" alt="Home screen: protection is on, and how long looser changes wait">
@@ -101,7 +102,7 @@ flowchart LR
 
 | Part | Stack |
 | --- | --- |
-| Screens | Flutter (Dart), golden screenshots in light and dark |
+| Screens | Flutter (Dart), golden screenshots in light and dark; text in `lib/l10n` (ARB files, gen-l10n) |
 | Device policy, site filter | Kotlin, Android DevicePolicyManager and AccessibilityService; the adult site list is HaGeZi's NSFW list |
 | Shared rules and notes | Kotlin, org.json, java.time; locked notes sealed with the Android keystore |
 | Pairing and sync | J-PAKE (Bouncy Castle) over a 6-digit code, AES-256-GCM, UDP beacons on the local network |
@@ -112,6 +113,7 @@ flowchart LR
 lib/screens/           home tabs, first-run tour, pairing, a paired phone's page, Standard setup
 lib/widgets/           theme and shared widgets
 lib/platform/          the method channel to Kotlin and the state models
+lib/l10n/              the app's text in each language, and the wording of times and replies
 android/app/src/main/kotlin/com/amrogad/paladin/
                        device owner guard, rules, site filter
   core/                shared rules, store, locked notes, Wi-Fi sync

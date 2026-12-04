@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/words.dart';
 import '../platform/models.dart';
 import '../platform/paladin.dart';
 import '../widgets/widgets.dart';
@@ -49,7 +50,7 @@ class _PhoneScreenState extends State<PhoneScreen> {
     final name = await askPhoneName(context, p);
     if (name == null) return;
     final reply = await Paladin.call('rename', {'id': p.id, 'name': name});
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(reply)));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(said(context.l, reply))));
     await refresh();
   }
 
@@ -63,13 +64,13 @@ class _PhoneScreenState extends State<PhoneScreen> {
           const BackLink(),
           const SizedBox(height: 16),
           if (s != null && p == null)
-            Text("This phone isn't paired with this one any more.", style: ink(context, 17))
+            Text(context.l.notPairedAnyMore, style: ink(context, 17))
           else if (p != null) ...[
-            PhoneTitle(title: p.title, sub: [if (p.title != p.name) p.name, p.when].join(' · '), onRename: () => rename(p)),
+            PhoneTitle(title: p.title, sub: [if (p.title != p.name) p.name, syncedText(context.l, p.ago)].join(' · '), onRename: () => rename(p)),
             const SizedBox(height: 20),
             s!.child
-                ? const PCard(title: 'Manages this phone', children: [])
-                : const PCard(title: 'Shares your rules', note: 'A change on either reaches the other over Wi-Fi.', children: []),
+                ? PCard(title: context.l.managesThisPhone, children: const [])
+                : PCard(title: context.l.sharesYourRules, note: context.l.changeReaches, children: const []),
           ],
         ],
       ),

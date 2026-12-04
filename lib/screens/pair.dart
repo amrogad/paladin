@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/words.dart';
 import '../platform/models.dart';
 import '../platform/paladin.dart';
 import '../widgets/widgets.dart';
@@ -92,7 +93,7 @@ class _PairScreenState extends State<PairScreen> {
       builder: (context) => AlertDialog(
         backgroundColor: Pal.of(context).card,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text('Pair with ${o.name}', style: ink(context, 20, FontWeight.w800)),
+        title: Text(context.l.pairWithName(o.name), style: ink(context, 20, FontWeight.w800)),
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -100,32 +101,32 @@ class _PairScreenState extends State<PairScreen> {
           maxLength: 6,
           style: ink(context, 22, FontWeight.w600).copyWith(letterSpacing: 6),
           decoration: InputDecoration(
-            hintText: 'The 6-digit code it shows',
+            hintText: context.l.codeHint,
             hintStyle: soft(context, 15).copyWith(letterSpacing: 0),
             border: const OutlineInputBorder(),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, controller.text), child: const Text('Pair')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(context, controller.text), child: Text(context.l.pair)),
         ],
       ),
     );
     if (typed == null || typed.isEmpty) return;
-    setState(() => message = 'Pairing…');
+    setState(() => message = context.l.pairing);
     final reply = await withPin('pairJoin', {'ip': o.ip, 'port': o.port, 'code': typed});
     if (mounted) setState(() => message = reply.isEmpty ? null : reply);
   }
 
-  String get title => child ? "Pair with a parent's phone" : 'Pair a device';
+  String get title => child ? context.l.pairWithParent : context.l.pairDeviceTitle;
 
-  String get intro => child ? 'Needs the parent PIN. Both phones on the same Wi-Fi.' : 'Both phones on the same Wi-Fi.';
+  String get intro => child ? context.l.pairIntroChild : context.l.pairIntro;
 
-  static String roleText(String role) => switch (role) {
-    'child' => "A child's phone",
-    'parent' => "A parent's phone",
-    'self' => 'Set up for its owner',
-    _ => 'Showing a code',
+  static String roleText(AppLocalizations l, String role) => switch (role) {
+    'child' => l.roleChild,
+    'parent' => l.roleParent,
+    'self' => l.roleSelf,
+    _ => l.roleUnknown,
   };
 
   @override
@@ -141,10 +142,10 @@ class _PairScreenState extends State<PairScreen> {
           Text(intro, style: soft(context, 16)),
           const SizedBox(height: 24),
           PCard(
-            title: 'Phones showing a code',
-            note: 'Tap Show a code on the other phone.',
+            title: context.l.phonesShowing,
+            note: context.l.tapShowCode,
             children: [
-              if (offers.isEmpty) Text('Looking…', style: soft(context, 15)),
+              if (offers.isEmpty) Text(context.l.looking, style: soft(context, 15)),
               for (final (i, o) in offers.indexed) ...[
                 if (i > 0) const Line(),
                 Padding(
@@ -158,11 +159,11 @@ class _PairScreenState extends State<PairScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(o.name, style: ink(context, 17)),
-                            Text(roleText(o.role), style: soft(context, 13.5)),
+                            Text(roleText(context.l, o.role), style: soft(context, 13.5)),
                           ],
                         ),
                       ),
-                      PButton('Pair', height: 44, wide: false, radius: 12, size: 15, onTap: () => join(o)),
+                      PButton(context.l.pair, height: 44, wide: false, radius: 12, size: 15, onTap: () => join(o)),
                     ],
                   ),
                 ),
@@ -170,28 +171,28 @@ class _PairScreenState extends State<PairScreen> {
             ],
           ),
           PCard(
-            title: 'Or show a code here',
+            title: context.l.orShowCode,
             children: [
               if (code != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text(code!, style: ink(context, 32, FontWeight.w800).copyWith(letterSpacing: 6)),
                 ),
-              PButton(code == null ? 'Show a code' : 'New code', look: Look.secondary, height: 48, onTap: showCode),
+              PButton(code == null ? context.l.showCode : context.l.newCode, look: Look.secondary, height: 48, onTap: showCode),
             ],
           ),
           if (!child && !parent)
             PCard(
-              title: 'Another phone of yours',
+              title: context.l.anotherPhone,
               note: widget.pairOpen
-                  ? 'Open now. Pair it the same way.'
+                  ? context.l.pairOpenNow
                   : widget.delayMinutes > 0
-                  ? 'It shares your rules, so pairing waits ${delayText(widget.delayMinutes)}. Ask on both phones.'
-                  : 'It shares your rules. Ask on both phones.',
+                  ? context.l.pairSharesWaits(delayText(context.l, widget.delayMinutes))
+                  : context.l.pairSharesAsk,
               children: [
                 if (!widget.pairOpen)
                   PButton(
-                    'Ask to pair my own phone',
+                    context.l.askPairOwn,
                     look: Look.secondary,
                     height: 48,
                     onTap: () async {
@@ -201,7 +202,7 @@ class _PairScreenState extends State<PairScreen> {
                   ),
               ],
             ),
-          if (message != null) Text(message!, style: ink(context, 15)),
+          if (message != null) Text(said(context.l, message!), style: ink(context, 15)),
         ],
       ),
     );

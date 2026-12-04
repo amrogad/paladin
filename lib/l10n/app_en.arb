@@ -1,0 +1,882 @@
+{
+  "@@locale": "en",
+  "notNow": "Not now",
+  "cancel": "Cancel",
+  "back": "Back",
+  "continueButton": "Continue",
+  "remove": "Remove",
+  "delete": "Delete",
+  "keepIt": "Keep it",
+  "yesDoIt": "Yes, do it",
+  "stop": "Stop",
+  "pause": "Pause",
+  "save": "Save",
+  "pair": "Pair",
+  "show": "Show",
+  "ask": "Ask",
+  "copy": "Copy",
+  "copied": "Copied",
+  "tryAgain": "Try again",
+  "done": "Done",
+  "unblock": "Unblock",
+  "block": "Block",
+  "pick": "Pick",
+  "set": "Set",
+  "rename": "Rename",
+  "didntWork": "That didn't work. Nothing was changed; try again.",
+  "on": "on",
+  "off": "off",
+  "never": "never",
+  "thisPhone": "this phone",
+  "cantReadSettings": "Paladin couldn't read its settings.",
+  "starting": "Starting…",
+  "protectionStaysOn": "Protection stays on meanwhile. Try again, or restart the phone if this keeps happening.",
+  "navHome": "Home",
+  "navRules": "Rules",
+  "navApps": "Apps",
+  "navPending": "Pending",
+  "navMore": "More",
+  "thisDevice": "This device",
+  "otherDevices": "Other devices",
+  "stepOf": "Step {step} of {total}",
+  "@stepOf": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "footer": "Works offline. Nothing leaves this phone.",
+  "protectionOn": "Protection is on",
+  "looserWaitTime": "Looser changes wait {time}.",
+  "@looserWaitTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "looseningNeedsPin": "Loosening needs the parent PIN.",
+  "paused": "Paused",
+  "pausedNote": "Everything is off until you turn it back on.",
+  "offForPass": "Off for a pass",
+  "passNote": "Everything comes back on {when}.",
+  "@passNote": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "somethingNeedsYou": "On, but something needs you",
+  "turnBackOn": "Turn everything back on",
+  "stopProtectingPhone": "Stop protecting this phone",
+  "removePaladin": "Remove Paladin",
+  "turnOnFilter": "Turn on the site filter",
+  "turnOnProtection": "Turn on uninstall protection",
+  "pendingChanges": "Pending changes",
+  "nothingWaiting": "Nothing is waiting.",
+  "countingDown": "{n, plural, =1{1 change counting down.} other{{n} changes counting down.}}",
+  "@countingDown": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "pendingSummary": "{n, plural, =1{1 change waiting, {r} ready now.} other{{n} changes waiting, {r} ready now.}}",
+  "@pendingSummary": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "r": {
+        "type": "int"
+      }
+    }
+  },
+  "seePending": "See pending changes",
+  "areYouSure": "Are you sure?",
+  "warnRemove": "This removes Paladin from this phone for good.",
+  "warnRemoveNotes": "This removes Paladin from this phone for good. Uninstalling it deletes your locked notes.",
+  "warnPause": "This switches everything off until you resume.",
+  "removeTitle": "Remove Paladin?",
+  "removeBody": "Paladin lets go of this phone now, and you can uninstall it.",
+  "removeBodyNotes": "Paladin lets go of this phone now, and you can uninstall it. Uninstalling it deletes your locked notes, so open any you still need first.",
+  "stopManagingTitle": "Stop managing {who}?",
+  "@stopManagingTitle": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "stopManagingBody": "That phone keeps its rules. To manage it again, pair the two phones again.",
+  "pauseWho": "Pause {who}?",
+  "@pauseWho": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "childPausedNote": "Everything is off on that phone until you turn it back on.",
+  "stopProtectingTitle": "Stop protecting this phone?",
+  "stopProtectingBody": "Paladin lets go of this phone and leaves your other phones' rules. It keeps managing your children's phones.",
+  "stopProtecting": "Stop protecting",
+  "yourPhone": "Your phone",
+  "sharesYourRules": "Shares your rules",
+  "childsPhone": "Child's phone",
+  "nonePaired": "None paired yet.",
+  "pairDevice": "+  Pair a device",
+  "protectThisToo": "Protect this device too",
+  "reportProblem": "Report a problem",
+  "noBrowser": "No browser opened it. Go to github.com/amrogad/paladin/issues.",
+  "parentsPhones": "Parents' phones",
+  "pairWithParent": "Pair with a parent's phone",
+  "pausePaladin": "Pause Paladin",
+  "needsPin": "Needs the parent PIN",
+  "waitsTime": "Waits {time}",
+  "@waitsTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stopManaging": "Stop managing this phone",
+  "blocking": "Blocking",
+  "blockNewApps": "Block new apps",
+  "filterAdultSites": "Filter adult sites",
+  "timeLock": "Time lock",
+  "looserWait": "Looser changes wait",
+  "timeLockNote": "Raising it applies now. Lowering it waits {time}.",
+  "@timeLockNote": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "protectedApps": "Protected apps",
+  "protectedNote": "Can't be cleared, stopped or uninstalled.",
+  "protectedNoteChild": "Can't be cleared, stopped or uninstalled on that phone.",
+  "protectApp": "+  Protect an app",
+  "trustedApps": "Trusted apps",
+  "trustedNote": "Reinstalls from the same developer pass at once.",
+  "stopTrusting": "Stop trusting",
+  "trustApp": "+  Trust an app",
+  "pickAppToTrust": "Pick an app to trust",
+  "pickAppToProtect": "Pick an app to protect",
+  "blockedApps": "Blocked apps",
+  "blockedSitesWords": "Blocked sites and words",
+  "appsShowOnceSync": "Its apps show here once it syncs over your home Wi-Fi.",
+  "nothingYet": "Nothing yet.",
+  "browser": "Browser",
+  "unblockNeedsPin": "Unblocking needs the parent PIN",
+  "unblockWaits": "Unblocking waits {time}",
+  "@unblockWaits": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "blockAnApp": "+  Block an app",
+  "blockSiteOrWord": "+  Block a site or word",
+  "removalPending": "Removal pending",
+  "lockedNotes": "Locked notes",
+  "lockedNotesNote": "Read only after a wait you pick.",
+  "notesBroken": "Your locked notes can't be read right now. Nothing was deleted; reopen Paladin to try again.",
+  "noteOpensIn": "Opens in {time}",
+  "@noteOpensIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "noteOpenFor": "Open for {time}",
+  "@noteOpenFor": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "noteLockedWaits": "Locked · waits {time}",
+  "@noteLockedWaits": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteNoteTip": "Delete note",
+  "lockNote": "+  Lock a note",
+  "deleteNoteTitle": "Delete \"{title}\"?",
+  "@deleteNoteTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteNoteBody": "It's gone for good, and nobody can read it after. Keep a paper copy of anything you can't lose.",
+  "noteLockedAgain": "That note is locked again.",
+  "lockItAgain": "Lock it again",
+  "lockNoteTitle": "Lock a note",
+  "noteNameHint": "Name, like Signing key",
+  "noteTextHint": "The text to lock",
+  "showTyping": "Show what you type",
+  "hideTyping": "Hide what you type",
+  "readingWaits": "Reading it waits",
+  "noteStays": "Stays on this phone only. Removing Paladin deletes it.",
+  "lockNoteButton": "Lock note",
+  "readyNow": "Ready now",
+  "timeLeft": "{time} left",
+  "@timeLeft": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "doIt": "Do it",
+  "notHeardYet": "Not heard from yet. Its apps show here once it syncs over your home Wi-Fi.",
+  "changesApplyAtOnce": "Changes you make here apply at once.",
+  "pauseThisPhone": "Pause this phone",
+  "siteFilter": "Site filter",
+  "agreeTurnOn": "Agree and turn on",
+  "disclosure": "Paladin uses Android's accessibility service to read your browser's address bar and block adult sites and searches.",
+  "disclosureStandard": "Paladin uses Android's accessibility service to read your browser's address bar and block adult sites and searches, and to stop Settings screens that would switch it off.",
+  "disclosurePrivacy": "It's checked on this phone. Nothing is saved or sent.",
+  "filterIsOn": "The site filter is on.",
+  "greyedOut": "Greyed out? In Paladin's app info, tap the three dots, then Allow restricted settings.",
+  "howFirm": "How firm should Paladin be?",
+  "standard": "Standard",
+  "standardNote": "Set up here. Can be switched off in Settings.",
+  "strong": "Strong",
+  "strongNote": "Can't be switched off or uninstalled on a whim. Needs a computer once.",
+  "uninstallProtection": "Uninstall protection",
+  "uninstallBody": "Paladin can only be uninstalled after you pause it.",
+  "uninstallOn": "Uninstall protection is on.",
+  "turnItOn": "Turn it on",
+  "strongTitle": "Strong mode needs a computer once",
+  "strongBody": "Android allows this only through a one-time setup.",
+  "fromComputer": "From a computer",
+  "strongStep1": "1. Remove every account from this phone (Settings, Accounts). You can add them back after.",
+  "strongStep2": "2. Turn on USB debugging (Settings, Developer options) and connect the phone.",
+  "strongStep3": "3. On the computer, run:",
+  "strongStep4": "4. Open Paladin again to carry on.",
+  "welcome": "Welcome to Paladin",
+  "welcomeBody": "Blocks adult content. Offline, no account.",
+  "howUse": "How will you use Paladin here?",
+  "forMe": "For me",
+  "forMeNote": "Looser changes wait a time lock.",
+  "forChild": "For my child",
+  "forChildNote": "Locked with a parent PIN.",
+  "manageChildren": "To manage my children",
+  "manageChildrenNote": "Nothing is blocked on this phone.",
+  "setPin": "Set a parent PIN",
+  "setPinNote": "Needed to loosen rules or remove Paladin.",
+  "samePinAgain": "Enter the same PIN again",
+  "pinsDidntMatch": "The two PINs didn't match. Start again.",
+  "parentPin": "Parent PIN",
+  "enterParentPin": "Enter the parent PIN to continue.",
+  "enterPin": "Enter a 4-digit PIN",
+  "pinWriteDown": "Write it down somewhere safe. Paladin can't reset it.",
+  "stricterAtOnce": "Stricter changes always apply at once.",
+  "whatToBlock": "What to block",
+  "protectApps": "Protect apps",
+  "pickApps": "Pick apps",
+  "pickOtherApps": "Pick other apps",
+  "readyTitle": "Ready when you are",
+  "readyBody": "You can make it stricter any time.",
+  "looserChanges": "Looser changes",
+  "needPin": "Need the parent PIN",
+  "turnPaladinOn": "Turn Paladin on",
+  "pairDeviceTitle": "Pair a device",
+  "pairIntroChild": "Needs the parent PIN. Both phones on the same Wi-Fi.",
+  "pairIntro": "Both phones on the same Wi-Fi.",
+  "roleChild": "A child's phone",
+  "roleParent": "A parent's phone",
+  "roleSelf": "Set up for its owner",
+  "roleUnknown": "Showing a code",
+  "pairWithName": "Pair with {name}",
+  "@pairWithName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "codeHint": "The 6-digit code it shows",
+  "pairing": "Pairing…",
+  "phonesShowing": "Phones showing a code",
+  "tapShowCode": "Tap Show a code on the other phone.",
+  "looking": "Looking…",
+  "orShowCode": "Or show a code here",
+  "showCode": "Show a code",
+  "newCode": "New code",
+  "anotherPhone": "Another phone of yours",
+  "pairOpenNow": "Open now. Pair it the same way.",
+  "pairSharesWaits": "It shares your rules, so pairing waits {time}. Ask on both phones.",
+  "@pairSharesWaits": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pairSharesAsk": "It shares your rules. Ask on both phones.",
+  "askPairOwn": "Ask to pair my own phone",
+  "notPairedAnyMore": "This phone isn't paired with this one any more.",
+  "managesThisPhone": "Manages this phone",
+  "changeReaches": "A change on either reaches the other over Wi-Fi.",
+  "blockAnAppTitle": "Block an app",
+  "blockSiteOrWordTitle": "Block a site or word",
+  "blockAnAppFor": "Block an app for {who}",
+  "@blockAnAppFor": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "blockSiteOrWordFor": "Block a site or word for {who}",
+  "@blockSiteOrWordFor": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "anApp": "An app",
+  "aSite": "A site",
+  "aWord": "A word",
+  "appHint": "App name, like Snapchat",
+  "wordHint": "casino",
+  "pickAnApp": "Pick an app",
+  "wordNote": "Blocked in web addresses and searches.",
+  "unblockingWaits": "Unblocking waits",
+  "searchApps": "Search apps",
+  "noApps": "No apps to pick.",
+  "noAppMatch": "No app matches that.",
+  "unitInstant": "instant",
+  "unitMinutes": "minutes",
+  "unitHours": "hours",
+  "unitDays": "days",
+  "instant": "Instant",
+  "minutes": "{n, plural, =1{1 minute} other{{n} minutes}}",
+  "@minutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "hours": "{n, plural, =1{1 hour} other{{n} hours}}",
+  "@hours": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "days": "{n, plural, =1{1 day} other{{n} days}}",
+  "@days": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "weeks": "{n, plural, =1{1 week} other{{n} weeks}}",
+  "@weeks": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "minShort": "{n} min",
+  "@minShort": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "twoParts": "{a} {b}",
+  "@twoParts": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "inTime": "in {time}",
+  "@inTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "now": "now",
+  "notSynced": "Not synced since Paladin started",
+  "syncedNow": "Synced just now",
+  "syncedAgo": "Synced {time} ago",
+  "@syncedAgo": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "notHeard": "Not heard from yet",
+  "heardNow": "Heard from just now",
+  "heardAgo": "Heard from {time} ago",
+  "@heardAgo": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reqUnblock": "Unblock {name}",
+  "@reqUnblock": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reqRule": "{name} rule: {wait}",
+  "@reqRule": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "wait": {
+        "type": "String"
+      }
+    }
+  },
+  "reqReadNote": "Read note: {title}",
+  "@reqReadNote": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "reqTimeLock": "Time lock: {time}",
+  "@reqTimeLock": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reqRemove": "Remove Paladin",
+  "reqPair": "Pair a phone",
+  "reqPause": "Pause",
+  "reqStopBlockingNew": "Stop blocking new apps",
+  "reqStopProtecting": "Stop protecting {name}",
+  "@reqStopProtecting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reqSiteFilterOff": "Site filter off",
+  "reqSiteFilterOn": "Site filter on",
+  "rOn": "Paladin is on.",
+  "rPinDigits": "Choose a PIN of at least 4 digits.",
+  "rAlreadyProtected": "This phone is already protected.",
+  "rPauseFirstStop": "Pause Paladin first. Once it's paused, this phone can stop protecting itself.",
+  "rNotProtectedAnyMore": "This phone isn't protected any more. It still manages your children's phones.",
+  "rAllowed": "{name} is allowed.",
+  "@rAllowed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rAllowedSync": "{name} is allowed. It shows on that phone when the two sync.",
+  "@rAllowedSync": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rNoLongerAllowed": "{name} is no longer allowed.",
+  "@rNoLongerAllowed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rParentPairsChildren": "A parent's phone pairs with children's phones only.",
+  "rPairOpenHour": "Pairing is open for the next hour.",
+  "rPairOwnOpenHour": "Pairing your own phones is open for the next hour.",
+  "rPairOwnOpenFor": "Pairing your own phones is open for {time}.",
+  "@rPairOwnOpenFor": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rNeedsPin": "That needs the parent PIN.",
+  "rWaitingHappens": "Waiting: this happens in {time}. You can cancel it until then.",
+  "@rWaitingHappens": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rAlreadyWaitingNoReset": "Already waiting, in {time}. Asking again doesn't reset the clock.",
+  "@rAlreadyWaitingNoReset": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rUnknownSetting": "Unknown setting.",
+  "rNothingToChange": "Nothing to change.",
+  "rNewAppsBlocked": "New apps are blocked until you allow them.",
+  "rNewAppsNotBlocked": "New apps aren't blocked any more.",
+  "rProtected": "{name} is protected.",
+  "@rProtected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rNoLongerProtected": "{name} is no longer protected.",
+  "@rNoLongerProtected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rPauseFirstRemove": "Pause Paladin first. Once it's paused, you can remove it.",
+  "rLetGo": "Paladin let go of this phone. You can uninstall it now.",
+  "rLetGoNotes": "Paladin let go of this phone. You can uninstall it now. Uninstalling deletes your locked notes, so open any you still need first.",
+  "rNeverUnblocks": "No. Your own rule says {name} never unblocks.",
+  "@rNeverUnblocks": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rAppRulesHere": "On this phone's setup, app rules follow your other devices but can't block apps here.",
+  "rCancelled": "Cancelled.",
+  "rNotYetIn": "Not yet: in {time}.",
+  "@rNotYetIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rLapsed": "That request sat ready for over a day, so it lapsed. Ask again if you still want it.",
+  "rDone": "Done.",
+  "rNoSuchRequest": "No such request.",
+  "rRuleWaitsLonger": "Not yet: your own rule for {name} makes it wait longer, in {time}.",
+  "@rRuleWaitsLonger": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rFilterOffHidden": "The site filter is off, so browsers are hidden until it's back on.",
+  "rSharedRulesBroken": "Paladin's shared rules didn't open, so it uses its strictest settings until they do.",
+  "rGuardNotRunning": "Paladin's guard isn't running. It restarts by itself within 15 minutes, or when you reopen Paladin.",
+  "rNewerPeer": "Another phone runs a newer Paladin. Update this one so they keep syncing.",
+  "rStdFilterOff": "The site filter is off in Android's accessibility settings, so Paladin isn't blocking sites.",
+  "rStdProtectionOff": "Uninstall protection is off, so Paladin can be uninstalled at once.",
+  "rNothingToResume": "Nothing to resume: Paladin is on.",
+  "rBackOn": "Everything is back on.",
+  "rRuleName": "A rule is for an app or a site, named with plain letters, digits, dots or dashes.",
+  "rNoRule": "There's no rule for that.",
+  "rRuleRemoved": "Your {name} rule is removed.",
+  "@rRuleRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rRuleNowWaits": "{name} now waits {time} to unblock.",
+  "@rRuleNowWaits": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rRuleNever": "{name} now never unblocks.",
+  "@rRuleNever": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rAlreadyWaitingApplies": "Already waiting, applies in {time}.",
+  "@rAlreadyWaitingApplies": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rAlreadyWaitingLeft": "Already waiting, {time} left.",
+  "@rAlreadyWaitingLeft": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rRemovingRuleWaits": "Removing your {name} rule waits {time}. You can cancel it in Pending.",
+  "@rRemovingRuleWaits": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rThatWaits": "That waits {time}. You can cancel it in Pending.",
+  "@rThatWaits": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rSettingNow": "{setting} is now {value}.",
+  "@rSettingNow": {
+    "placeholders": {
+      "setting": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "rSettingAlready": "{setting} is already {value}.",
+  "@rSettingAlready": {
+    "placeholders": {
+      "setting": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "rSettingGoes": "{setting} goes from {from} to {to} in {time}, by itself. You can cancel it in Pending.",
+  "@rSettingGoes": {
+    "placeholders": {
+      "setting": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rRuleAlready": "That rule is already {wait}.",
+  "@rRuleAlready": {
+    "placeholders": {
+      "wait": {
+        "type": "String"
+      }
+    }
+  },
+  "rShorteningRuleWaits": "Shortening your {name} rule to {wait} waits {time}. Cancel it in Pending.",
+  "@rShorteningRuleWaits": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "wait": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rCancelledWhat": "Cancelled: {what}.",
+  "@rCancelledWhat": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "rAlreadyPaused": "Already paused.",
+  "rPausedNow": "Paused: everything is off until resumed.",
+  "rAlreadyWaitingReady": "Already waiting, ready in {time}.",
+  "@rAlreadyWaitingReady": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rPauseWaiting": "Pause is waiting, ready in {time}. Then start it from Pending.",
+  "@rPauseWaiting": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rNotYetReady": "Not yet. Ready in {time}.",
+  "@rNotYetReady": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rAppliesByItself": "That one applies by itself.",
+  "rUpdateBoth": "Update Paladin on both phones, then pair them again.",
+  "rBothChild": "Both phones are set up for a child. Pair each one with a parent's phone instead.",
+  "rPairOwnWaits": "Pairing two of your own phones waits the time lock. On each phone, tap Ask to pair my own phone, then pair once both are ready.",
+  "rPairedShareWith": "Paired with {name}. The two phones now share their rules.",
+  "@rPairedShareWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rPairedShare": "Paired. The two phones now share their rules.",
+  "rPairedManagedBy": "Paired. {name} can now manage this phone's rules.",
+  "@rPairedManagedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rPairedYouManage": "Paired. You now manage {name} from this phone.",
+  "@rPairedYouManage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rCodeNoMatch": "That code didn't match. Check it and try again.",
+  "rPairFailed": "That didn't work. Try pairing again.",
+  "rUpdateOther": "Update Paladin on the other phone, then pair them again.",
+  "rCoreNotOpen": "Paladin's core isn't open.",
+  "rNoLongerManages": "This phone doesn't manage that phone any more.",
+  "rSharedNoAnswer": "Paladin's shared rules didn't answer. Nothing was changed.",
+  "rStoppedSyncing": "This device stopped syncing. Its rules stay as they are.",
+  "rNoteNeedsText": "A note needs some text.",
+  "rNoteTooLong": "A note holds 4000 characters at most.",
+  "rKeystore": "The phone's keystore didn't answer, so nothing was locked. Try again in a moment.",
+  "rLockCheck": "Locking didn't check out, so nothing was locked. Try again.",
+  "rNoteLocked": "Locked. Reading it waits {time} from when you ask.",
+  "@rNoteLocked": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rNoteOpenNow": "It's open now.",
+  "rNoteAsked": "Asked. It opens when the wait is over. You can cancel it in Pending.",
+  "rNoteIsLocked": "The note is locked.",
+  "rNoteKeyGone": "This note can't be read on this phone anymore: the key that locked it is gone. Use your paper copy, then delete this note.",
+  "rRenamed": "Renamed.",
+  "rNotPairedAnyMore": "That phone isn't paired with this one any more.",
+  "rDidntWork": "That didn't work. Nothing was changed.",
+  "rUnmanaged": "This phone no longer manages it. Its rules stay as they are.",
+  "rAlreadyDone": "Already done.",
+  "rWentWrong": "Something went wrong.",
+  "rCantTrust": "{name} is blocked, so it can't be trusted. Allow it first.",
+  "@rCantTrust": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rNotOnPhone": "{name} isn't on this phone.",
+  "@rNotOnPhone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rTrusted": "{name} is trusted: reinstalls signed with the same key pass at once.",
+  "@rTrusted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rNoLongerTrusted": "{name} is no longer trusted.",
+  "@rNoLongerTrusted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rBlockedAgain": "{name} is blocked again.",
+  "@rBlockedAgain": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rAlreadySetUp": "Paladin is already set up.",
+  "rOnlySelf": "Only a phone set up for yourself can do that."
+}
