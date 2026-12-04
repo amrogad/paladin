@@ -515,6 +515,28 @@ object Guard {
             d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
             if (d.getGlobalPrivateDnsHost(admin(c)) == host) d.setGlobalPrivateDnsModeOpportunistic(admin(c))
         }
+        if (prefs(c).getBoolean("own_dns_apps", false) == on) return
+        // The browsers' own secure DNS, proxies and extensions would each go around the DNS filter, and
+        // Tailscale may not take over DNS or route through an exit node.
+        for ((pkg, config) in dnsLockdown()) d.setApplicationRestrictions(admin(c), pkg, if (on) config else Bundle())
+        prefs(c).edit().putBoolean("own_dns_apps", on).commit()
+    }
+
+    /** enhanced-h264ify, SponsorBlock and uBlock Origin, the extensions kept in browsers that have them. */
+    private val KEPT_EXTENSIONS = listOf("omkfmpieigblcllmkgbflkikinpkodlk", "mnjggcdmjocbbbhaepdhchncahnbgone", "cjpalhdlnbpafiamejdnhcphjbkeiagm")
+
+    private fun dnsLockdown(): Map<String, Bundle> {
+        val browser = Bundle().apply {
+            putString("DnsOverHttpsMode", "off")
+            putString("ProxyMode", "direct")
+            putString("ExtensionInstallBlocklist", """["*"]""")
+            putString("ExtensionInstallAllowlist", KEPT_EXTENSIONS.joinToString(",", "[", "]") { "\"$it\"" })
+        }
+        val tailscale = Bundle().apply {
+            putString("UseTailscaleDNSSettings", "never")
+            putString("ExitNodesPicker", "hide")
+        }
+        return (FILTERED_BROWSERS + BROWSER).associateWith { browser } + (TAILSCALE to tailscale)
     }
 
     /** Takes every rule off and gives up device owner, so Paladin can be uninstalled like any app. */
@@ -527,7 +549,7 @@ object Guard {
         (set(c, "blocked") + set(c, "filter_hidden")).forEach { d.setApplicationHidden(admin(c), it, false) }
         releaseDns(c)
         ownDns(c, false)
-        prefs(c).edit().remove("own_dns").commit()
+        prefs(c).edit().remove("own_dns").remove("own_dns_apps").commit()
         d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_DATE_TIME)
         d.clearUserRestriction(admin(c), UserManager.DISALLOW_FACTORY_RESET)
         for (r in strongRestrictions(c)) d.clearUserRestriction(admin(c), r)
