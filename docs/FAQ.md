@@ -2,7 +2,7 @@
 
 ## Standard or Strong?
 
-Standard sets up in minutes and works on any phone, but someone determined can switch it off in Android's Settings, and Paladin says so when that happens. Strong makes Paladin the phone's device owner, so it can't be switched off or uninstalled on a whim. It needs a computer once, or a freshly reset phone.
+Standard sets up in minutes and works on any phone, but someone determined can switch it off in Android's Settings, and Paladin says so when that happens. Strong makes Paladin the phone's device owner, so it can't be switched off or uninstalled on a whim. It needs a computer once.
 
 ## Can I use it on my child's phone?
 

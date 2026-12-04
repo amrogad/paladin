@@ -177,13 +177,6 @@ class _StandardSetupState extends State<StandardSetup> with WidgetsBindingObserv
           Text('4. Open Paladin again to carry on.', style: soft(context, 15)),
         ],
       ),
-      PCard(
-        children: [
-          Text('On a phone that was just reset', style: ink(context, 16, FontWeight.w700)),
-          const SizedBox(height: 6),
-          Text('On the first welcome screen, tap six times in the same spot, then scan the code from Paladin\'s website.', style: soft(context, 15)),
-        ],
-      ),
     ],
   );
 }

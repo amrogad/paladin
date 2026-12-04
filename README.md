@@ -16,6 +16,16 @@ An Android app that blocks adult content and puts every way of loosening it behi
   <img src="docs/screenshots/phone-child.png" width="220" alt="A child's phone managed from the parent's phone: what's blocked, protected apps and blocked apps to allow">
 </p>
 
+## Install
+
+Paladin is in beta. It isn't on Google Play yet.
+
+1. On your Android phone, download `paladin-<version>.apk` from the [latest release](https://github.com/amrogad/paladin/releases/latest).
+2. Open it. Android asks you to allow installs from your browser or file manager once.
+3. Open Paladin and pick who it's for. On your own phone, Standard sets up in a minute; Strong needs a computer once (the app shows the steps).
+
+Found a bug, a site that got through, or something blocked by mistake? Paladin's More tab has Report a problem, which opens the [issue forms](https://github.com/amrogad/paladin/issues/new/choose). Security problems go through [private reporting](https://github.com/amrogad/paladin/security/advisories/new) instead.
+
 ## The time lock
 
 Blocking more applies at once. Anything looser waits, so a weak moment has time to pass.
@@ -43,7 +53,7 @@ Blocking more applies at once. Anything looser waits, so a weak moment has time 
 
 | | Standard | Strong |
 | --- | --- | --- |
-| Setup | Installs like any app | One-time setup as device owner, over USB or with a QR code on a freshly reset phone |
+| Setup | Installs like any app | One-time setup as device owner, from a computer over USB |
 | Site filter | Through Android's accessibility service | The same |
 | Turning it off | Possible in Settings for someone determined. Accessibility and device admin make it slow, and Paladin says when it happens. | Not possible, and it can't be uninstalled. Switching the site filter off in Settings hides the browsers until it's back on. |
 | New apps | Open as usual | Hidden until you allow them |
@@ -107,7 +117,7 @@ android/app/src/main/kotlin/com/amrogad/paladin/
   core/                shared rules, store, locked notes, Wi-Fi sync
 android/app/src/test/  JVM tests for the core, with recorded fixtures
 test/                  widget tests and screenshots
-scripts/               QR provisioning for the Strong tier, the adult site list's update
+scripts/               QR provisioning for the Strong tier (not offered in the app until an APK is hosted), the adult site list's update
 docs/                  FAQ, privacy, notices, screenshots
 ```
 

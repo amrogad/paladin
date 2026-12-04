@@ -188,11 +188,22 @@ class _HomeState extends State<Home> {
                 PButton('+  Pair a device', look: Look.secondary, height: 48, onTap: () => openPair(st)),
               ],
             ),
-            if (parentOnly) MoreList(rows: [('Protect this device too', null, protectThisToo), ('Remove Paladin', null, removeWithConfirm)]),
+            if (parentOnly)
+              MoreList(
+                rows: [('Protect this device too', null, protectThisToo), ('Report a problem', null, report), ('Remove Paladin', null, removeWithConfirm)],
+              ),
           ],
         ),
       ),
     );
+  }
+
+  /// Opens the issue forms on GitHub in the browser. Paladin sends nothing itself.
+  Future<void> report() async {
+    final opened = await Paladin.ask('openIssues');
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No browser opened it. Go to github.com/amrogad/paladin/issues.')));
+    }
   }
 
   /// A parent's phone starts protecting itself too, through the setup tour.
@@ -487,7 +498,7 @@ class _HomeState extends State<Home> {
                   PButton("Pair with a parent's phone", look: Look.secondary, height: 48, onTap: () => openPair(st)),
                 ],
               ),
-            MoreList(rows: [('Pause Paladin', needs, () => act('pause'))]),
+            MoreList(rows: [('Pause Paladin', needs, () => act('pause')), ('Report a problem', null, report)]),
           ];
     return [home, rules, apps, waitingTab, more];
   }

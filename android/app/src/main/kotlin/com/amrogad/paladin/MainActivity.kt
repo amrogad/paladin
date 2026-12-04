@@ -1,5 +1,8 @@
 package com.amrogad.paladin
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -19,6 +22,7 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         private const val ADMIN = 42
+        private const val ISSUES = "https://github.com/amrogad/paladin/issues/new/choose"
     }
 
     /** Wi-Fi sync hears the other phones' broadcasts only with this lock. The guard holds its own; this one covers
@@ -57,6 +61,15 @@ class MainActivity : FlutterActivity() {
                     "openShield" -> {
                         Shield.openSettings(this)
                         result.success(true)
+                    }
+                    // The issue forms on GitHub, in the browser. Nothing is sent from here.
+                    "openIssues" -> {
+                        try {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ISSUES)).addCategory(Intent.CATEGORY_BROWSABLE))
+                            result.success(true)
+                        } catch (e: ActivityNotFoundException) {
+                            result.success(false)
+                        }
                     }
                     "allowProtection" -> {
                         if (Protection.active(c)) {
