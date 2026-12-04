@@ -69,6 +69,7 @@ class Control : BroadcastReceiver() {
                 Rules.rule(c, i.getStringExtra("name")!!, i.getStringExtra("wait")!!, null)
             cmd == "swap" && pkg != null && i.getStringExtra("old") != null ->
                 Rules.swapProtected(c, pkg, i.getStringExtra("old")!!)
+            cmd == "dns" && i.getStringExtra("host") != null -> Guard.setOwnDns(c, i.getStringExtra("host")!!.trim().lowercase())
             cmd == "setup" -> {
                 Guard.setup(c)
                 Guard.statusText(c)

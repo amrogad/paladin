@@ -198,6 +198,7 @@ object Guard {
         protectedApps.forEach { d.setUninstallBlocked(admin(c), it, true) }
         prefs(c).edit().putStringSet("uninstall_blocked", protectedApps.toSet()).commit()
         browsersWithoutFilter(c, on && Rules.siteFilterOn(c) && !Shield.enabled(c))
+        ownDns(c, on)
         if (on) {
             val rules = customRules(c)
             forgetForNewRules(c, rules)
@@ -493,6 +494,29 @@ object Guard {
         return "${label(c, pkg)} is allowed."
     }
 
+    /** A Private DNS filter set over adb for the owner's own phone; the app doesn't offer it. It follows protection
+     *  (off in a pause, back on resume) and has no command to take it off. */
+    fun setOwnDns(c: Context, host: String): String {
+        if (!owner(c)) return "Needs Paladin as the device owner."
+        if (!Regex("^[a-z0-9-]+(\\.[a-z0-9-]+)+$").matches(host)) return "Not a host name: $host"
+        prefs(c).edit().putString("own_dns", host).commit()
+        apply(c)
+        return "Private DNS set to $host and locked."
+    }
+
+    private fun ownDns(c: Context, on: Boolean) {
+        val host = prefs(c).getString("own_dns", null) ?: return
+        val d = dpm(c)
+        if (on) {
+            d.addUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
+            // Android checks the host before taking it, which can take a while.
+            if (d.getGlobalPrivateDnsHost(admin(c)) != host) Thread { d.setGlobalPrivateDnsModeSpecifiedHost(admin(c), host) }.start()
+        } else {
+            d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
+            if (d.getGlobalPrivateDnsHost(admin(c)) == host) d.setGlobalPrivateDnsModeOpportunistic(admin(c))
+        }
+    }
+
     /** Takes every rule off and gives up device owner, so Paladin can be uninstalled like any app. */
     @Synchronized
     fun remove(c: Context) {
@@ -502,6 +526,8 @@ object Guard {
         set(c, "uninstall_blocked").forEach { d.setUninstallBlocked(admin(c), it, false) }
         (set(c, "blocked") + set(c, "filter_hidden")).forEach { d.setApplicationHidden(admin(c), it, false) }
         releaseDns(c)
+        ownDns(c, false)
+        prefs(c).edit().remove("own_dns").commit()
         d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_DATE_TIME)
         d.clearUserRestriction(admin(c), UserManager.DISALLOW_FACTORY_RESET)
         for (r in strongRestrictions(c)) d.clearUserRestriction(admin(c), r)
