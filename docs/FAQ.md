@@ -8,7 +8,7 @@ Standard sets up in minutes and works on any phone, but someone determined can s
 
 Yes. Pick "For my child" in the first-run tour. Loosening then needs the parent PIN instead of waiting the time lock.
 
-To manage it from your own phone, install Paladin there too. Pick "For me" if you use Paladin yourself, or "To manage my children" if you don't. Then pair the two: on the child's phone, More, Pair with a parent's phone (it asks for the PIN). On your phone, switch to My children at the top. Tap your child's phone, give it your child's name, and you get the same screens as your own Paladin for that phone: pause it, switch its site filter or new-app blocking, block apps, sites and words, protect apps, or allow a blocked app. Changes apply at once and reach it over your home Wi-Fi. Switching between Me and My children never waits; your own rules and lock stay as they are.
+To manage it from your own phone, install Paladin there too. Pick "For me" if you use Paladin yourself, or "To manage my children" if you don't. Then pair the two: on the child's phone, More, Pair with a parent's phone (it asks for the PIN). On your phone, switch to Other devices at the top. Tap your child's phone, give it your child's name, and you get the same screens as your own Paladin for that phone: pause it, switch its site filter or new-app blocking, block apps, sites and words, protect apps, or allow a blocked app. Changes apply at once and reach it over your home Wi-Fi. Switching between This device and Other devices never waits; your own rules and lock stay as they are.
 
 ## Can a phone that only manages children use Paladin too?
 
@@ -20,11 +20,11 @@ No. Add them under Apps, Trusted apps. Paladin remembers each one's signing key,
 
 ## One app or site pulls me in more than the rest. Can it wait longer?
 
-Yes. Add your own rule under Apps, pick the app, site or word, and choose how long unblocking it waits: a day up to 30 days, or never. A new or longer rule applies at once. Removing or shortening one waits as long as the rule itself, so a week rule can't be dropped on a two-hour lock. A paired phone follows your rules too.
+Yes. Block an app under Apps, or a site or word under Rules, and choose how long unblocking it waits: a day up to 30 days. A new or longer rule applies at once. Removing or shortening one waits as long as the rule itself, so a week rule can't be dropped on a two-hour lock. A paired phone follows your rules too. You can type an app's name before it's installed: when an app with that name arrives, it's blocked.
 
 ## An adult site got through
 
-Add it as a site rule, which applies at once. If a search word brings adult results, add the word as a rule. Report the site in an issue if you're comfortable naming it.
+Block it under Rules, which applies at once. If a search word brings adult results, block the word. Report the site in an issue if you're comfortable naming it.
 
 ## Why does loosening wait?
 
@@ -40,7 +40,7 @@ Something you want to reach, just not on impulse, like a password. Locking is in
 
 ## How do two phones pair?
 
-Put both on the same Wi-Fi. On one phone, go to More, Pair a phone, Show a code. On the other, pick that phone and type the code. What each phone is for decides the rest: a child's phone gets managed by the other, and two of your own phones share one set of rules. Sharing your rules with another of your phones waits the time lock first (Ask to pair my own phone, on both), then stays open for an hour.
+Put both on the same Wi-Fi. On one phone, switch to Other devices and tap Pair a device (on a child's phone: More, Pair with a parent's phone), then Show a code. On the other, pick that phone and type the code. What each phone is for decides the rest: a child's phone gets managed by the other, and two of your own phones share one set of rules. Sharing your rules with another of your phones waits the time lock first (Ask to pair my own phone, on both), then stays open for an hour.
 
 ## Why does Paladin need accessibility?
 

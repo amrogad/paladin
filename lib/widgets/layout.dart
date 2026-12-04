@@ -148,7 +148,7 @@ class IconTile extends StatelessWidget {
 class MoreList extends StatelessWidget {
   const MoreList({super.key, required this.rows});
 
-  final List<(String, String, VoidCallback)> rows;
+  final List<(String, String?, VoidCallback)> rows;
 
   @override
   Widget build(BuildContext context) {
@@ -177,8 +177,7 @@ class MoreList extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(title, style: ink(context, 16, FontWeight.w600)),
-                            const SizedBox(height: 2),
-                            Text(sub, style: soft(context, 13.5)),
+                            if (sub != null) ...[const SizedBox(height: 2), Text(sub, style: soft(context, 13.5))],
                           ],
                         ),
                       ),
@@ -316,18 +315,18 @@ class PhoneTitle extends StatelessWidget {
   );
 }
 
-/// Me or My children, at the top of a phone set up for its owner. It only changes what's on screen.
+/// This device or Other devices, at the top of a phone set up for its owner. It only changes what's on screen.
 class ModeSwitch extends StatelessWidget {
-  const ModeSwitch({super.key, required this.kids, required this.onChanged});
+  const ModeSwitch({super.key, required this.others, required this.onChanged});
 
-  final bool kids;
+  final bool others;
   final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     Widget side(String label, bool value) {
-      final on = kids == value;
+      final on = others == value;
       return Expanded(
         child: Semantics(
           button: true,
@@ -350,7 +349,7 @@ class ModeSwitch extends StatelessWidget {
       height: 46,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(color: pal.chip, borderRadius: BorderRadius.circular(14)),
-      child: Row(children: [side('Me', false), side('My children', true)]),
+      child: Row(children: [side('This device', false), side('Other devices', true)]),
     );
   }
 }

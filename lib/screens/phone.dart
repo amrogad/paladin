@@ -68,12 +68,8 @@ class _PhoneScreenState extends State<PhoneScreen> {
             PhoneTitle(title: p.title, sub: [if (p.title != p.name) p.name, p.when].join(' · '), onRename: () => rename(p)),
             const SizedBox(height: 20),
             s!.child
-                ? const PCard(title: 'Manages this phone', note: "It can change this phone's rules over your home Wi-Fi.", children: [])
-                : const PCard(
-                    title: 'Shares your rules',
-                    note: 'This phone and that one follow the same rules. A change on either reaches the other over your home Wi-Fi.',
-                    children: [],
-                  ),
+                ? const PCard(title: 'Manages this phone', children: [])
+                : const PCard(title: 'Shares your rules', note: 'A change on either reaches the other over Wi-Fi.', children: []),
           ],
         ],
       ),

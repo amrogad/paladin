@@ -172,9 +172,9 @@ class _TourState extends State<Tour> {
         const SizedBox(height: 48),
         Text('How will you use Paladin here?', style: ink(context, 19, FontWeight.w800)),
         const SizedBox(height: 14),
-        who('self', Icons.person_outline_rounded, 'For me', "Looser changes wait a time lock you set. You can manage your children's phones too."),
-        who('child', Icons.family_restroom_rounded, 'For my child', 'Lock settings with a parent PIN.'),
-        who('parent', Icons.supervisor_account_rounded, 'To manage my children', "Only manage your children's phones. Nothing is blocked on this one."),
+        who('self', Icons.person_outline_rounded, 'For me', 'Looser changes wait a time lock.'),
+        who('child', Icons.family_restroom_rounded, 'For my child', 'Locked with a parent PIN.'),
+        who('parent', Icons.supervisor_account_rounded, 'To manage my children', 'Nothing is blocked on this phone.'),
       ],
     );
   }
@@ -183,7 +183,7 @@ class _TourState extends State<Tour> {
     final confirming = firstPin != null;
     return PinPad(
       title: 'Set a parent PIN',
-      note: 'Only someone with this PIN can loosen rules or remove Paladin.',
+      note: 'Needed to loosen rules or remove Paladin.',
       hint: confirming ? 'Enter the same PIN again' : null,
       error: pinError,
       onDone: (digits) => setState(() {

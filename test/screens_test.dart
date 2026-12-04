@@ -49,14 +49,18 @@ Map<String, Object?> fakeState() {
     ],
     'blocked': [
       {'pkg': 'com.example.photo', 'label': 'Photo editor'},
+      {'pkg': 'com.android.chrome', 'label': 'Chrome', 'browser': true},
+      {'pkg': 'com.snapchat.android', 'label': 'Snapchat', 'ruled': true},
     ],
     'customRules': [
+      {'kind': 'app', 'name': 'com.zhiliaoapp.musically', 'hours': 720, 'label': 'TikTok'},
       {'kind': 'app', 'name': 'reddit', 'hours': 168},
       {'kind': 'app', 'name': 'snapchat', 'hours': 168},
       {'kind': 'site', 'name': 'example.com', 'hours': 100000},
+      {'kind': 'word', 'name': 'casino', 'hours': 100000},
     ],
     'requests': [
-      {'id': '1', 'what': 'Allow Instapay', 'ready': now - 1000, 'created': now - 90000000, 'auto': false},
+      {'id': '1', 'what': 'Unblock Instapay', 'ready': now - 1000, 'created': now - 90000000, 'auto': false},
       {'id': '2', 'what': 'a 2-hour time lock', 'ready': now + 76440000, 'created': now - 9960000, 'auto': true},
       {'id': 'h3a1', 'what': 'Remove the rule for the app snapchat', 'ready': now + 500000000, 'auto': true},
       {'id': 'note:2', 'what': 'Read the note "Wifi at work"', 'ready': now + 7200000, 'created': now - 3600000, 'auto': true},
@@ -237,7 +241,15 @@ void main() {
     });
 
     testWidgets('rule sheet ${b.name}', (tester) async {
-      await shoot(tester, 'home-3b-rule-sheet', const Home(), b, taps: ['nav:Apps', '+  Add a rule', 'A site']);
+      await shoot(tester, 'home-3b-rule-sheet', const Home(), b, taps: ['nav:Rules', '+  Block a site or word', 'A word']);
+    });
+
+    testWidgets('app rule sheet ${b.name}', (tester) async {
+      await shoot(tester, 'home-3e-block-app-sheet', const Home(), b, taps: ['nav:Apps', '+  Block an app']);
+    });
+
+    testWidgets('rules tab tall ${b.name}', (tester) async {
+      await shoot(tester, 'home-2c-rules-tall', const Home(), b, height: 1200, taps: ['nav:Rules']);
     });
 
     testWidgets('rules tall ${b.name}', (tester) async {
@@ -286,8 +298,8 @@ void main() {
       await shoot(tester, 'parent-1-home', const Home(), b);
     });
 
-    testWidgets('my children ${b.name}', (tester) async {
-      await shoot(tester, 'parent-0-my-children', const Home(), b, taps: ['My children']);
+    testWidgets('other devices ${b.name}', (tester) async {
+      await shoot(tester, 'parent-0-other-devices', const Home(), b, taps: ['Other devices']);
     });
 
     for (final (i, tab) in ['Home', 'Rules', 'Apps', 'More'].indexed) {
@@ -297,7 +309,7 @@ void main() {
     }
 
     testWidgets('block for child ${b.name}', (tester) async {
-      await shoot(tester, 'parent-3-block-sheet', const Home(group: 'g1'), b, taps: ['nav:Apps', '+  Block something']);
+      await shoot(tester, 'parent-3-block-sheet', const Home(group: 'g1'), b, taps: ['nav:Apps', '+  Block an app']);
     });
 
     testWidgets('add a child ${b.name}', (tester) async {

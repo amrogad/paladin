@@ -271,10 +271,9 @@ double bottomInset(BuildContext context) {
   return m.viewInsets.bottom > 0 ? m.viewInsets.bottom : m.viewPadding.bottom;
 }
 
-/// Asks for a new rule: an app, a site or a word, its name, and the wait. Returns ("app:snapchat", "7d") or null.
-/// A rule for this phone, or with [child] set, something blocked on that child's phone (no wait: it stays blocked
-/// until the parent takes it off).
-Future<(String, String)?> addRule(BuildContext context, {String? child, List<App>? apps}) {
+/// Asks for a new rule of one of [kinds] (app, site, word) and its wait. Returns ("app:snapchat", "7d") or null.
+/// With [child] set, it blocks something on that child's phone: no wait, it stays until the parent takes it off.
+Future<(String, String)?> addRule(BuildContext context, {required List<String> kinds, String? child, List<App>? apps}) {
   final pal = Pal.of(context);
   return showModalBottomSheet<(String, String)>(
     context: context,
@@ -283,12 +282,14 @@ Future<(String, String)?> addRule(BuildContext context, {String? child, List<App
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     useSafeArea: true,
-    builder: (context) => RuleSheet(child: child, apps: apps),
+    builder: (context) => RuleSheet(kinds: kinds, child: child, apps: apps),
   );
 }
 
 class RuleSheet extends StatefulWidget {
-  const RuleSheet({super.key, this.child, this.apps});
+  const RuleSheet({super.key, required this.kinds, this.child, this.apps});
+
+  final List<String> kinds;
 
   /// The child's name, when blocking something on a child's phone.
   final String? child;
@@ -301,10 +302,13 @@ class RuleSheet extends StatefulWidget {
 }
 
 class _RuleSheetState extends State<RuleSheet> {
-  static const waits = [('1 day', '24'), ('3 days', '72'), ('1 week', '7d'), ('30 days', '30d'), ('Never', 'never')];
-  String kind = 'app';
+  static const waits = [('1 day', '24'), ('3 days', '72'), ('1 week', '7d'), ('30 days', '30d')];
+  late String kind = widget.kinds.first;
   int wait = 2;
   final name = TextEditingController();
+
+  /// An app picked from the list: the box shows its name, the rule holds its package.
+  App? picked;
 
   @override
   void dispose() {
@@ -314,6 +318,7 @@ class _RuleSheetState extends State<RuleSheet> {
 
   /// Rule names are plain: no spaces, no web address parts. A word stays as typed, so a space in it shows.
   String get clean {
+    if (picked != null) return picked!.pkg;
     if (kind == 'word') return name.text.trim().toLowerCase();
     var n = name.text.trim().toLowerCase().replaceAll(' ', '');
     for (final p in ['https://', 'http://', 'www.']) {
@@ -324,6 +329,11 @@ class _RuleSheetState extends State<RuleSheet> {
 
   bool get valid => clean.length >= 2 && !clean.contains(RegExp(r'\s'));
 
+  String get title {
+    final what = kind == 'app' && widget.kinds.length == 1 ? 'Block an app' : 'Block a site or word';
+    return widget.child == null ? what : '$what for ${widget.child}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
@@ -333,19 +343,21 @@ class _RuleSheetState extends State<RuleSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(widget.child == null ? 'Add a rule' : 'Block for ${widget.child}', style: ink(context, 22, FontWeight.w800)),
+          Text(title, style: ink(context, 22, FontWeight.w800)),
           const SizedBox(height: 20),
-          Choices<String>(
-            values: const ['app', 'site', 'word'],
-            selected: kind,
-            label: (v) => switch (v) {
-              'app' => 'An app',
-              'site' => 'A site',
-              _ => 'A word',
-            },
-            onPick: (v) => setState(() => kind = v),
-          ),
-          const SizedBox(height: 16),
+          if (widget.kinds.length > 1) ...[
+            Choices<String>(
+              values: widget.kinds,
+              selected: kind,
+              label: (v) => switch (v) {
+                'app' => 'An app',
+                'site' => 'A site',
+                _ => 'A word',
+              },
+              onPick: (v) => setState(() => kind = v),
+            ),
+            const SizedBox(height: 16),
+          ],
           Row(
             children: [
               Expanded(
@@ -354,10 +366,10 @@ class _RuleSheetState extends State<RuleSheet> {
                   autocorrect: false,
                   keyboardType: kind == 'site' ? TextInputType.url : TextInputType.text,
                   style: ink(context, 16),
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (_) => setState(() => picked = null),
                   decoration: InputDecoration(
                     hintText: switch (kind) {
-                      'app' => 'snapchat',
+                      'app' => 'App name, like Snapchat',
                       'site' => 'example.com',
                       _ => 'casino',
                     },
@@ -378,19 +390,16 @@ class _RuleSheetState extends State<RuleSheet> {
                   radius: 12,
                   size: 15,
                   onTap: () async {
-                    final app = await pickApp(context, title: 'Pick an app for the rule', from: widget.apps);
-                    if (app != null) setState(() => name.text = app.pkg);
+                    final app = await pickApp(context, title: 'Pick an app', from: widget.apps);
+                    if (app == null) return;
+                    name.text = app.label;
+                    setState(() => picked = app);
                   },
                 ),
               ],
             ],
           ),
-          const SizedBox(height: 8),
-          Text(switch (kind) {
-            'app' => 'Any app with this word in its name.',
-            'site' => 'The site and its subdomains.',
-            _ => 'One word. Addresses and searches with it are blocked in ${widget.child == null ? 'your' : 'the'} browsers.',
-          }, style: soft(context, 14)),
+          if (kind == 'word') ...[const SizedBox(height: 8), Text('Blocked in web addresses and searches.', style: soft(context, 14))],
           if (widget.child == null) ...[
             const SizedBox(height: 24),
             Text('Unblocking waits', style: ink(context, 16, FontWeight.w700)),
@@ -417,10 +426,7 @@ class _RuleSheetState extends State<RuleSheet> {
             ),
           ],
           const SizedBox(height: 28),
-          PButton(
-            widget.child == null ? 'Add rule' : 'Block',
-            onTap: valid ? () => Navigator.pop(context, ('$kind:$clean', widget.child == null ? waits[wait].$2 : 'never')) : null,
-          ),
+          PButton('Block', onTap: valid ? () => Navigator.pop(context, ('$kind:$clean', widget.child == null ? waits[wait].$2 : 'never')) : null),
         ],
       ),
     );
@@ -483,8 +489,6 @@ class _NoteSheetState extends State<NoteSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Lock a note', style: ink(context, 22, FontWeight.w800)),
-          const SizedBox(height: 6),
-          Text('Locking is instant. Reading it later waits the time you pick.', style: soft(context, 15)),
           const SizedBox(height: 20),
           TextField(
             controller: title,
@@ -538,10 +542,7 @@ class _NoteSheetState extends State<NoteSheet> {
             ),
           ),
           const SizedBox(height: 12),
-          Text(
-            'Notes stay on this phone and never sync. Removing Paladin deletes them, so keep a paper copy of anything you can\'t lose.',
-            style: soft(context, 14),
-          ),
+          Text('Stays on this phone only. Removing Paladin deletes it.', style: soft(context, 14)),
           const SizedBox(height: 22),
           PButton('Lock note', onTap: ready ? () => Navigator.pop(context, (title.text.trim(), text.text, waits[wait].$2)) : null),
         ],

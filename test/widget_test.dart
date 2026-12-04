@@ -14,9 +14,9 @@ void main() {
   });
 
   test('pending changes get short titles', () {
-    expect(requestTitle('Remove the rule for the app snapchat'), 'Remove rule: Snapchat');
-    expect(requestTitle('remove the rule for the app Snapchat'), 'Remove rule: Snapchat');
-    expect(requestTitle('Allow InstaPay'), 'Allow InstaPay');
+    expect(requestTitle('Remove the rule for the app snapchat'), 'Unblock Snapchat');
+    expect(requestTitle('remove the rule for the app Snapchat'), 'Unblock Snapchat');
+    expect(requestTitle('Unblock InstaPay'), 'Unblock InstaPay');
     expect(requestTitle('the word casino never unblocks'), 'casino rule: never');
     expect(requestTitle('a 2-hour time lock'), 'Time lock: 2 hours');
     expect(requestTitle('passes of 120 minutes'), 'Pass length: 2 hours');
@@ -75,7 +75,10 @@ void main() {
         theme: paladinTheme(Brightness.light),
         home: Builder(
           builder: (context) => Scaffold(
-            body: TextButton(onPressed: () async => got = await addRule(context), child: const Text('open')),
+            body: TextButton(
+              onPressed: () async => got = await addRule(context, kinds: const ['site', 'word']),
+              child: const Text('open'),
+            ),
           ),
         ),
       ),
@@ -85,11 +88,12 @@ void main() {
     await tester.tap(find.text('A site'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), ' https://www.Example.com/path ');
-    await tester.tap(find.text('Never'));
+    await tester.tap(find.text('30 days'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add rule'));
+    await tester.tap(find.text('Block'));
     await tester.pumpAndSettle();
-    expect(got, ('site:example.com', 'never'));
+    expect(got, ('site:example.com', '30d'));
+    expect(find.text('Never'), findsNothing);
   });
 
   testWidgets('an empty name adds nothing', (tester) async {
@@ -102,16 +106,19 @@ void main() {
         theme: paladinTheme(Brightness.light),
         home: Builder(
           builder: (context) => Scaffold(
-            body: TextButton(onPressed: () async => got = await addRule(context), child: const Text('open')),
+            body: TextButton(
+              onPressed: () async => got = await addRule(context, kinds: const ['site', 'word']),
+              child: const Text('open'),
+            ),
           ),
         ),
       ),
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add rule'));
+    await tester.tap(find.text('Block'));
     await tester.pumpAndSettle();
-    expect(find.text('Add a rule'), findsOneWidget);
+    expect(find.text('Block a site or word'), findsOneWidget);
     expect(got, isNull);
   });
 
@@ -125,7 +132,10 @@ void main() {
         theme: paladinTheme(Brightness.light),
         home: Builder(
           builder: (context) => Scaffold(
-            body: TextButton(onPressed: () async => got = await addRule(context), child: const Text('open')),
+            body: TextButton(
+              onPressed: () async => got = await addRule(context, kinds: const ['site', 'word']),
+              child: const Text('open'),
+            ),
           ),
         ),
       ),
@@ -136,13 +146,63 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'two words');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add rule'));
+    await tester.tap(find.text('Block'));
     await tester.pumpAndSettle();
     expect(got, isNull);
     await tester.enterText(find.byType(TextField), ' Casino ');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add rule'));
+    await tester.tap(find.text('Block'));
     await tester.pumpAndSettle();
     expect(got, ('word:casino', '7d'));
+  });
+
+  testWidgets('an app picked from the list blocks by its package, typing over it blocks by name', (tester) async {
+    (String, String)? got;
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: paladinTheme(Brightness.light),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async => got = await addRule(context, kinds: const ['app'], apps: const [App('com.snapchat.android', 'Snapchat')]),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Block an app'), findsOneWidget);
+    expect(find.text('An app'), findsNothing);
+    await tester.tap(find.text('Pick'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Snapchat'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'Snapchat'), findsOneWidget);
+    await tester.tap(find.text('Block'));
+    await tester.pumpAndSettle();
+    expect(got, ('app:com.snapchat.android', '7d'));
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pick'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Snapchat'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Tik Tok');
+    await tester.tap(find.text('Block'));
+    await tester.pumpAndSettle();
+    expect(got, ('app:tiktok', '7d'));
+  });
+
+  test('an app rule picked from the list reads by the app name', () {
+    final r = Rule.from({'kind': 'app', 'name': 'com.snapchat.android', 'hours': 168, 'label': 'Snapchat'});
+    expect(r.title, 'Snapchat');
+    expect(Rule.from({'kind': 'app', 'name': 'tiktok', 'hours': 24}).title, 'Tiktok');
+    expect(Rule.from({'kind': 'site', 'name': 'example.com', 'hours': 24}).title, 'example.com');
   });
 }

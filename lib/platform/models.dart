@@ -9,22 +9,38 @@ class Offer {
 }
 
 class App {
-  const App(this.pkg, this.label);
+  const App(this.pkg, this.label, {this.ruled = false, this.browser = false});
   final String pkg;
   final String label;
+
+  /// Hidden by one of the person's app rules, so it's shown as that rule.
+  final bool ruled;
+
+  /// A browser other than the allowed one: hidden without any rule.
+  final bool browser;
 }
 
 /// One of the person's own rules: an app, site or word whose unblocking waits [hours] (never at [ruleNever]).
 class Rule {
-  const Rule(this.kind, this.name, this.hours);
+  const Rule(this.kind, this.name, this.hours, [this.label]);
   final String kind;
   final String name;
   final int hours;
+
+  /// The app's name, when the rule holds a package name picked from the list.
+  final String? label;
   String get key => '$kind:$name';
   bool get never => hours >= ruleNever;
+  String get title => kind == 'app' ? (label ?? capitalized(name)) : name;
+
+  factory Rule.from(Map<dynamic, dynamic> r) => Rule(r['kind'] as String, r['name'] as String, (r['hours'] as num).toInt(), r['label'] as String?);
 }
 
 const ruleNever = 100000;
+
+/// The longest a rule's removal waits, whatever the rule says (the core's RULE_MAX_HOURS): 30 days. An older
+/// "never" rule waits this long too.
+const ruleMaxHours = 720;
 
 /// "7 days", "36 hours", "never".
 String ruleWait(int hours) => switch (hours) {
@@ -90,7 +106,7 @@ class ChildPhone {
   final List<Rule> rules;
 
   factory ChildPhone.from(Map<dynamic, dynamic> c) => ChildPhone(c['group'] as String, Device.from(c), c['paused'] == true, c['siteFilter'] != false, [
-    for (final r in (c['rules'] as List? ?? const [])) Rule(r['kind'] as String, r['name'] as String, (r['hours'] as num).toInt()),
+    for (final r in (c['rules'] as List? ?? const [])) Rule.from(r as Map),
   ]);
 }
 
@@ -153,10 +169,10 @@ class PaladinState {
   int get delayMinutes => rules['delayMinutes'] as int;
   List<App> get protectedApps => [for (final a in _m['protected'] as List) App(a['pkg'] as String, a['label'] as String)];
   List<App> get trusted => [for (final a in (_m['trusted'] as List? ?? const [])) App(a['pkg'] as String, a['label'] as String)];
-  List<App> get blocked => [for (final a in _m['blocked'] as List) App(a['pkg'] as String, a['label'] as String)];
-  List<Rule> get customRules => [
-    for (final r in (_m['customRules'] as List? ?? const [])) Rule(r['kind'] as String, r['name'] as String, (r['hours'] as num).toInt()),
+  List<App> get blocked => [
+    for (final a in _m['blocked'] as List) App(a['pkg'] as String, a['label'] as String, ruled: a['ruled'] == true, browser: a['browser'] == true),
   ];
+  List<Rule> get customRules => [for (final r in (_m['customRules'] as List? ?? const [])) Rule.from(r as Map)];
   bool get notesBroken => _m['notesBroken'] == true;
   List<LockedNote> get notes => [
     for (final n in (_m['notes'] as List? ?? const []))
@@ -210,7 +226,7 @@ String requestTitle(String what) {
   final w = what.trim();
   final l = w.toLowerCase();
   RegExpMatch? m = RegExp(r'^remove the rule for the (app|site|word) (\S+)$').firstMatch(l);
-  if (m != null) return 'Remove rule: ${m.group(1) == 'app' ? capitalized(m.group(2)!) : m.group(2)!}';
+  if (m != null) return 'Unblock ${m.group(1) == 'app' ? capitalized(m.group(2)!) : m.group(2)!}';
   m = RegExp(r'^the (app|site|word) (\S+) waits (.+) to unblock$').firstMatch(l);
   if (m != null) return '${m.group(1) == 'app' ? capitalized(m.group(2)!) : m.group(2)!} rule: ${m.group(3)}';
   m = RegExp(r'^the (app|site|word) (\S+) never unblocks$').firstMatch(l);

@@ -117,14 +117,9 @@ class _PairScreenState extends State<PairScreen> {
     if (mounted) setState(() => message = reply.isEmpty ? null : reply);
   }
 
-  String get title => child ? "Pair with a parent's phone" : (parent ? "Add a child's phone" : 'Pair a phone');
+  String get title => child ? "Pair with a parent's phone" : 'Pair a device';
 
-  String get intro => child
-      ? "The parent's phone then manages this phone's rules over your home Wi-Fi. Pairing needs the parent PIN."
-      : parent
-      ? "On your child's phone, open Paladin, go to More and tap Pair with a parent's phone. Both phones need to be on the same Wi-Fi."
-      : "A child's phone pairs at once and keeps its own rules, which you manage from here. Another phone of yours shares your rules. "
-            'Both phones need to be on the same Wi-Fi.';
+  String get intro => child ? 'Needs the parent PIN. Both phones on the same Wi-Fi.' : 'Both phones on the same Wi-Fi.';
 
   static String roleText(String role) => switch (role) {
     'child' => "A child's phone",
@@ -147,7 +142,7 @@ class _PairScreenState extends State<PairScreen> {
           const SizedBox(height: 24),
           PCard(
             title: 'Phones showing a code',
-            note: "On the other phone, open Paladin's pairing page and tap Show a code. It shows up here.",
+            note: 'Tap Show a code on the other phone.',
             children: [
               if (offers.isEmpty) Text('Looking…', style: soft(context, 15)),
               for (final (i, o) in offers.indexed) ...[
@@ -176,7 +171,6 @@ class _PairScreenState extends State<PairScreen> {
           ),
           PCard(
             title: 'Or show a code here',
-            note: 'Then pick this phone on the other one and type the code there.',
             children: [
               if (code != null)
                 Padding(
@@ -190,8 +184,10 @@ class _PairScreenState extends State<PairScreen> {
             PCard(
               title: 'Another phone of yours',
               note: widget.pairOpen
-                  ? 'Pairing your own phones is open now. Pair them the same way.'
-                  : 'It shares your rules, so pairing it waits your time lock (${delayText(widget.delayMinutes)}). Ask on both phones.',
+                  ? 'Open now. Pair it the same way.'
+                  : widget.delayMinutes > 0
+                  ? 'It shares your rules, so pairing waits ${delayText(widget.delayMinutes)}. Ask on both phones.'
+                  : 'It shares your rules. Ask on both phones.',
               children: [
                 if (!widget.pairOpen)
                   PButton(

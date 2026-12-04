@@ -195,10 +195,10 @@ data class Rules(
         fun report(c: Context): JSONObject? {
             if (!child(c)) return null
             reportCache?.let { (at, r) -> if (now() - at < MINUTE) return r }
-            fun apps(list: List<Map<String, String>>) = JSONArray().also { a -> list.forEach { a.put(JSONObject(it)) } }
+            fun apps(list: List<Map<String, Any>>) = JSONArray().also { a -> list.forEach { a.put(JSONObject(it)) } }
             val r = JSONObject()
                 .put("apps", apps(Guard.launchable(c)))
-                .put("blocked", apps(Guard.set(c, "blocked").sorted().map { mapOf("pkg" to it, "label" to Guard.label(c, it)) }))
+                .put("blocked", apps(blockedApps(c)))
                 .put("problems", JSONArray(problems(c, Core.view(c))))
                 .put("owner", Guard.owner(c))
             reportCache = now() to r
@@ -246,11 +246,11 @@ data class Rules(
                 "trusted" to emptyList<Any>(),
                 "customRules" to rules.keys().asSequence().sorted().map { k ->
                     val (kind, name) = k.split(":", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
-                    mapOf("kind" to kind, "name" to name, "hours" to rules.optLong(k))
+                    mapOf("kind" to kind, "name" to name, "hours" to rules.optLong(k), "label" to ruleLabel(kind, name) { labels[it] ?: AppNames.guess(it) })
                 }.toList(),
                 // An allow sent from here shows at once, before the child's phone reports back.
-                "blocked" to (report?.optJSONArray("blocked")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optString("pkg") } } ?: emptyList())
-                    .filter { it !in allowed }.map(::app),
+                "blocked" to (report?.optJSONArray("blocked")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) } } ?: emptyList())
+                    .filter { it.optString("pkg") !in allowed }.map { app(it.optString("pkg")) + ("ruled" to it.optBoolean("ruled")) + ("browser" to Guard.browser(it.optString("pkg"))) },
                 "notesBroken" to false,
                 "notes" to emptyList<Any>(),
                 "requests" to emptyList<Any>(),
@@ -605,6 +605,17 @@ data class Rules(
             if (changed) Guard.apply(c)
         }
 
+        /** The apps hidden here. "ruled" marks the ones one of the person's app rules covers, which the app shows
+         *  as that rule rather than twice. */
+        private fun blockedApps(c: Context): List<Map<String, Any>> {
+            val rules = Guard.customRules(c)
+            return Guard.set(c, "blocked").sorted().map { mapOf("pkg" to it, "label" to Guard.label(c, it), "ruled" to (Guard.ruleHours(c, it, rules) > 0), "browser" to Guard.browser(it)) }
+        }
+
+        /** An app rule picked from the list holds the package name; people see the app's name instead. */
+        private fun ruleLabel(kind: String, name: String, label: (String) -> String): String? =
+            if (kind == "app" && name.contains('.')) label(name) else null
+
         private fun device(d: JSONObject): Map<String, Any?> = mapOf(
             "id" to d.optString("id"),
             "name" to d.optString("name"),
@@ -638,7 +649,7 @@ data class Rules(
         private fun describe(c: Context, r: JSONObject): String {
             val arg = r.optString("arg", r.optString("pkg"))
             return when (r.optString("kind", "app")) {
-                "app" -> "Allow ${Guard.label(c, arg)}"
+                "app" -> "Unblock ${Guard.label(c, arg)}"
                 "remove" -> "Remove Paladin"
                 "pair" -> "Pair a phone"
                 "setting" -> {
@@ -710,9 +721,9 @@ data class Rules(
                 "trusted" to Guard.trustedApps(c).map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
                 "customRules" to Guard.customRules(c).toSortedMap().map { (k, h) ->
                     val (kind, name) = k.split(":", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
-                    mapOf("kind" to kind, "name" to name, "hours" to h)
+                    mapOf("kind" to kind, "name" to name, "hours" to h, "label" to ruleLabel(kind, name) { Guard.label(c, it) })
                 },
-                "blocked" to Guard.set(c, "blocked").sorted().map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
+                "blocked" to blockedApps(c),
                 "notesBroken" to (Notes.list(c) == null),
                 "notes" to (Notes.list(c) ?: JSONArray()).let { a ->
                     (0 until a.length()).map { i ->

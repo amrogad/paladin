@@ -63,19 +63,8 @@ class _StandardSetupState extends State<StandardSetup> with WidgetsBindingObserv
           padding: EdgeInsets.zero,
           children: [
             stepTitle(context, 'Uninstall protection'),
-            stepBody(context, 'As a device admin, Paladin can\'t be uninstalled until it\'s let go.'),
-            const SizedBox(height: 20),
-            whyCard(
-              context,
-              'Otherwise uninstalling would remove every protection at once, with no wait.',
-              'Pause Paladin, which waits your time lock. While it\'s paused, you can remove it and uninstall it like any app.',
-            ),
+            stepBody(context, 'Paladin can only be uninstalled after you pause it.'),
             if (protectionOk) doneRow(context, 'Uninstall protection is on.'),
-            const SizedBox(height: 12),
-            Text(
-              'Standard protection can still be switched off by someone determined in Android\'s Settings. Paladin says so on its home screen whenever that happens.',
-              style: soft(context, 14),
-            ),
           ],
         ),
         protectionOk
@@ -162,20 +151,9 @@ class _StandardSetupState extends State<StandardSetup> with WidgetsBindingObserv
         const Align(alignment: Alignment.centerLeft, child: Logo(height: 50)),
         const SizedBox(height: 36),
         stepTitle(context, 'How firm should Paladin be?'),
-        stepBody(context, 'Both block adult sites. They differ in how hard Paladin is to switch off.'),
         const SizedBox(height: 32),
-        option(
-          false,
-          Icons.shield_outlined,
-          'Standard',
-          'Set up right here in a few minutes. Someone determined can switch it off in Settings, and Paladin says so when that happens.',
-        ),
-        option(
-          true,
-          Icons.lock_outline_rounded,
-          'Strong',
-          'Paladin runs the phone\'s settings, so it can\'t be switched off or uninstalled on a whim. Needs a computer once, or a phone that was just reset.',
-        ),
+        option(false, Icons.shield_outlined, 'Standard', 'Set up here. Can be switched off in Settings.'),
+        option(true, Icons.lock_outline_rounded, 'Strong', 'Can\'t be switched off or uninstalled on a whim. Needs a computer once.'),
       ],
     );
   }
@@ -184,10 +162,7 @@ class _StandardSetupState extends State<StandardSetup> with WidgetsBindingObserv
     padding: EdgeInsets.zero,
     children: [
       stepTitle(context, 'Strong mode needs a computer once'),
-      stepBody(
-        context,
-        'Android lets an app run a phone\'s settings only through a one-time setup: from a computer over USB, on a phone with no accounts signed in, or by scanning a code right after a factory reset.',
-      ),
+      stepBody(context, 'Android allows this only through a one-time setup.'),
       const SizedBox(height: 20),
       PCard(
         children: [
@@ -206,13 +181,9 @@ class _StandardSetupState extends State<StandardSetup> with WidgetsBindingObserv
         children: [
           Text('On a phone that was just reset', style: ink(context, 16, FontWeight.w700)),
           const SizedBox(height: 6),
-          Text(
-            'On the first welcome screen, tap six times in the same spot to open the QR setup, then scan the code from paladin\'s website. The phone downloads Paladin and puts it in charge.',
-            style: soft(context, 15),
-          ),
+          Text('On the first welcome screen, tap six times in the same spot, then scan the code from Paladin\'s website.', style: soft(context, 15)),
         ],
       ),
-      stepBody(context, 'Changed your mind? Go back and pick Standard.'),
     ],
   );
 }
@@ -267,25 +238,14 @@ class _ShieldStepState extends State<ShieldStep> with WidgetsBindingObserver {
           child: ListView(
             padding: EdgeInsets.zero,
             children: [
-              stepTitle(context, 'The site filter'),
+              stepTitle(context, 'Site filter'),
               ...shieldDisclosure(context, standard: widget.standard),
-              const SizedBox(height: 20),
-              whyCard(
-                context,
-                widget.standard
-                    ? 'Without it, nothing blocks adult sites on this phone.'
-                    : 'Without it, browsers stay hidden, since nothing else checks the sites they open.',
-                widget.standard
-                    ? 'Pause Paladin, which waits your time lock. While it\'s paused, you can remove it and switch the setting off.'
-                    : 'Turn off Filter adult sites in Paladin. That waits your time lock.',
-              ),
               if (on)
                 doneRow(context, 'The site filter is on.')
-              else
-                Text(
-                  'Android opens its accessibility settings: open Paladin there and switch it on. If your phone says the setting is restricted, open Paladin\'s app info, tap the three dots, and choose Allow restricted settings first.',
-                  style: soft(context, 14),
-                ),
+              else ...[
+                const SizedBox(height: 16),
+                Text('Greyed out? In Paladin\'s app info, tap the three dots, then Allow restricted settings.', style: soft(context, 14)),
+              ],
             ],
           ),
         ),
@@ -306,13 +266,9 @@ class _ShieldStepState extends State<ShieldStep> with WidgetsBindingObserver {
 List<Widget> shieldDisclosure(BuildContext context, {required bool standard}) => [
   stepBody(
     context,
-    'Paladin uses Android\'s accessibility service to read the address bar of your browsers. When the site or the search is adult, or matches one of your rules, Paladin goes back from the page.',
+    'Paladin uses Android\'s accessibility service to read your browser\'s address bar and block adult sites and searches${standard ? ', and to stop Settings screens that would switch it off' : ''}.',
   ),
-  if (standard) stepBody(context, 'It also reads the words on Settings screens, to step back from one that would switch Paladin off.'),
-  stepBody(
-    context,
-    'Everything is checked on this phone. Nothing is saved or sent anywhere, and Paladin never reads the pages themselves, your messages or other apps.',
-  ),
+  stepBody(context, 'It\'s checked on this phone. Nothing is saved or sent.'),
 ];
 
 Widget stepTitle(BuildContext context, String t) => Text(t, style: ink(context, 30, FontWeight.w800).copyWith(letterSpacing: -0.4, height: 1.15));
@@ -320,18 +276,6 @@ Widget stepTitle(BuildContext context, String t) => Text(t, style: ink(context, 
 Widget stepBody(BuildContext context, String t) => Padding(
   padding: const EdgeInsets.only(top: 8),
   child: Text(t, style: soft(context, 17)),
-);
-
-Widget whyCard(BuildContext context, String why, String undo) => PCard(
-  children: [
-    Text('Why', style: ink(context, 16, FontWeight.w700)),
-    const SizedBox(height: 4),
-    Text(why, style: soft(context, 15)),
-    const SizedBox(height: 12),
-    Text('How to undo it', style: ink(context, 16, FontWeight.w700)),
-    const SizedBox(height: 4),
-    Text(undo, style: soft(context, 15)),
-  ],
 );
 
 Widget doneRow(BuildContext context, String yes) => Padding(
