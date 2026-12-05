@@ -87,6 +87,10 @@ String requestTitle(AppLocalizations l, String what) {
   if (low == 'an instant time lock') return l.reqTimeLock(l.unitInstant);
   m = RegExp(r'^stop protecting (.+)$').firstMatch(low);
   if (m != null) return l.reqStopProtecting(w.substring(16));
+  m = RegExp(r'^add (.+) to your allowed list$').firstMatch(low);
+  if (m != null) return l.reqAllowList(w.substring(4, w.length - ' to your allowed list'.length));
+  m = RegExp(r'^use (\S+) as the dns filter$').firstMatch(low);
+  if (m != null) return l.reqDns(m[1]!);
   return switch (low) {
     'remove paladin' => l.reqRemove,
     'pair another phone of yours' => l.reqPair,
@@ -160,11 +164,11 @@ String said(AppLocalizations l, String en) {
     'That request sat ready for over a day, so it lapsed. Ask again if you still want it.': l.rLapsed,
     'Done.': l.rDone,
     'No such request.': l.rNoSuchRequest,
-    "The site filter is off, so browsers are hidden until it's back on.": l.rFilterOffHidden,
     "Paladin's shared rules didn't open, so it uses its strictest settings until they do.": l.rSharedRulesBroken,
     "Paladin's guard isn't running. It restarts by itself within 15 minutes, or when you reopen Paladin.": l.rGuardNotRunning,
     'Another phone runs a newer Paladin. Update this one so they keep syncing.': l.rNewerPeer,
-    "The site filter is off in Android's accessibility settings, so Paladin isn't blocking sites.": l.rStdFilterOff,
+    "Paladin's guard is off in Android's accessibility settings, so Paladin can be switched off in Settings.": l.rGuardOff,
+    "That isn't a DNS address. It looks like dns.example.com.": l.rNotDns,
     'Uninstall protection is off, so Paladin can be uninstalled at once.': l.rStdProtectionOff,
     'Nothing to resume: Paladin is on.': l.rNothingToResume,
     'Everything is back on.': l.rBackOn,
@@ -209,10 +213,14 @@ String said(AppLocalizations l, String en) {
     (r'^(.+) is no longer allowed\.$', (m) => l.rNoLongerAllowed(m[1]!)),
     (r'^(.+) is protected\.$', (m) => l.rProtected(m[1]!)),
     (r'^(.+) is no longer protected\.$', (m) => l.rNoLongerProtected(m[1]!)),
-    (r'^(.+) is blocked, so it can.t be trusted\. Allow it first\.$', (m) => l.rCantTrust(m[1]!)),
-    (r"^(.+) isn't on this phone\.$", (m) => l.rNotOnPhone(m[1]!)),
-    (r'^(.+) is trusted: reinstalls signed with the same key pass at once\.$', (m) => l.rTrusted(m[1]!)),
-    (r'^(.+) is no longer trusted\.$', (m) => l.rNoLongerTrusted(m[1]!)),
+    (r'^(.+) is on your allowed list\.$', (m) => l.rListed(m[1]!)),
+    (r'^(.+) is off your allowed list\.$', (m) => l.rUnlisted(m[1]!)),
+    (r'^The DNS filter is (\S+) now\.$', (m) => l.rDnsNow(m[1]!)),
+    (
+      r"^Private DNS isn't on (\S+) yet, so adult sites aren't filtered\. Paladin keeps trying; if this stays, check the address in Rules\.$",
+      (m) => l.rDnsNotYet(m[1]!),
+    ),
+    (r"^Private DNS isn't set to (\S+), so adult sites aren't filtered\. Set it in Android's settings\.$", (m) => l.rStdDnsUnset(m[1]!)),
     (r'^(.+) is blocked again\.$', (m) => l.rBlockedAgain(m[1]!)),
     (r'^(.+) is blocked\.$', (m) => l.rBlocked(m[1]!)),
     (r'^Pairing your own phones is open for (.+)\.$', (m) => l.rPairOwnOpenFor(_span(l, m[1]!))),

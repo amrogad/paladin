@@ -73,6 +73,20 @@ class MainActivity : FlutterActivity() {
                         Shield.openSettings(this)
                         result.success(true)
                     }
+                    // The Private DNS name the current network uses, for the Standard setup's check.
+                    "dnsActive" -> result.success(Dns.active(c) ?: "")
+                    // Apps can't open Android's Private DNS choice itself: the network settings hold it on most
+                    // phones, and Settings' search finds it on the rest.
+                    "openDnsSettings" -> result.success(
+                        listOf(android.provider.Settings.ACTION_WIRELESS_SETTINGS, android.provider.Settings.ACTION_SETTINGS).any { action ->
+                            try {
+                                startActivity(Intent(action))
+                                true
+                            } catch (e: ActivityNotFoundException) {
+                                false
+                            }
+                        },
+                    )
                     // The issue forms on GitHub, in the browser. Nothing is sent from here.
                     "openIssues" -> {
                         try {

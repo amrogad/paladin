@@ -161,8 +161,9 @@ class _PinPadState extends State<PinPad> {
   }
 }
 
-/// Picks one of this phone's apps, or one of [from] (a child's phone's apps).
-Future<App?> pickApp(BuildContext context, {Set<String> exclude = const {}, String? title, List<App>? from}) async {
+/// Picks one of this phone's apps, or one of [from] (a child's phone's apps). With [typed], also an app that isn't
+/// on the phone yet, by its package name or Google Play link.
+Future<App?> pickApp(BuildContext context, {Set<String> exclude = const {}, String? title, List<App>? from, bool typed = false}) async {
   final apps = (from ?? await Paladin.apps()).where((a) => !exclude.contains(a.pkg)).toList();
   if (!context.mounted) return null;
   final pal = Pal.of(context);
@@ -179,18 +180,28 @@ Future<App?> pickApp(BuildContext context, {Set<String> exclude = const {}, Stri
       initialChildSize: 0.9,
       minChildSize: 0.5,
       maxChildSize: 0.95,
-      builder: (context, scroll) => AppList(apps: apps, title: title ?? context.l.pickAppToProtect, scroll: scroll),
+      builder: (context, scroll) => AppList(apps: apps, title: title ?? context.l.pickAppToProtect, scroll: scroll, typed: typed),
     ),
   );
 }
 
-/// The app picker's list, with a search box once there are enough apps to need one.
+/// A package name typed or pasted, alone or in a Google Play link, like com.example.app; null when it isn't one.
+String? packageFrom(String text) {
+  final t = text.trim();
+  final id = t.contains('?') ? (Uri.tryParse(t)?.queryParameters['id'] ?? '') : t;
+  return RegExp(r'^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$').hasMatch(id) ? id : null;
+}
+
+/// The app picker's list, with a search box once there are enough apps to need one, or always with [typed].
 class AppList extends StatefulWidget {
-  const AppList({super.key, required this.apps, required this.title, required this.scroll});
+  const AppList({super.key, required this.apps, required this.title, required this.scroll, this.typed = false});
 
   final List<App> apps;
   final String title;
   final ScrollController scroll;
+
+  /// The search box also takes a package name or a Play link, for an app that isn't installed yet.
+  final bool typed;
 
   @override
   State<AppList> createState() => _AppListState();
@@ -207,6 +218,7 @@ class _AppListState extends State<AppList> {
       for (final a in widget.apps)
         if (q.isEmpty || a.label.toLowerCase().contains(q) || a.pkg.contains(q)) a,
     ];
+    final pkg = widget.typed ? packageFrom(query) : null;
     return ListView(
       controller: widget.scroll,
       padding: EdgeInsets.only(bottom: 16 + MediaQuery.of(context).viewInsets.bottom + MediaQuery.of(context).viewPadding.bottom),
@@ -215,7 +227,7 @@ class _AppListState extends State<AppList> {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
           child: Text(widget.title, style: ink(context, 20, FontWeight.w800)),
         ),
-        if (widget.apps.length > 8)
+        if (widget.typed || widget.apps.length > 8)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: TextField(
@@ -223,7 +235,7 @@ class _AppListState extends State<AppList> {
               style: ink(context, 16),
               onChanged: (v) => setState(() => query = v),
               decoration: InputDecoration(
-                hintText: context.l.searchApps,
+                hintText: widget.typed ? context.l.searchOrType : context.l.searchApps,
                 hintStyle: soft(context, 15),
                 prefixIcon: Icon(Icons.search_rounded, color: pal.soft),
                 filled: true,
@@ -232,7 +244,14 @@ class _AppListState extends State<AppList> {
               ),
             ),
           ),
-        if (shown.isEmpty)
+        if (pkg != null && !shown.any((a) => a.pkg == pkg))
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+            leading: Icon(Icons.add_rounded, color: pal.ink),
+            title: Text(context.l.typedApp(pkg), style: ink(context, 16)),
+            onTap: () => Navigator.pop(context, App(pkg, pkg, installed: false)),
+          ),
+        if (shown.isEmpty && pkg == null)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
             child: Text(widget.apps.isEmpty ? context.l.noApps : context.l.noAppMatch, style: soft(context, 15)),
@@ -279,13 +298,13 @@ double bottomInset(BuildContext context) {
   return m.viewInsets.bottom > 0 ? m.viewInsets.bottom : m.viewPadding.bottom;
 }
 
-/// Asks for a new rule of one of [kinds] (app, site, word) and its wait. Returns ("app:snapchat", "7d") or null.
+/// Asks for a new rule of [kind] (app or site) and its wait. Returns ("app:snapchat", "7d") or null.
 /// With [child] set, it blocks something on that child's phone, and with [noWait] on a child's own phone: no
 /// wait, since there unblocking needs the parent PIN.
 /// Returns the rule's name, its wait, and whether it stays on during a pause.
 Future<(String, String, bool)?> addRule(
   BuildContext context, {
-  required List<String> kinds,
+  required String kind,
   String? child,
   List<App>? apps,
   bool noWait = false,
@@ -299,17 +318,18 @@ Future<(String, String, bool)?> addRule(
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     useSafeArea: true,
-    builder: (context) => RuleSheet(kinds: kinds, child: child, apps: apps, noWait: noWait || child != null, lockMinutes: lockMinutes),
+    builder: (context) => RuleSheet(kind: kind, child: child, apps: apps, noWait: noWait || child != null, lockMinutes: lockMinutes),
   );
 }
 
 class RuleSheet extends StatefulWidget {
-  const RuleSheet({super.key, required this.kinds, this.child, this.apps, this.noWait = false, this.lockMinutes = 24 * 60});
+  const RuleSheet({super.key, required this.kind, this.child, this.apps, this.noWait = false, this.lockMinutes = 24 * 60});
 
   /// The time lock, for the wait that follows it.
   final int lockMinutes;
 
-  final List<String> kinds;
+  /// app or site.
+  final String kind;
 
   /// No wait to pick: on a child's phone, unblocking needs the parent PIN instead.
   final bool noWait;
@@ -333,7 +353,7 @@ class _RuleSheetState extends State<RuleSheet> {
     (context.l.weeks(1), '7d'),
     (context.l.days(30), '30d'),
   ];
-  late String kind = widget.kinds.first;
+  String get kind => widget.kind;
   int wait = 3;
   final name = TextEditingController();
 
@@ -346,10 +366,9 @@ class _RuleSheetState extends State<RuleSheet> {
     super.dispose();
   }
 
-  /// Rule names are plain: no spaces, no web address parts. A word stays as typed, so a space in it shows.
+  /// Rule names are plain: no spaces, no web address parts.
   String get clean {
     if (picked != null) return picked!.pkg;
-    if (kind == 'word') return name.text.trim().toLowerCase();
     var n = name.text.trim().toLowerCase().replaceAll(' ', '');
     for (final p in ['https://', 'http://', 'www.']) {
       if (n.startsWith(p)) n = n.substring(p.length);
@@ -361,10 +380,10 @@ class _RuleSheetState extends State<RuleSheet> {
 
   String get title {
     final l = context.l;
-    final app = kind == 'app' && widget.kinds.length == 1;
+    final app = kind == 'app';
     final child = widget.child;
-    if (child == null) return app ? l.blockAnAppTitle : l.blockSiteOrWordTitle;
-    return app ? l.blockAnAppFor(child) : l.blockSiteOrWordFor(child);
+    if (child == null) return app ? l.blockAnAppTitle : l.blockSiteTitle;
+    return app ? l.blockAnAppFor(child) : l.blockSiteFor(child);
   }
 
   @override
@@ -378,19 +397,6 @@ class _RuleSheetState extends State<RuleSheet> {
         children: [
           Text(title, style: ink(context, 22, FontWeight.w800)),
           const SizedBox(height: 20),
-          if (widget.kinds.length > 1) ...[
-            Choices<String>(
-              values: widget.kinds,
-              selected: kind,
-              label: (v) => switch (v) {
-                'app' => context.l.anApp,
-                'site' => context.l.aSite,
-                _ => context.l.aWord,
-              },
-              onPick: (v) => setState(() => kind = v),
-            ),
-            const SizedBox(height: 16),
-          ],
           Row(
             children: [
               Expanded(
@@ -401,11 +407,7 @@ class _RuleSheetState extends State<RuleSheet> {
                   style: ink(context, 16),
                   onChanged: (_) => setState(() => picked = null),
                   decoration: InputDecoration(
-                    hintText: switch (kind) {
-                      'app' => context.l.appHint,
-                      'site' => 'example.com',
-                      _ => context.l.wordHint,
-                    },
+                    hintText: kind == 'app' ? context.l.appHint : 'example.com',
                     hintStyle: soft(context, 15),
                     filled: true,
                     fillColor: pal.chip,
@@ -432,7 +434,6 @@ class _RuleSheetState extends State<RuleSheet> {
               ],
             ],
           ),
-          if (kind == 'word') ...[const SizedBox(height: 8), Text(context.l.wordNote, style: soft(context, 14))],
           if (!widget.noWait) ...[
             const SizedBox(height: 24),
             Text(context.l.unblockingWaits, style: ink(context, 16, FontWeight.w700)),

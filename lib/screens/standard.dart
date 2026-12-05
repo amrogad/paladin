@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/words.dart';
+import '../platform/models.dart';
 import '../platform/paladin.dart';
 import '../widgets/widgets.dart';
+import 'dns.dart';
 
 /// Before the tour on a phone where Paladin isn't device owner: pick Standard (set up here, from Google
-/// Play or a download) or Strong (device owner, needs a computer once). Standard asks for one permission
-/// per screen, each with the reason and how to undo it.
+/// Play or a download) or Strong (device owner, needs a computer once). Standard sets one thing per screen: the
+/// adult filter in Android's Private DNS, then the guard and uninstall protection, each with the reason.
 class StandardSetup extends StatefulWidget {
   const StandardSetup({super.key, required this.onReady, this.onBack, this.child = false});
 
-  /// Called when the Standard permissions are done and the normal tour can carry on.
-  final VoidCallback onReady;
+  /// Called with the adult filter picked, when the Standard steps are done and the normal tour can carry on.
+  final ValueChanged<String> onReady;
 
   /// Back from the first page, to the question before it.
   /// A child's phone: removing it needs the parent PIN.
@@ -26,6 +28,7 @@ class StandardSetup extends StatefulWidget {
 class _StandardSetupState extends State<StandardSetup> with WidgetsBindingObserver {
   int page = 0;
   bool strong = false;
+  String dnsHost = recommendedDns;
   Map<String, Object?> st = const {};
 
   @override
@@ -61,8 +64,9 @@ class _StandardSetupState extends State<StandardSetup> with WidgetsBindingObserv
     final (content, button) = switch (page) {
       0 => (choose(), null),
       _ when strong => (strongSteps(), null),
-      1 => (ShieldStep(standard: true, onDone: () => setState(() => page = 2)), null),
-      2 => (
+      1 => (DnsStep(host: dnsHost, onHost: (h) => dnsHost = h, onDone: () => setState(() => page = 2)), null),
+      2 => (ShieldStep(onDone: () => setState(() => page = 3)), null),
+      3 => (
         ListView(
           padding: EdgeInsets.zero,
           children: [
@@ -72,7 +76,7 @@ class _StandardSetupState extends State<StandardSetup> with WidgetsBindingObserv
           ],
         ),
         protectionOk
-            ? (context.l.continueButton, widget.onReady)
+            ? (context.l.continueButton, () => widget.onReady(dnsHost))
             : (
                 context.l.turnItOn,
                 () async {
@@ -99,7 +103,7 @@ class _StandardSetupState extends State<StandardSetup> with WidgetsBindingObserv
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              StepHeader(step: page + 2, total: strong ? 3 : 6, onBack: page == 0 ? widget.onBack : () => setState(() => page = strong ? 0 : page - 1)),
+              StepHeader(step: page + 2, total: strong ? 3 : 7, onBack: page == 0 ? widget.onBack : () => setState(() => page = strong ? 0 : page - 1)),
               const SizedBox(height: 24),
               Expanded(child: content),
               if (button != null) ...[const SizedBox(height: 12), PButton(button.$1, onTap: button.$2)],
@@ -190,8 +194,8 @@ List<Widget> strongStepList(BuildContext context) => [
   Text(context.l.strongStep4, style: soft(context, 15)),
 ];
 
-/// Says what the filter reads before sending anyone to Android's setting, as on the setup page.
-Future<void> askToTurnOnFilter(BuildContext context, {required bool standard}) async {
+/// Says what the guard reads before sending anyone to Android's setting, as on the setup page.
+Future<void> askToTurnOnGuard(BuildContext context) async {
   final yes = await showModalBottomSheet<bool>(
     context: context,
     backgroundColor: Pal.of(context).card,
@@ -205,8 +209,8 @@ Future<void> askToTurnOnFilter(BuildContext context, {required bool standard}) a
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(c.l.turnOnFilter, style: ink(c, 22, FontWeight.w800)),
-          ...shieldDisclosure(c, standard: standard),
+          Text(c.l.turnOnGuard, style: ink(c, 22, FontWeight.w800)),
+          ...shieldDisclosure(c),
           const SizedBox(height: 24),
           PButton(c.l.agreeTurnOn, onTap: () => Navigator.pop(c, true)),
           const SizedBox(height: 4),
@@ -218,13 +222,11 @@ Future<void> askToTurnOnFilter(BuildContext context, {required bool standard}) a
   if (yes == true) await Paladin.ask('openShield');
 }
 
-/// The site filter is Android's accessibility service. Google Play wants the app to say plainly what it reads
-/// and to get a clear yes before sending anyone to that setting, so this page does both.
+/// Paladin's guard is Android's accessibility service. Google Play wants the app to say plainly what it reads and
+/// to get a clear yes before sending anyone to that setting, so this page does both.
 class ShieldStep extends StatefulWidget {
-  const ShieldStep({super.key, required this.standard, required this.onDone});
+  const ShieldStep({super.key, required this.onDone});
 
-  /// On Standard the service also guards Settings, so the page says that too.
-  final bool standard;
   final VoidCallback onDone;
 
   @override
@@ -268,9 +270,9 @@ class _ShieldStepState extends State<ShieldStep> with WidgetsBindingObserver {
           child: ListView(
             padding: EdgeInsets.zero,
             children: [
-              stepTitle(context, context.l.siteFilter),
-              ...shieldDisclosure(context, standard: widget.standard),
-              if (on) doneRow(context, context.l.filterIsOn) else ...[const SizedBox(height: 16), Text(context.l.greyedOut, style: soft(context, 14))],
+              stepTitle(context, context.l.guardTitle),
+              ...shieldDisclosure(context),
+              if (on) doneRow(context, context.l.guardIsOn) else ...[const SizedBox(height: 16), Text(context.l.greyedOut, style: soft(context, 14))],
             ],
           ),
         ),
@@ -288,10 +290,7 @@ class _ShieldStepState extends State<ShieldStep> with WidgetsBindingObserver {
 }
 
 /// What Paladin reads with Android's accessibility setting, and what it never does with it.
-List<Widget> shieldDisclosure(BuildContext context, {required bool standard}) => [
-  stepBody(context, standard ? context.l.disclosureStandard : context.l.disclosure),
-  stepBody(context, context.l.disclosurePrivacy),
-];
+List<Widget> shieldDisclosure(BuildContext context) => [stepBody(context, context.l.guardDisclosure), stepBody(context, context.l.disclosurePrivacy)];
 
 Widget stepTitle(BuildContext context, String t) => Text(t, style: ink(context, 30, FontWeight.w800).copyWith(letterSpacing: -0.4, height: 1.15));
 

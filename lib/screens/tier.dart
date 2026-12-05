@@ -4,6 +4,7 @@ import '../l10n/words.dart';
 import '../platform/models.dart';
 import '../platform/paladin.dart';
 import '../widgets/widgets.dart';
+import 'dns.dart';
 import 'standard.dart';
 
 /// Standard or Strong, from More: which one this phone uses, what each means, the Standard permissions with a
@@ -71,8 +72,9 @@ class _TierScreenState extends State<TierScreen> with WidgetsBindingObserver {
               note: l.tierStandardNote,
               children: [
                 if (!st.owner && !st.parent) ...[
-                  status(l.siteFilter, st.standard['shield'] == true, () async {
-                    await askToTurnOnFilter(context, standard: true);
+                  if (st.dnsFilter) ...[status(l.privateDns, st.standard['dnsSet'] == true, () => showDnsHelp(context, st.dnsHost)), const Line(space: 12)],
+                  status(l.guardTitle, st.standard['shield'] == true, () async {
+                    await askToTurnOnGuard(context);
                     await refresh();
                   }),
                   const Line(space: 12),

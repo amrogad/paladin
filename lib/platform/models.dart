@@ -9,15 +9,21 @@ class Offer {
 }
 
 class App {
-  const App(this.pkg, this.label, {this.ruled = false, this.browser = false});
+  const App(this.pkg, this.label, {this.ruled = false, this.browser = false, this.vpn = false, this.installed = true});
   final String pkg;
   final String label;
 
   /// Hidden by one of the person's app rules, so it's shown as that rule.
   final bool ruled;
 
-  /// A browser other than the allowed one: hidden without any rule.
+  /// A browser Paladin can't set up: blocked while the adult filter is on, until it's allowed.
   final bool browser;
+
+  /// A VPN app, which would take the phone around the adult filter: blocked while it's on, until it's allowed.
+  final bool vpn;
+
+  /// On the allowed list but not on the phone yet.
+  final bool installed;
 }
 
 /// One of the person's own rules: an app, site or word whose unblocking waits [hours] (never at [ruleNever]).
@@ -41,6 +47,12 @@ class Rule {
 }
 
 const ruleNever = 100000;
+
+/// The adult filter Paladin recommends: CleanBrowsing's free adult filter (the same as Dns.RECOMMENDED).
+const recommendedDns = 'adult-filter-dns.cleanbrowsing.org';
+
+/// A DNS host name like dns.example.com, as Android's Private DNS takes it (the same test as Dns.valid).
+bool validDns(String host) => host.length <= 253 && RegExp(r'^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]([a-z0-9-]*[a-z0-9])?$').hasMatch(host);
 
 /// The longest a rule's removal waits, whatever the rule says (the core's RULE_MAX_HOURS): 30 days. An older
 /// "never" rule waits this long too.
@@ -122,8 +134,11 @@ class PaladinState {
   Map<String, Object?> get standard => Map<String, Object?>.from(_m['standard'] as Map? ?? const {});
   List<String> get problems => [for (final p in (_m['problems'] as List? ?? const [])) '$p'];
 
-  /// The site filter is needed but switched off in Android's accessibility settings.
+  /// Standard: Paladin's guard (Android's accessibility service) is switched off.
   bool get shieldOff => _m['shieldOff'] == true;
+
+  /// Standard: the adult filter is on, but Android's Private DNS isn't set to it.
+  bool get dnsMissing => !owner && standard['dnsMissing'] == true;
 
   /// Standard only: device admin, which keeps Paladin from being uninstalled, is off.
   bool get protectionOff => !owner && standard['protection'] == false && standard['released'] != true;
@@ -157,11 +172,19 @@ class PaladinState {
   Map<String, dynamic> get rules => Map<String, dynamic>.from(_m['rules'] as Map<dynamic, dynamic>);
   bool get blockInstalls => rules['blockInstalls'] == true;
   bool get dnsFilter => rules['dnsFilter'] == true;
+
+  /// The DNS the adult filter uses.
+  String get dnsHost => rules['dnsHost'] as String? ?? recommendedDns;
   int get delayMinutes => rules['delayMinutes'] as int;
   List<App> get protectedApps => [for (final a in _m['protected'] as List) App(a['pkg'] as String, a['label'] as String)];
-  List<App> get trusted => [for (final a in (_m['trusted'] as List? ?? const [])) App(a['pkg'] as String, a['label'] as String)];
+
+  /// Apps that are never blocked as new, VPN apps and browsers included; some aren't installed yet.
+  List<App> get allowList => [
+    for (final a in (_m['allowList'] as List? ?? const [])) App(a['pkg'] as String, a['label'] as String, installed: a['installed'] != false),
+  ];
   List<App> get blocked => [
-    for (final a in _m['blocked'] as List) App(a['pkg'] as String, a['label'] as String, ruled: a['ruled'] == true, browser: a['browser'] == true),
+    for (final a in _m['blocked'] as List)
+      App(a['pkg'] as String, a['label'] as String, ruled: a['ruled'] == true, browser: a['browser'] == true, vpn: a['vpn'] == true),
   ];
   List<Rule> get customRules => [for (final r in (_m['customRules'] as List? ?? const [])) Rule.from(r as Map)];
   bool get notesBroken => _m['notesBroken'] == true;

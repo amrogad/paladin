@@ -183,9 +183,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get removePaladin => 'Retirer Paladin';
 
   @override
-  String get turnOnFilter => 'Activer le filtre de sites';
-
-  @override
   String get turnOnProtection => 'Activer la protection contre la désinstallation';
 
   @override
@@ -337,6 +334,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get filterAdultSites => 'Filtrer les sites pour adultes';
 
   @override
+  String get adultFilter => 'Filtre de contenu adulte';
+
+  @override
+  String get dnsFilterRow => 'Filtre DNS';
+
+  @override
+  String get filterBlocksNote => 'Tant qu\'il est actif, les apps VPN et certains navigateurs restent bloqués jusqu\'à ce que tu les autorises dans Apps.';
+
+  @override
   String get timeLock => 'Verrou temporel';
 
   @override
@@ -360,28 +366,29 @@ class AppLocalizationsFr extends AppLocalizations {
   String get protectApp => '+  Protéger une app';
 
   @override
-  String get trustedApps => 'Apps de confiance';
-
-  @override
-  String get trustedNote => 'Peuvent être réinstallées sans attendre.';
-
-  @override
-  String get stopTrusting => 'Ne plus faire confiance';
-
-  @override
-  String get trustApp => '+  Faire confiance à une app';
-
-  @override
-  String get pickAppToTrust => 'Choisis une app de confiance';
-
-  @override
   String get pickAppToProtect => 'Choisis une app à protéger';
 
   @override
-  String get blockedApps => 'Apps bloquées';
+  String get allowedApps => 'Apps autorisées';
 
   @override
-  String get blockedSitesWords => 'Sites et mots bloqués';
+  String get allowedNote =>
+      'Elles ne sont pas bloquées comme nouvelles apps. Tant que le filtre de contenu adulte est actif, les apps VPN et certains navigateurs doivent aussi être ici.';
+
+  @override
+  String get allowApp => '+  Autoriser une app';
+
+  @override
+  String get pickAppToAllow => 'Autoriser une app';
+
+  @override
+  String get stopAllowing => 'Retirer de la liste';
+
+  @override
+  String get notInstalled => 'Pas encore installée';
+
+  @override
+  String get blockedApps => 'Apps bloquées';
 
   @override
   String get appsShowOnceSync => 'Ses apps s\'affichent ici dès qu\'il se synchronise via le Wi-Fi de la maison.';
@@ -391,6 +398,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get browser => 'Navigateur';
+
+  @override
+  String get vpnApp => 'App VPN';
 
   @override
   String get unblockNeedsPin => 'Débloquer demande le code parental';
@@ -404,7 +414,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get blockAnApp => '+  Bloquer une app';
 
   @override
-  String get blockSiteOrWord => '+  Bloquer un site ou un mot';
+  String get blockedSites => 'Sites bloqués';
+
+  @override
+  String get blockSite => '+  Bloquer un site';
+
+  @override
+  String get sitesNeedStrong => 'Bloquer des sites demande le mode Fort.';
 
   @override
   String get removalPending => 'Retrait en attente';
@@ -504,21 +520,62 @@ class AppLocalizationsFr extends AppLocalizations {
   String get agreeTurnOn => 'Accepter et activer';
 
   @override
-  String get disclosure =>
-      'Paladin utilise le service d\'accessibilité d\'Android pour lire l\'adresse web dans ton navigateur et bloquer les sites et recherches pour adultes.';
+  String get guardTitle => 'La garde de Paladin';
 
   @override
-  String get disclosureStandard =>
-      'Paladin utilise le service d\'accessibilité d\'Android pour lire l\'adresse web dans ton navigateur et bloquer les sites et recherches pour adultes. Il arrête aussi les écrans de Paramètres qui le désactiveraient.';
+  String get guardDisclosure =>
+      'Paladin utilise le service d\'accessibilité d\'Android uniquement pour arrêter les écrans de Paramètres qui le désactiveraient ou changeraient son DNS privé.';
 
   @override
-  String get disclosurePrivacy => 'La vérification se fait sur ce téléphone. Rien n\'est enregistré ni envoyé.';
+  String get guardIsOn => 'La garde est active.';
 
   @override
-  String get filterIsOn => 'Le filtre de sites est actif.';
+  String get turnOnGuard => 'Activer la garde de Paladin';
+
+  @override
+  String get disclosurePrivacy => 'Elle ne lit que ces écrans de Paramètres, sur ce téléphone. Rien n\'est enregistré ni envoyé.';
 
   @override
   String get greyedOut => 'Grisé ? Dans les infos de l\'app Paladin, touche les trois points, puis Autoriser les paramètres restreints.';
+
+  @override
+  String get dnsStrongBody =>
+      'Paladin règle le DNS privé de ce téléphone sur un DNS qui bloque les sites pour adultes, et le verrouille. Ça couvre tous les navigateurs et toutes les apps.';
+
+  @override
+  String get dnsStandardBody =>
+      'Le filtre de contenu adulte, c\'est le DNS privé d\'Android, réglé sur un DNS qui bloque les sites pour adultes. Choisis-en un, puis règle-le dans les paramètres d\'Android.';
+
+  @override
+  String get dnsRecommended => 'Recommandé';
+
+  @override
+  String get dnsRecommendedNote =>
+      'Le filtre adulte de CleanBrowsing : gratuit, sans compte. Il bloque les sites pour adultes et active SafeSearch sur Google et Bing. Il bloque aussi certains sites qu\'il juge dangereux.';
+
+  @override
+  String get dnsOwn => 'En saisir un autre';
+
+  @override
+  String get dnsOwnNote => 'Il doit bloquer lui-même les sites pour adultes. Paladin ne peut pas le vérifier.';
+
+  @override
+  String get dnsHowTo =>
+      'Dans les paramètres d\'Android, trouve DNS privé (cherche DNS si tu ne le vois pas), choisis Nom d\'hôte du fournisseur DNS privé, colle l\'adresse et enregistre.';
+
+  @override
+  String get openSettings => 'Ouvrir les paramètres';
+
+  @override
+  String dnsIsSet(String host) {
+    return 'Le DNS privé est réglé sur $host.';
+  }
+
+  @override
+  String get setPrivateDns => 'Régler le DNS privé';
+
+  @override
+  String get privateDns => 'DNS privé';
 
   @override
   String get howFirm => 'Quelle fermeté pour Paladin ?';
@@ -589,10 +646,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get welcome => 'Bienvenue dans Paladin';
 
   @override
-  String get intro1Body => 'Paladin bloque les sites et les recherches pour adultes sur ce téléphone.';
+  String get intro1Body => 'Paladin bloque les sites pour adultes sur ce téléphone.';
 
   @override
-  String get intro1Limit => 'Sans compte. Ce que tu consultes reste sur ce téléphone.';
+  String get intro1Limit => 'Sans compte. Paladin ne voit jamais ce que tu consultes.';
 
   @override
   String get intro2Title => 'Plus strict tout de suite, moins strict plus tard';
@@ -780,7 +837,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get blockAnAppTitle => 'Bloquer une app';
 
   @override
-  String get blockSiteOrWordTitle => 'Bloquer un site ou un mot';
+  String get blockSiteTitle => 'Bloquer un site';
 
   @override
   String blockAnAppFor(String who) {
@@ -788,33 +845,30 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String blockSiteOrWordFor(String who) {
-    return 'Bloquer un site ou un mot pour $who';
+  String blockSiteFor(String who) {
+    return 'Bloquer un site pour $who';
   }
-
-  @override
-  String get anApp => 'Une app';
-
-  @override
-  String get aSite => 'Un site';
-
-  @override
-  String get aWord => 'Un mot';
 
   @override
   String get appHint => 'Nom de l\'app, comme Snapchat';
 
   @override
-  String get wordHint => 'casino';
-
-  @override
   String get pickAnApp => 'Choisis une app';
 
   @override
-  String get wordNote => 'Bloqué dans les adresses web et les recherches.';
+  String get unblockingWaits => 'Débloquer prend';
 
   @override
-  String get unblockingWaits => 'Débloquer prend';
+  String get ruleNoteLock => 'Débloquer prend le temps de ton verrou temporel. Une pause le lève aussi.';
+
+  @override
+  String get ruleNoteKept => 'Reste actif même quand Paladin est en pause. Seul le déblocage, après son attente, le lève.';
+
+  @override
+  String get onInPause => 'Reste actif en pause';
+
+  @override
+  String get offInPause => 'Levé en pause';
 
   @override
   String get searchApps => 'Rechercher des apps';
@@ -824,6 +878,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get noAppMatch => 'Aucune app ne correspond.';
+
+  @override
+  String get searchOrType => 'Cherche, ou tape un nom de paquet ou un lien Play';
+
+  @override
+  String typedApp(String pkg) {
+    return 'Utiliser $pkg';
+  }
 
   @override
   String get unitInstant => 'immédiat';
@@ -948,11 +1010,21 @@ class AppLocalizationsFr extends AppLocalizations {
   String get reqSiteFilterOn => 'Filtre de sites activé';
 
   @override
+  String reqAllowList(String name) {
+    return 'Ajouter $name aux apps autorisées';
+  }
+
+  @override
+  String reqDns(String host) {
+    return 'Filtre DNS : $host';
+  }
+
+  @override
   String get helpBlocksTitle => 'Ce que bloque Paladin';
 
   @override
   String get helpBlocksBody =>
-      'Les sites et recherches pour adultes dans ton navigateur, et les sites et mots que tu ajoutes dans Règles. En mode Fort, il peut aussi masquer des apps.';
+      'Les sites pour adultes, sur tout le téléphone, grâce à un DNS qui les filtre. En mode Fort, aussi les sites que tu ajoutes dans Règles, SafeSearch de Google dans tes navigateurs, et les apps que tu bloques.';
 
   @override
   String get helpLockBody =>
@@ -970,7 +1042,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpAppsBody =>
-      'Bloquer les nouvelles apps garde les nouvelles apps masquées jusqu\'à ce que tu les débloques. Les apps protégées ne peuvent être ni désinstallées ni réinitialisées. Les apps de confiance peuvent être réinstallées sans attendre. Tout cela demande le mode Fort.';
+      'Bloquer les nouvelles apps garde les nouvelles apps masquées jusqu\'à ce que tu les débloques. Les apps protégées ne peuvent être ni désinstallées ni réinitialisées. Les apps autorisées ne sont jamais bloquées comme nouvelles, et tant que le filtre de contenu adulte est actif, les apps VPN et certains navigateurs doivent être autorisés. Tout cela demande le mode Fort.';
 
   @override
   String get helpNotesBody =>
@@ -989,7 +1061,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpPrivacyBody =>
-      'Paladin lit seulement l\'adresse web dans ton navigateur, la vérifie sur le téléphone et ne garde rien. Les téléphones associés partagent les règles par ton Wi-Fi, et le téléphone d\'un enfant montre ses apps à ses parents. Personne ne voit ce que quelqu\'un consulte. Il n\'y a ni compte ni serveur.';
+      'Paladin ne voit jamais ce que tu consultes. Le filtre de contenu adulte est un service DNS : comme tout DNS, il voit les noms des sites que le téléphone ouvre, selon sa propre politique de confidentialité. Les téléphones associés partagent les règles par ton Wi-Fi, et le téléphone d\'un enfant montre ses apps à ses parents. Paladin n\'a ni compte ni serveur.';
 
   @override
   String get rOn => 'Paladin est actif.';
@@ -1111,9 +1183,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get rFilterOffHidden => 'Le filtre de sites est coupé, donc les navigateurs sont masqués jusqu\'à son retour.';
-
-  @override
   String get rSharedRulesBroken => 'Les règles partagées de Paladin ne se sont pas ouvertes, il applique donc ses réglages les plus stricts en attendant.';
 
   @override
@@ -1121,9 +1190,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get rNewerPeer => 'Un autre téléphone a un Paladin plus récent. Mets celui-ci à jour pour qu\'ils restent synchronisés.';
-
-  @override
-  String get rStdFilterOff => 'Le filtre de sites est coupé dans les paramètres d\'accessibilité d\'Android, donc Paladin ne bloque pas de sites.';
 
   @override
   String get rStdProtectionOff => 'La protection contre la désinstallation est coupée, donc Paladin peut être désinstallé tout de suite.';
@@ -1327,26 +1393,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get rWentWrong => 'Un problème est survenu.';
 
   @override
-  String rCantTrust(String name) {
-    return '$name est bloquée, on ne peut donc pas lui faire confiance. Autorise-la d\'abord.';
-  }
-
-  @override
-  String rNotOnPhone(String name) {
-    return '$name n\'est pas sur ce téléphone.';
-  }
-
-  @override
-  String rTrusted(String name) {
-    return '$name est de confiance : les réinstallations signées avec la même clé passent tout de suite.';
-  }
-
-  @override
-  String rNoLongerTrusted(String name) {
-    return '$name n\'est plus de confiance.';
-  }
-
-  @override
   String rBlockedAgain(String name) {
     return '$name est de nouveau bloquée.';
   }
@@ -1357,6 +1403,38 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String rListed(String name) {
+    return '$name est dans tes apps autorisées.';
+  }
+
+  @override
+  String rUnlisted(String name) {
+    return '$name n\'est plus dans tes apps autorisées.';
+  }
+
+  @override
+  String rDnsNow(String host) {
+    return 'Le filtre DNS est maintenant $host.';
+  }
+
+  @override
+  String get rNotDns => 'Ce n\'est pas une adresse DNS. Ça ressemble à dns.example.com.';
+
+  @override
+  String rDnsNotYet(String host) {
+    return 'Le DNS privé n\'est pas encore sur $host, donc les sites pour adultes ne sont pas filtrés. Paladin continue d\'essayer ; si ça dure, vérifie l\'adresse dans Règles.';
+  }
+
+  @override
+  String rStdDnsUnset(String host) {
+    return 'Le DNS privé n\'est pas réglé sur $host, donc les sites pour adultes ne sont pas filtrés. Règle-le dans les paramètres d\'Android.';
+  }
+
+  @override
+  String get rGuardOff =>
+      'La garde de Paladin est coupée dans les paramètres d\'accessibilité d\'Android, donc Paladin peut être désactivé depuis les Paramètres.';
+
+  @override
   String get rAlreadySetUp => 'Paladin est déjà configuré.';
 
   @override
@@ -1364,16 +1442,4 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get rPinChanged => 'Le code parental a été changé.';
-
-  @override
-  String get ruleNoteLock => 'Débloquer prend le temps de ton verrou temporel. Une pause le lève aussi.';
-
-  @override
-  String get ruleNoteKept => 'Reste actif même quand Paladin est en pause. Seul le déblocage, après son attente, le lève.';
-
-  @override
-  String get onInPause => 'Reste actif en pause';
-
-  @override
-  String get offInPause => 'Levé en pause';
 }

@@ -4,6 +4,7 @@ import '../l10n/words.dart';
 import '../platform/models.dart';
 import '../platform/paladin.dart';
 import '../widgets/widgets.dart';
+import 'dns.dart';
 import 'home.dart' show appIcon;
 import 'intro.dart';
 import 'standard.dart';
@@ -30,6 +31,10 @@ class _TourState extends State<Tour> {
   int delayMinutes = 24 * 60;
   bool blockInstalls = true;
   bool dnsFilter = true;
+
+  /// The adult filter's DNS, and whether what's typed for it is one yet.
+  String dnsHost = recommendedDns;
+  bool dnsValid = true;
   final protectedApps = <App>[];
   String? firstPin;
   String? pin;
@@ -40,6 +45,8 @@ class _TourState extends State<Tour> {
   void go(int to) => setState(() {
     error = null;
     page = to;
+    // The DNS page starts again from the last real address.
+    if (to == 3) dnsValid = true;
   });
 
   Future<void> finish() async {
@@ -49,6 +56,7 @@ class _TourState extends State<Tour> {
       'delayMinutes': delayMinutes,
       'blockInstalls': blockInstalls,
       'dnsFilter': dnsFilter,
+      'dnsHost': dnsHost,
       'protectedApps': [for (final a in protectedApps) a.pkg],
     });
     if (reply == 'Paladin is on.') {
@@ -64,17 +72,24 @@ class _TourState extends State<Tour> {
     // Who the phone is for comes first. A parent's phone needs no permissions; otherwise, without device owner,
     // the Standard permissions (or the Strong steps) come next, then the rest of the tour.
     if (!widget.owner && !standardReady && page > 0) {
-      return StandardSetup(onReady: () => setState(() => standardReady = true), onBack: () => go(0), child: mode == 'child');
+      return StandardSetup(
+        onReady: (host) => setState(() {
+          dnsHost = host;
+          standardReady = true;
+        }),
+        onBack: () => go(0),
+        child: mode == 'child',
+      );
     }
     final (body, button) = switch (page) {
       0 => (welcome(), null),
       1 when mode == 'child' => (pinPage(), null),
       1 => (guard(), (context.l.continueButton, () => go(2))),
-      // Blocking new apps and protecting apps need device owner, so Standard skips that page. It turned the
-      // site filter on in its own setup.
+      // Blocking new apps and protecting apps need device owner, so Standard skips that page. It set the adult
+      // filter in its own setup.
       2 when !widget.owner => (ready(), (context.l.turnPaladinOn, finish)),
       2 => (blocks(), (context.l.continueButton, () => go(dnsFilter ? 3 : 4))),
-      3 => (ShieldStep(standard: false, onDone: () => go(4)), null),
+      3 => (dnsPage(), (context.l.continueButton, dnsValid ? () => go(4) : null)),
       _ => (ready(), (context.l.turnPaladinOn, finish)),
     };
     return PopScope(
@@ -89,11 +104,11 @@ class _TourState extends State<Tour> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Strong shows the filter page only with the filter on; Standard skips the blocking and filter pages.
-              // Standard counts its own three pages after the first question: who (1), its setup (2 to 4), the time
-              // lock or PIN (5) and the summary (6).
+              // Standard counts its own pages after the first question: who (1), its setup (2 to 5), the time lock
+              // or PIN (6) and the summary (7).
               StepHeader(
-                step: widget.owner ? (page == 4 && !dnsFilter ? 4 : page + 1) : (page == 0 ? 1 : page + 4),
-                total: widget.owner ? (dnsFilter ? 5 : 4) : 6,
+                step: widget.owner ? (page == 4 && !dnsFilter ? 4 : page + 1) : (page == 0 ? 1 : page + 5),
+                total: widget.owner ? (dnsFilter ? 5 : 4) : 7,
                 onBack: back,
               ),
               const SizedBox(height: 24),
@@ -305,12 +320,31 @@ class _TourState extends State<Tour> {
     );
   }
 
+  /// Strong: which DNS the adult filter uses. Paladin sets and locks it, so there's nothing to do in Android.
+  Widget dnsPage() => ListView(
+    padding: EdgeInsets.zero,
+    children: [
+      title(context.l.adultFilter),
+      body(context.l.dnsStrongBody),
+      const SizedBox(height: 24),
+      DnsPicker(
+        host: dnsHost,
+        onChanged: (h) => setState(() {
+          dnsValid = h != null;
+          if (h != null) dnsHost = h;
+        }),
+      ),
+      const SizedBox(height: 20),
+      Text(context.l.filterBlocksNote, style: soft(context, 15)),
+    ],
+  );
+
   Widget ready() {
     // Standard can't hide or protect apps, so it never asked about them.
     final rows = [
       if (mode == 'child') (context.l.looserChanges, context.l.needPin) else (context.l.timeLock, lengthText(context.l, delayMinutes)),
       if (widget.owner) (context.l.blockNewApps, capitalized(blockInstalls ? context.l.on : context.l.off)),
-      (context.l.filterAdultSites, capitalized(dnsFilter ? context.l.on : context.l.off)),
+      (context.l.adultFilter, dnsFilter ? dnsHost : capitalized(context.l.off)),
       if (widget.owner && protectedApps.isNotEmpty) (context.l.protectedApps, protectedApps.map((a) => a.label).join(', ')),
     ];
     return ListView(

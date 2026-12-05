@@ -80,7 +80,6 @@
   "turnBackOn": "Turn everything back on",
   "stopProtectingPhone": "Stop protecting this phone",
   "removePaladin": "Remove Paladin",
-  "turnOnFilter": "Turn on the site filter",
   "turnOnProtection": "Turn on uninstall protection",
   "pendingChanges": "Pending changes",
   "nothingWaiting": "Nothing is waiting.",
@@ -171,6 +170,9 @@
   "blocking": "Blocking",
   "blockNewApps": "Block new apps",
   "filterAdultSites": "Filter adult sites",
+  "adultFilter": "Adult filter",
+  "dnsFilterRow": "DNS filter",
+  "filterBlocksNote": "While it's on, VPN apps and some browsers stay blocked until you allow them in Apps.",
   "timeLock": "Time lock",
   "looserWait": "Less strict changes wait",
   "timeLockNote": "Raising it applies now. Lowering it waits {time}.",
@@ -185,17 +187,18 @@
   "protectedNote": "Can't be uninstalled or reset.",
   "protectedNoteChild": "Can't be uninstalled or reset on that phone.",
   "protectApp": "+  Protect an app",
-  "trustedApps": "Trusted apps",
-  "trustedNote": "Can be reinstalled without waiting.",
-  "stopTrusting": "Stop trusting",
-  "trustApp": "+  Trust an app",
-  "pickAppToTrust": "Pick an app to trust",
   "pickAppToProtect": "Pick an app to protect",
+  "allowedApps": "Allowed apps",
+  "allowedNote": "These aren't blocked as new apps. While the adult filter is on, VPN apps and some browsers need to be here too.",
+  "allowApp": "+  Allow an app",
+  "pickAppToAllow": "Allow an app",
+  "stopAllowing": "Take it off the list",
+  "notInstalled": "Not installed yet",
   "blockedApps": "Blocked apps",
-  "blockedSitesWords": "Blocked sites and words",
   "appsShowOnceSync": "Its apps show here once it syncs over your home Wi-Fi.",
   "nothingYet": "Nothing yet.",
   "browser": "Browser",
+  "vpnApp": "VPN app",
   "unblockNeedsPin": "Unblocking needs the parent PIN",
   "unblockWaits": "Unblocking waits {time}",
   "@unblockWaits": {
@@ -206,7 +209,9 @@
     }
   },
   "blockAnApp": "+  Block an app",
-  "blockSiteOrWord": "+  Block a site or word",
+  "blockedSites": "Blocked sites",
+  "blockSite": "+  Block a site",
+  "sitesNeedStrong": "Blocking sites needs Strong.",
   "removalPending": "Removal pending",
   "lockedNotes": "Locked notes",
   "lockedNotesNote": "Read only after a wait you pick.",
@@ -271,11 +276,30 @@
   "pauseThisPhone": "Pause this phone",
   "siteFilter": "Site filter",
   "agreeTurnOn": "Agree and turn on",
-  "disclosure": "Paladin uses Android's accessibility service to read the web address in your browser and block adult sites and searches.",
-  "disclosureStandard": "Paladin uses Android's accessibility service to read the web address in your browser and block adult sites and searches. It also stops Settings screens that would switch it off.",
-  "disclosurePrivacy": "It's checked on this phone. Nothing is saved or sent.",
-  "filterIsOn": "The site filter is on.",
+  "guardTitle": "Paladin's guard",
+  "guardDisclosure": "Paladin uses Android's accessibility service only to stop Settings screens that would switch it off or change its Private DNS.",
+  "guardIsOn": "The guard is on.",
+  "turnOnGuard": "Turn on Paladin's guard",
+  "disclosurePrivacy": "It reads only those Settings screens, on this phone. Nothing is saved or sent.",
   "greyedOut": "Greyed out? In Paladin's app info, tap the three dots, then Allow restricted settings.",
+  "dnsStrongBody": "Paladin points this phone's Private DNS at a DNS that blocks adult sites, and locks it there. It covers every browser and app.",
+  "dnsStandardBody": "The adult filter is Android's Private DNS, pointed at a DNS that blocks adult sites. Pick one, then set it in Android's settings.",
+  "dnsRecommended": "Recommended",
+  "dnsRecommendedNote": "CleanBrowsing's adult filter: free, no account. It blocks adult sites and turns on SafeSearch in Google and Bing. Some sites it rates unsafe are blocked too.",
+  "dnsOwn": "Type your own",
+  "dnsOwnNote": "It has to block adult sites itself. Paladin can't check that.",
+  "dnsHowTo": "In Android's settings, find Private DNS (search for DNS if you don't see it), pick Private DNS provider hostname, paste the address and save.",
+  "openSettings": "Open settings",
+  "dnsIsSet": "Private DNS is set to {host}.",
+  "@dnsIsSet": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "setPrivateDns": "Set Private DNS",
+  "privateDns": "Private DNS",
   "howFirm": "How firm should Paladin be?",
   "standard": "Standard",
   "standardNote": "Set up here in a minute. Easier to get around.",
@@ -305,8 +329,8 @@
   "strongStep3": "3. On the computer, run:",
   "strongStep4": "4. Open Paladin again to carry on.",
   "welcome": "Welcome to Paladin",
-  "intro1Body": "Paladin blocks adult sites and searches on this phone.",
-  "intro1Limit": "No account needed. What you browse stays on this phone.",
+  "intro1Body": "Paladin blocks adult sites on this phone.",
+  "intro1Limit": "No account needed. Paladin never sees what you browse.",
   "intro2Title": "Stricter now, less strict later",
   "intro2Body": "Blocking more works right away. Unblocking waits a time you pick, like a day, so a weak moment can pass.",
   "intro2Limit": "On a child's phone, unblocking needs a parent PIN instead.",
@@ -381,7 +405,7 @@
   "managesThisPhone": "Manages this phone",
   "changeReaches": "A change on either reaches the other over Wi-Fi.",
   "blockAnAppTitle": "Block an app",
-  "blockSiteOrWordTitle": "Block a site or word",
+  "blockSiteTitle": "Block a site",
   "blockAnAppFor": "Block an app for {who}",
   "@blockAnAppFor": {
     "placeholders": {
@@ -390,25 +414,33 @@
       }
     }
   },
-  "blockSiteOrWordFor": "Block a site or word for {who}",
-  "@blockSiteOrWordFor": {
+  "blockSiteFor": "Block a site for {who}",
+  "@blockSiteFor": {
     "placeholders": {
       "who": {
         "type": "String"
       }
     }
   },
-  "anApp": "An app",
-  "aSite": "A site",
-  "aWord": "A word",
   "appHint": "App name, like Snapchat",
-  "wordHint": "casino",
   "pickAnApp": "Pick an app",
-  "wordNote": "Blocked in web addresses and searches.",
   "unblockingWaits": "Unblocking waits",
+  "ruleNoteLock": "Unblocking waits your time lock. A pause lifts it too.",
+  "ruleNoteKept": "Stays on even while Paladin is paused. Only unblocking it, after its wait, lifts it.",
+  "onInPause": "Stays on in a pause",
+  "offInPause": "Off in a pause",
   "searchApps": "Search apps",
   "noApps": "No apps to pick.",
   "noAppMatch": "No app matches that.",
+  "searchOrType": "Search, or type a package name or Play link",
+  "typedApp": "Use {pkg}",
+  "@typedApp": {
+    "placeholders": {
+      "pkg": {
+        "type": "String"
+      }
+    }
+  },
   "unitInstant": "instant",
   "unitMinutes": "minutes",
   "unitHours": "hours",
@@ -543,18 +575,34 @@
   },
   "reqSiteFilterOff": "Site filter off",
   "reqSiteFilterOn": "Site filter on",
+  "reqAllowList": "Add {name} to allowed apps",
+  "@reqAllowList": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reqDns": "DNS filter: {host}",
+  "@reqDns": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
   "helpBlocksTitle": "What Paladin blocks",
-  "helpBlocksBody": "Adult sites and searches in your browser, and the sites and words you add in Rules. On Strong it can also hide apps.",
+  "helpBlocksBody": "Adult sites, on the whole phone, through a DNS that filters them. On Strong, also the sites you add in Rules, Google SafeSearch in your browsers, and the apps you block.",
   "helpLockBody": "Anything that makes Paladin less strict waits the time lock: unblocking, switching something off, pausing. Making it stricter works at once. Change the time lock in Rules.",
   "helpPendingBody": "Everything that's waiting is listed there with the time left. Cancel anything before it happens. When an app or a pause is ready, tap Do it.",
   "helpPauseTitle": "Pause and remove",
   "helpPauseBody": "Pause Paladin in More. Once it's paused, Home shows Remove Paladin. Turning everything back on works at once.",
-  "helpAppsBody": "Block new apps keeps new apps hidden until you unblock them. Protected apps can't be uninstalled or reset. Trusted apps can be reinstalled without waiting. These need Strong.",
+  "helpAppsBody": "Block new apps keeps new apps hidden until you unblock them. Protected apps can't be uninstalled or reset. Allowed apps are never blocked as new, and while the adult filter is on, VPN apps and some browsers need to be allowed. These need Strong.",
   "helpNotesBody": "Lock away something you don't want to reach on impulse, like a password. Reading it waits the time you picked. It stays on this phone only.",
   "helpFamilyBody": "Set up a child's phone For my child, with a parent PIN. Pair it with your phone from Other devices. Changes from your phone apply at once; on the child's phone, less strict changes need the PIN.",
   "helpTierBody": "Standard is set up on the phone in a minute, and someone who knows how can get around it. Strong needs a computer once and is much harder to get around. More, then Standard or Strong, shows how to switch.",
   "helpPrivacyTitle": "Your privacy",
-  "helpPrivacyBody": "Paladin reads only the web address in your browser, checks it on the phone and keeps nothing. Paired phones share rules over your Wi-Fi, and a child's phone lists its apps for its parents. Nobody sees what anyone browses. There's no account and no server.",
+  "helpPrivacyBody": "Paladin never sees what you browse. The adult filter is a DNS service: like any DNS, it sees the names of the sites the phone opens, under its own privacy policy. Paired phones share rules over your Wi-Fi, and a child's phone lists its apps for its parents. Paladin has no account and no server.",
   "rOn": "Paladin is on.",
   "rPinDigits": "Choose a PIN of at least 4 digits.",
   "rAlreadyProtected": "This phone is already protected.",
@@ -667,11 +715,9 @@
       }
     }
   },
-  "rFilterOffHidden": "The site filter is off, so browsers are hidden until it's back on.",
   "rSharedRulesBroken": "Paladin's shared rules didn't open, so it uses its strictest settings until they do.",
   "rGuardNotRunning": "Paladin's guard isn't running. It restarts by itself within 15 minutes, or when you reopen Paladin.",
   "rNewerPeer": "Another phone runs a newer Paladin. Update this one so they keep syncing.",
-  "rStdFilterOff": "The site filter is off in Android's accessibility settings, so Paladin isn't blocking sites.",
   "rStdProtectionOff": "Uninstall protection is off, so Paladin can be uninstalled at once.",
   "rNothingToResume": "Nothing to resume: Paladin is on.",
   "rBackOn": "Everything is back on.",
@@ -892,38 +938,6 @@
   "rUnmanaged": "This phone no longer manages it. Its rules stay as they are.",
   "rAlreadyDone": "Already done.",
   "rWentWrong": "Something went wrong.",
-  "rCantTrust": "{name} is blocked, so it can't be trusted. Allow it first.",
-  "@rCantTrust": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "rNotOnPhone": "{name} isn't on this phone.",
-  "@rNotOnPhone": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "rTrusted": "{name} is trusted: reinstalls signed with the same key pass at once.",
-  "@rTrusted": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "rNoLongerTrusted": "{name} is no longer trusted.",
-  "@rNoLongerTrusted": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "rBlockedAgain": "{name} is blocked again.",
   "@rBlockedAgain": {
     "placeholders": {
@@ -940,11 +954,49 @@
       }
     }
   },
+  "rListed": "{name} is on your allowed list.",
+  "@rListed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rUnlisted": "{name} is off your allowed list.",
+  "@rUnlisted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rDnsNow": "The DNS filter is {host} now.",
+  "@rDnsNow": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "rNotDns": "That isn't a DNS address. It looks like dns.example.com.",
+  "rDnsNotYet": "Private DNS isn't on {host} yet, so adult sites aren't filtered. Paladin keeps trying; if this stays, check the address in Rules.",
+  "@rDnsNotYet": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "rStdDnsUnset": "Private DNS isn't set to {host}, so adult sites aren't filtered. Set it in Android's settings.",
+  "@rStdDnsUnset": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "rGuardOff": "Paladin's guard is off in Android's accessibility settings, so Paladin can be switched off in Settings.",
   "rAlreadySetUp": "Paladin is already set up.",
   "rOnlySelf": "Only a phone set up for yourself can do that.",
-  "rPinChanged": "The parent PIN is changed.",
-  "ruleNoteLock": "Unblocking waits your time lock. A pause lifts it too.",
-  "ruleNoteKept": "Stays on even while Paladin is paused. Only unblocking it, after its wait, lifts it.",
-  "onInPause": "Stays on in a pause",
-  "offInPause": "Off in a pause"
+  "rPinChanged": "The parent PIN is changed."
 }

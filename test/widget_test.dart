@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paladin/l10n/words.dart';
 import 'package:paladin/platform/models.dart';
+import 'package:paladin/screens/dns.dart';
 import 'package:paladin/screens/home.dart';
 import 'package:paladin/widgets/widgets.dart';
 
@@ -35,7 +36,9 @@ void main() {
     expect(requestTitle(en, 'Remove the rule for the app snapchat'), 'Unblock Snapchat');
     expect(requestTitle(en, 'remove the rule for the app Snapchat'), 'Unblock Snapchat');
     expect(requestTitle(en, 'Unblock InstaPay'), 'Unblock InstaPay');
-    expect(requestTitle(en, 'the word casino never unblocks'), 'casino rule: never');
+    expect(requestTitle(en, 'the site example.com never unblocks'), 'example.com rule: never');
+    expect(requestTitle(en, 'Add Tailscale to your allowed list'), 'Add Tailscale to allowed apps');
+    expect(requestTitle(fr, 'Use dns.example.com as the DNS filter'), 'Filtre DNS : dns.example.com');
     expect(requestTitle(en, 'the app reddit waits 7 days to unblock'), 'Reddit rule: 7 days');
     expect(requestTitle(en, 'Stop protecting Quetta'), 'Stop protecting Quetta');
     expect(requestTitle(es, 'Unblock InstaPay'), 'Desbloquear InstaPay');
@@ -77,6 +80,40 @@ void main() {
     expect(said(fr, 'Snapchat is blocked again.'), fr.rBlockedAgain('Snapchat'));
     expect(said(es, 'Paladin stopped protecting this phone. You can uninstall it now.'), 'Paladin dejó de proteger este teléfono. Ya puedes desinstalarlo.');
     expect(requestTitle(fr, 'Pair another phone of yours'), fr.reqPair);
+  });
+
+  test('replies about the allowed list and the DNS filter read in every language', () {
+    expect(said(es, 'Tailscale is on your allowed list.'), 'Tailscale está en tus apps permitidas.');
+    expect(said(fr, 'Tailscale is off your allowed list.'), fr.rUnlisted('Tailscale'));
+    expect(said(ar, 'The DNS filter is dns.example.com now.'), ar.rDnsNow('dns.example.com'));
+    expect(said(es, "That isn't a DNS address. It looks like dns.example.com."), es.rNotDns);
+    expect(
+      said(fr, "Private DNS isn't on dns.example.com yet, so adult sites aren't filtered. Paladin keeps trying; if this stays, check the address in Rules."),
+      fr.rDnsNotYet('dns.example.com'),
+    );
+    expect(
+      said(ar, "Private DNS isn't set to dns.example.com, so adult sites aren't filtered. Set it in Android's settings."),
+      ar.rStdDnsUnset('dns.example.com'),
+    );
+    expect(said(es, "Paladin's guard is off in Android's accessibility settings, so Paladin can be switched off in Settings."), es.rGuardOff);
+  });
+
+  test('a DNS filter address is a host name, like Android takes it', () {
+    expect(validDns(recommendedDns), isTrue);
+    expect(validDns('dns.example.com'), isTrue);
+    expect(validDns('example'), isFalse);
+    expect(validDns('1.1.1.1'), isFalse);
+    expect(validDns('dns.example.com.'), isFalse);
+    expect(validDns('https://dns.example.com'), isFalse);
+    expect(validDns('DNS.example.com'), isFalse);
+  });
+
+  test('an app to allow can be typed by its package name or pasted as a Play link', () {
+    expect(packageFrom(' com.tailscale.ipn '), 'com.tailscale.ipn');
+    expect(packageFrom('https://play.google.com/store/apps/details?id=com.tailscale.ipn&hl=en'), 'com.tailscale.ipn');
+    expect(packageFrom('Tailscale'), isNull);
+    expect(packageFrom('https://play.google.com/store/apps/details'), isNull);
+    expect(packageFrom('com.example.'), isNull);
   });
 
   test('every language has every message', () {
@@ -125,7 +162,7 @@ void main() {
         Builder(
           builder: (context) => Scaffold(
             body: TextButton(
-              onPressed: () async => got = await addRule(context, kinds: const ['site', 'word']),
+              onPressed: () async => got = await addRule(context, kind: 'site'),
               child: const Text('open'),
             ),
           ),
@@ -133,8 +170,6 @@ void main() {
       ),
     );
     await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('A site'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), ' https://www.Example.com/path ');
     await tester.tap(find.text('30 days'));
@@ -154,7 +189,7 @@ void main() {
         Builder(
           builder: (context) => Scaffold(
             body: TextButton(
-              onPressed: () async => got = await addRule(context, kinds: const ['site', 'word'], lockMinutes: 12 * 60),
+              onPressed: () async => got = await addRule(context, kind: 'site', lockMinutes: 12 * 60),
               child: const Text('open'),
             ),
           ),
@@ -162,8 +197,6 @@ void main() {
       ),
     );
     await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('A site'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'example.com');
     expect(find.text('Stays on even while Paladin is paused. Only unblocking it, after its wait, lifts it.'), findsOneWidget);
@@ -186,7 +219,7 @@ void main() {
         Builder(
           builder: (context) => Scaffold(
             body: TextButton(
-              onPressed: () async => got = await addRule(context, kinds: const ['site', 'word']),
+              onPressed: () async => got = await addRule(context, kind: 'site'),
               child: const Text('open'),
             ),
           ),
@@ -197,41 +230,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Block'));
     await tester.pumpAndSettle();
-    expect(find.text('Block a site or word'), findsOneWidget);
+    expect(find.text('Block a site'), findsOneWidget);
     expect(got, isNull);
-  });
-
-  testWidgets('a word rule keeps the word as typed and takes no spaces', (tester) async {
-    (String, String, bool)? got;
-    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      app(
-        Builder(
-          builder: (context) => Scaffold(
-            body: TextButton(
-              onPressed: () async => got = await addRule(context, kinds: const ['site', 'word']),
-              child: const Text('open'),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('A word'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'two words');
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Block'));
-    await tester.pumpAndSettle();
-    expect(got, isNull);
-    await tester.enterText(find.byType(TextField), ' Casino ');
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Block'));
-    await tester.pumpAndSettle();
-    expect(got, ('word:casino', '7d', true));
   });
 
   testWidgets('an app picked from the list blocks by its package, typing over it blocks by name', (tester) async {
@@ -244,7 +244,7 @@ void main() {
         Builder(
           builder: (context) => Scaffold(
             body: TextButton(
-              onPressed: () async => got = await addRule(context, kinds: const ['app'], apps: const [App('com.snapchat.android', 'Snapchat')]),
+              onPressed: () async => got = await addRule(context, kind: 'app', apps: const [App('com.snapchat.android', 'Snapchat')]),
               child: const Text('open'),
             ),
           ),
@@ -286,7 +286,7 @@ void main() {
         Builder(
           builder: (context) => Scaffold(
             body: TextButton(
-              onPressed: () async => got = await addRule(context, kinds: const ['site', 'word'], noWait: true),
+              onPressed: () async => got = await addRule(context, kind: 'site', noWait: true),
               child: const Text('open'),
             ),
           ),
@@ -295,8 +295,6 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('A site'));
-    await tester.pumpAndSettle();
     expect(find.text('7 days'), findsNothing);
     expect(find.text('30 days'), findsNothing);
     await tester.enterText(find.byType(TextField), 'example.com');
@@ -304,6 +302,29 @@ void main() {
     await tester.tap(find.text('Block'));
     await tester.pumpAndSettle();
     expect(got, ('site:example.com', 'never', false));
+  });
+
+  testWidgets('the DNS picker hands back the recommended filter, or a typed one once it is an address', (tester) async {
+    final got = <String?>[];
+    await tester.pumpWidget(
+      app(
+        Scaffold(
+          body: DnsPicker(host: recommendedDns, onChanged: got.add),
+        ),
+      ),
+    );
+    expect(find.text(recommendedDns), findsOneWidget);
+    await tester.tap(find.text('Type your own'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+    expect(got.last, isNull);
+    await tester.enterText(find.byType(TextField), 'dns');
+    expect(got.last, isNull);
+    await tester.enterText(find.byType(TextField), ' DNS.Example.com ');
+    expect(got.last, 'dns.example.com');
+    await tester.tap(find.text('Recommended'));
+    await tester.pumpAndSettle();
+    expect(got.last, recommendedDns);
   });
 
   testWidgets('the PIN pad says to write the PIN down only when choosing one', (tester) async {

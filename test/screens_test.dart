@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paladin/l10n/words.dart';
+import 'package:paladin/platform/models.dart';
 import 'package:paladin/screens/help.dart';
 import 'package:paladin/screens/home.dart';
 import 'package:paladin/screens/pair.dart';
@@ -28,8 +29,11 @@ Future<void> loadFont(String family, List<String> files) async {
 /// Set by a test that needs the paused Home.
 var paused = false;
 
-/// Set by a test that needs the site filter switched off in Android's settings.
+/// Set by a test that needs Paladin's guard switched off in Android's settings (Standard).
 var filterOff = false;
+
+/// Set by a test that needs Android's Private DNS not set to the filter (Standard).
+var dnsMissing = false;
 
 /// What the phone is for: self, child or parent.
 var mode = 'self';
@@ -41,31 +45,38 @@ Map<String, Object?> fakeState() {
   final now = DateTime.now().millisecondsSinceEpoch;
   return {
     'owner': strong,
-    'standard': {'shield': false, 'protection': true, 'released': false},
+    'standard': {'shield': false, 'protection': true, 'released': false, 'dnsSet': !dnsMissing, 'dnsMissing': dnsMissing},
     'tourAtStart': false,
     'setupDone': true,
     'mode': mode,
     'on': !paused,
     'paused': paused,
     'shieldOff': filterOff,
-    'problems': [if (filterOff) "The site filter is off, so browsers are hidden until it's back on."],
+    'problems': [
+      if (dnsMissing) "Private DNS isn't set to $recommendedDns, so adult sites aren't filtered. Set it in Android's settings.",
+      if (filterOff) "Paladin's guard is off in Android's accessibility settings, so Paladin can be switched off in Settings.",
+    ],
     'passUntil': 0,
-    'rules': {'blockInstalls': true, 'dnsFilter': true, 'delayMinutes': 168 * 60},
+    'rules': {'blockInstalls': true, 'dnsFilter': true, 'delayMinutes': 168 * 60, 'dnsHost': recommendedDns},
     'protected': [
       {'pkg': 'net.quetta.browser', 'label': 'Quetta'},
       {'pkg': 'org.cygnusx1.continuum', 'label': 'Continuum'},
     ],
     'blocked': [
       {'pkg': 'com.example.photo', 'label': 'Photo editor'},
-      {'pkg': 'com.android.chrome', 'label': 'Chrome', 'browser': true},
+      {'pkg': 'org.mozilla.firefox', 'label': 'Firefox', 'browser': true},
+      {'pkg': 'com.example.vpn', 'label': 'Free VPN', 'vpn': true},
       {'pkg': 'com.snapchat.android', 'label': 'Snapchat', 'ruled': true},
+    ],
+    'allowList': [
+      {'pkg': 'com.tailscale.ipn', 'label': 'Tailscale', 'installed': true},
+      {'pkg': 'com.example.bank', 'label': 'com.example.bank', 'installed': false},
     ],
     'customRules': [
       {'kind': 'app', 'name': 'com.zhiliaoapp.musically', 'hours': 720, 'label': 'TikTok'},
       {'kind': 'app', 'name': 'reddit', 'hours': 168},
       {'kind': 'app', 'name': 'snapchat', 'hours': 168},
       {'kind': 'site', 'name': 'example.com', 'hours': 100000},
-      {'kind': 'word', 'name': 'casino', 'hours': 100000},
     ],
     'requests': [
       {'id': '1', 'what': 'Unblock Instapay', 'ready': now - 1000, 'created': now - 90000000, 'auto': false},
@@ -98,7 +109,6 @@ Map<String, Object?> fakeState() {
           'rules': [
             {'kind': 'app', 'name': 'tiktok', 'hours': 100000},
             {'kind': 'site', 'name': 'roblox.com', 'hours': 100000},
-            {'kind': 'word', 'name': 'casino', 'hours': 100000},
           ],
         },
     ],
@@ -132,11 +142,10 @@ Map<String, Object?> kidState() => {
   'protected': [
     {'pkg': 'com.example.whatsapp', 'label': 'WhatsApp'},
   ],
-  'trusted': <Object>[],
+  'allowList': <Object>[],
   'customRules': [
     {'kind': 'app', 'name': 'tiktok', 'hours': 100000},
     {'kind': 'site', 'name': 'roblox.com', 'hours': 100000},
-    {'kind': 'word', 'name': 'casino', 'hours': 100000},
   ],
   'blocked': [
     {'pkg': 'com.example.discord', 'label': 'Discord'},
@@ -251,29 +260,62 @@ void main() {
       });
     }
 
-    for (final (i, label) in ['who', 'guard', 'block', 'filter', 'ready'].indexed) {
+    for (final (i, label) in ['who', 'guard', 'block', 'dns', 'ready'].indexed) {
       testWidgets('tour $label ${b.name}', (tester) async {
         await shoot(
           tester,
           'tour-${i + 1}-$label',
           Tour(owner: true, onDone: () {}),
           b,
-          taps: ['Skip', 'For me', 'Continue', 'Continue', 'Not now'].take(i + 1).toList(),
+          taps: ['Skip', 'For me', 'Continue', 'Continue', 'Continue'].take(i + 1).toList(),
         );
       });
     }
 
-    for (final (i, label) in ['choose', 'filter', 'protection'].indexed) {
+    testWidgets('tour dns typed ${b.name}', (tester) async {
+      await shoot(tester, 'tour-4b-dns-own', Tour(owner: true, onDone: () {}), b, taps: ['Skip', 'For me', 'Continue', 'Continue', 'Type your own']);
+    });
+
+    for (final (i, label) in ['choose', 'dns', 'guard', 'protection'].indexed) {
       testWidgets('standard $label ${b.name}', (tester) async {
         await shoot(
           tester,
           'standard-${i + 1}-$label',
           Tour(owner: false, onDone: () {}),
           b,
-          taps: ['Skip', 'For me', 'Standard', 'Not now'].take(i + 2).toList(),
+          height: 1100,
+          taps: ['Skip', 'For me', 'Standard', 'Not now', 'Not now'].take(i + 2).toList(),
         );
       });
     }
+
+    testWidgets('standard dns missing ${b.name}', (tester) async {
+      strong = false;
+      dnsMissing = true;
+      addTearDown(() {
+        strong = true;
+        dnsMissing = false;
+      });
+      await shoot(tester, 'standard-home-0-dns-missing', const Home(), b);
+    });
+
+    testWidgets('standard dns help ${b.name}', (tester) async {
+      strong = false;
+      dnsMissing = true;
+      addTearDown(() {
+        strong = true;
+        dnsMissing = false;
+      });
+      await shoot(tester, 'standard-home-0b-dns-help', const Home(), b, taps: ['Set Private DNS']);
+    });
+
+    testWidgets('dns sheet ${b.name}', (tester) async {
+      await shoot(tester, 'home-2g-dns-sheet', const Home(), b, taps: ['nav:Rules', 'DNS filter']);
+    });
+
+    testWidgets('allow picker ${b.name}', (tester) async {
+      await shoot(tester, 'home-3f-allow-picker', const Home(), b, height: 1500, taps: ['nav:Apps', '+  Allow an app']);
+    });
 
     for (final (i, tab) in ['Home', 'Rules', 'Pending', 'More'].indexed) {
       testWidgets('standard home $tab ${b.name}', (tester) async {
@@ -297,20 +339,28 @@ void main() {
       await shoot(tester, 'more-help', const HelpScreen(), b, height: 1700);
     });
 
-    testWidgets('filter off ${b.name}', (tester) async {
+    testWidgets('guard off ${b.name}', (tester) async {
+      strong = false;
       filterOff = true;
-      addTearDown(() => filterOff = false);
-      await shoot(tester, 'home-1d-filter-off', const Home(), b);
+      addTearDown(() {
+        strong = true;
+        filterOff = false;
+      });
+      await shoot(tester, 'home-1d-guard-off', const Home(), b);
     });
 
-    testWidgets('filter sheet ${b.name}', (tester) async {
+    testWidgets('guard sheet ${b.name}', (tester) async {
+      strong = false;
       filterOff = true;
-      addTearDown(() => filterOff = false);
-      await shoot(tester, 'home-1e-filter-sheet', const Home(), b, taps: ['Turn on the site filter']);
+      addTearDown(() {
+        strong = true;
+        filterOff = false;
+      });
+      await shoot(tester, 'home-1e-guard-sheet', const Home(), b, taps: ["Turn on Paladin's guard"]);
     });
 
     testWidgets('rule sheet ${b.name}', (tester) async {
-      await shoot(tester, 'home-3b-rule-sheet', const Home(), b, taps: ['nav:Rules', '+  Block a site or word', 'A word']);
+      await shoot(tester, 'home-3b-rule-sheet', const Home(), b, taps: ['nav:Rules', '+  Block a site']);
     });
 
     testWidgets('app rule sheet ${b.name}', (tester) async {
@@ -434,13 +484,14 @@ void main() {
         );
       });
 
-      testWidgets('ar standard filter', (tester) async {
+      testWidgets('ar standard dns', (tester) async {
         final l = lookupAppLocalizations(const Locale('ar'));
         await shoot(
           tester,
-          'ar-standard-2-filter',
+          'ar-standard-2-dns',
           Tour(owner: false, onDone: () {}),
           b,
+          height: 1100,
           taps: [l.skip, l.forMe, l.standard],
           locale: const Locale('ar'),
         );
@@ -452,7 +503,7 @@ void main() {
 
       testWidgets('ar rule sheet', (tester) async {
         final l = lookupAppLocalizations(const Locale('ar'));
-        await shoot(tester, 'ar-home-3b-rule-sheet', const Home(), b, taps: ['nav:${l.navRules}', l.blockSiteOrWord], locale: const Locale('ar'));
+        await shoot(tester, 'ar-home-3b-rule-sheet', const Home(), b, taps: ['nav:${l.navRules}', l.blockSite], locale: const Locale('ar'));
       });
 
       testWidgets('ar pair', (tester) async {
@@ -476,7 +527,7 @@ void main() {
     testWidgets('child rule sheet ${b.name}', (tester) async {
       mode = 'child';
       addTearDown(() => mode = 'self');
-      await shoot(tester, 'child-3-rule-sheet', const Home(), b, taps: ['nav:Rules', '+  Block a site or word', 'A site']);
+      await shoot(tester, 'child-3-rule-sheet', const Home(), b, taps: ['nav:Rules', '+  Block a site']);
     });
 
     testWidgets('length sheet ${b.name}', (tester) async {

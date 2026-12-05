@@ -183,9 +183,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get removePaladin => 'إزالة Paladin';
 
   @override
-  String get turnOnFilter => 'شغّل فلتر المواقع';
-
-  @override
   String get turnOnProtection => 'شغّل الحماية من الإزالة';
 
   @override
@@ -353,6 +350,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get filterAdultSites => 'فلترة مواقع البالغين';
 
   @override
+  String get adultFilter => 'فلتر محتوى البالغين';
+
+  @override
+  String get dnsFilterRow => 'فلتر DNS';
+
+  @override
+  String get filterBlocksNote => 'ما دام مفعّلًا، تبقى تطبيقات VPN وبعض المتصفحات محظورة حتى تسمح بها في «التطبيقات».';
+
+  @override
   String get timeLock => 'القفل الزمني';
 
   @override
@@ -376,28 +382,28 @@ class AppLocalizationsAr extends AppLocalizations {
   String get protectApp => '+  حماية تطبيق';
 
   @override
-  String get trustedApps => 'التطبيقات الموثوقة';
-
-  @override
-  String get trustedNote => 'يمكن إعادة تثبيتها دون انتظار.';
-
-  @override
-  String get stopTrusting => 'إلغاء الثقة';
-
-  @override
-  String get trustApp => '+  الثقة بتطبيق';
-
-  @override
-  String get pickAppToTrust => 'اختر تطبيقًا للثقة به';
-
-  @override
   String get pickAppToProtect => 'اختر تطبيقًا لحمايته';
 
   @override
-  String get blockedApps => 'التطبيقات المحظورة';
+  String get allowedApps => 'التطبيقات المسموح بها';
 
   @override
-  String get blockedSitesWords => 'المواقع والكلمات المحظورة';
+  String get allowedNote => 'لا تُحظر هذه كتطبيقات جديدة. ما دام فلتر محتوى البالغين مفعّلًا، يجب أن تكون تطبيقات VPN وبعض المتصفحات هنا أيضًا.';
+
+  @override
+  String get allowApp => '+  السماح بتطبيق';
+
+  @override
+  String get pickAppToAllow => 'السماح بتطبيق';
+
+  @override
+  String get stopAllowing => 'أزله من القائمة';
+
+  @override
+  String get notInstalled => 'غير مثبّت بعد';
+
+  @override
+  String get blockedApps => 'التطبيقات المحظورة';
 
   @override
   String get appsShowOnceSync => 'تظهر تطبيقاته هنا بعد مزامنته عبر شبكة Wi-Fi المنزلية.';
@@ -407,6 +413,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get browser => 'متصفح';
+
+  @override
+  String get vpnApp => 'تطبيق VPN';
 
   @override
   String get unblockNeedsPin => 'رفع الحظر يتطلب رمز PIN الخاص بالوالدين';
@@ -420,7 +429,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get blockAnApp => '+  حظر تطبيق';
 
   @override
-  String get blockSiteOrWord => '+  حظر موقع أو كلمة';
+  String get blockedSites => 'المواقع المحظورة';
+
+  @override
+  String get blockSite => '+  حظر موقع';
+
+  @override
+  String get sitesNeedStrong => 'حظر المواقع يحتاج إلى الوضع القوي.';
 
   @override
   String get removalPending => 'الإزالة قيد الانتظار';
@@ -520,20 +535,59 @@ class AppLocalizationsAr extends AppLocalizations {
   String get agreeTurnOn => 'موافق، شغّله';
 
   @override
-  String get disclosure => 'يستخدم Paladin خدمة إمكانية الوصول في Android لقراءة عنوان الموقع في متصفحك وحظر مواقع البالغين وعمليات البحث عنها.';
+  String get guardTitle => 'حارس Paladin';
 
   @override
-  String get disclosureStandard =>
-      'يستخدم Paladin خدمة إمكانية الوصول في Android لقراءة عنوان الموقع في متصفحك وحظر مواقع البالغين وعمليات البحث عنها. ويوقف أيضًا شاشات الإعدادات التي قد تعطّله.';
+  String get guardDisclosure => 'يستخدم Paladin خدمة إمكانية الوصول في Android فقط لإيقاف شاشات الإعدادات التي قد تعطّله أو تغيّر إعداد DNS الخاص به.';
 
   @override
-  String get disclosurePrivacy => 'يتم الفحص على هذا الهاتف. لا يُحفظ شيء ولا يُرسل.';
+  String get guardIsOn => 'الحارس مفعّل.';
 
   @override
-  String get filterIsOn => 'فلتر المواقع مفعّل.';
+  String get turnOnGuard => 'شغّل حارس Paladin';
+
+  @override
+  String get disclosurePrivacy => 'لا يقرأ إلا شاشات الإعدادات هذه، على هذا الهاتف. لا يُحفظ شيء ولا يُرسل.';
 
   @override
   String get greyedOut => 'الخيار باهت؟ في معلومات تطبيق Paladin، اضغط على النقاط الثلاث ثم السماح بالإعدادات المقيدة.';
+
+  @override
+  String get dnsStrongBody => 'يوجّه Paladin إعداد DNS الخاص في هذا الهاتف إلى خدمة DNS تحظر مواقع البالغين، ويقفله عليها. يشمل ذلك كل المتصفحات والتطبيقات.';
+
+  @override
+  String get dnsStandardBody =>
+      'فلتر محتوى البالغين هو إعداد DNS الخاص في Android، موجّهًا إلى خدمة DNS تحظر مواقع البالغين. اختر واحدة، ثم اضبطها في إعدادات Android.';
+
+  @override
+  String get dnsRecommended => 'المُوصى به';
+
+  @override
+  String get dnsRecommendedNote =>
+      'فلتر البالغين من CleanBrowsing: مجاني ودون حساب. يحظر مواقع البالغين ويشغّل البحث الآمن في Google وBing. ويحظر أيضًا بعض المواقع التي يصنّفها غير آمنة.';
+
+  @override
+  String get dnsOwn => 'اكتب عنوانًا آخر';
+
+  @override
+  String get dnsOwnNote => 'يجب أن يحظر هو نفسه مواقع البالغين. لا يستطيع Paladin التحقق من ذلك.';
+
+  @override
+  String get dnsHowTo => 'في إعدادات Android، افتح «DNS الخاص» (ابحث عن DNS إن لم تجده)، واختر «اسم مضيف مزوّد DNS الخاص»، ثم الصق العنوان واحفظ.';
+
+  @override
+  String get openSettings => 'افتح الإعدادات';
+
+  @override
+  String dnsIsSet(String host) {
+    return 'تم ضبط DNS الخاص على $host.';
+  }
+
+  @override
+  String get setPrivateDns => 'اضبط DNS الخاص';
+
+  @override
+  String get privateDns => 'DNS الخاص';
 
   @override
   String get howFirm => 'ما مدى صرامة Paladin؟';
@@ -604,10 +658,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get welcome => 'مرحبًا بك في Paladin';
 
   @override
-  String get intro1Body => 'يحظر Paladin مواقع البالغين وعمليات البحث عنها على هذا الهاتف.';
+  String get intro1Body => 'يحظر Paladin مواقع البالغين على هذا الهاتف.';
 
   @override
-  String get intro1Limit => 'لا حاجة إلى حساب. ما تتصفحه يبقى على هذا الهاتف.';
+  String get intro1Limit => 'لا حاجة إلى حساب. لا يرى Paladin ما تتصفحه أبدًا.';
 
   @override
   String get intro2Title => 'الأشد صرامة فورًا، والأقل صرامة لاحقًا';
@@ -794,7 +848,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get blockAnAppTitle => 'حظر تطبيق';
 
   @override
-  String get blockSiteOrWordTitle => 'حظر موقع أو كلمة';
+  String get blockSiteTitle => 'حظر موقع';
 
   @override
   String blockAnAppFor(String who) {
@@ -802,33 +856,30 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String blockSiteOrWordFor(String who) {
-    return 'حظر موقع أو كلمة لـ$who';
+  String blockSiteFor(String who) {
+    return 'حظر موقع لـ$who';
   }
-
-  @override
-  String get anApp => 'تطبيق';
-
-  @override
-  String get aSite => 'موقع';
-
-  @override
-  String get aWord => 'كلمة';
 
   @override
   String get appHint => 'اسم التطبيق، مثل Snapchat';
 
   @override
-  String get wordHint => 'قمار';
-
-  @override
   String get pickAnApp => 'اختر تطبيقًا';
 
   @override
-  String get wordNote => 'تُحظر في عناوين الويب وعمليات البحث.';
+  String get unblockingWaits => 'رفع الحظر ينتظر';
 
   @override
-  String get unblockingWaits => 'رفع الحظر ينتظر';
+  String get ruleNoteLock => 'رفع الحظر ينتظر قفلك الزمني. والإيقاف المؤقت يرفعه أيضًا.';
+
+  @override
+  String get ruleNoteKept => 'يبقى مفعّلًا حتى أثناء إيقاف Paladin مؤقتًا. لا يرفعه إلا رفع حظره بعد انتظاره.';
+
+  @override
+  String get onInPause => 'يبقى أثناء الإيقاف المؤقت';
+
+  @override
+  String get offInPause => 'يتوقف أثناء الإيقاف المؤقت';
 
   @override
   String get searchApps => 'ابحث في التطبيقات';
@@ -838,6 +889,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get noAppMatch => 'لا يوجد تطبيق مطابق.';
+
+  @override
+  String get searchOrType => 'ابحث، أو اكتب اسم الحزمة أو رابط Play';
+
+  @override
+  String typedApp(String pkg) {
+    return 'استخدام $pkg';
+  }
 
   @override
   String get unitInstant => 'فوري';
@@ -998,11 +1057,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reqSiteFilterOn => 'تشغيل فلتر المواقع';
 
   @override
+  String reqAllowList(String name) {
+    return 'إضافة $name إلى التطبيقات المسموح بها';
+  }
+
+  @override
+  String reqDns(String host) {
+    return 'فلتر DNS: $host';
+  }
+
+  @override
   String get helpBlocksTitle => 'ما الذي يحظره Paladin';
 
   @override
   String get helpBlocksBody =>
-      'مواقع البالغين وعمليات البحث عنها في متصفحك، والمواقع والكلمات التي تضيفها في «القواعد». وفي الوضع القوي يستطيع إخفاء التطبيقات أيضًا.';
+      'مواقع البالغين على الهاتف كله، عبر خدمة DNS تفلترها. وفي الوضع القوي أيضًا: المواقع التي تضيفها في «القواعد»، والبحث الآمن من Google في متصفحاتك، والتطبيقات التي تحظرها.';
 
   @override
   String get helpLockBody =>
@@ -1019,7 +1088,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get helpAppsBody =>
-      '«حظر التطبيقات الجديدة» يُبقي التطبيقات الجديدة مخفية حتى ترفع الحظر عنها. التطبيقات المحمية لا يمكن إلغاء تثبيتها أو إعادة ضبطها. التطبيقات الموثوقة يمكن إعادة تثبيتها دون انتظار. كل هذا يحتاج إلى الوضع القوي.';
+      '«حظر التطبيقات الجديدة» يُبقي التطبيقات الجديدة مخفية حتى ترفع الحظر عنها. التطبيقات المحمية لا يمكن إلغاء تثبيتها أو إعادة ضبطها. التطبيقات المسموح بها لا تُحظر كتطبيقات جديدة أبدًا، وما دام فلتر محتوى البالغين مفعّلًا، تحتاج تطبيقات VPN وبعض المتصفحات إلى السماح بها. كل هذا يحتاج إلى الوضع القوي.';
 
   @override
   String get helpNotesBody => 'أقفل شيئًا لا تريد الوصول إليه في لحظة اندفاع، مثل كلمة مرور. قراءته تنتظر الوقت الذي اخترته. يبقى على هذا الهاتف فقط.';
@@ -1037,7 +1106,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get helpPrivacyBody =>
-      'يقرأ Paladin عنوان الموقع في متصفحك فقط، ويفحصه على الهاتف ولا يحتفظ بشيء. الهواتف المقترنة تتشارك القواعد عبر شبكة Wi-Fi لديك، وهاتف الطفل يعرض قائمة تطبيقاته لوالديه. لا أحد يرى ما يتصفحه أحد. لا يوجد حساب ولا خادم.';
+      'لا يرى Paladin ما تتصفحه أبدًا. فلتر محتوى البالغين خدمة DNS: مثل أي DNS، ترى أسماء المواقع التي يفتحها الهاتف، وفق سياسة الخصوصية الخاصة بها. الهواتف المقترنة تتشارك القواعد عبر شبكة Wi-Fi لديك، وهاتف الطفل يعرض قائمة تطبيقاته لوالديه. لا يوجد لدى Paladin حساب ولا خادم.';
 
   @override
   String get rOn => 'Paladin مفعّل.';
@@ -1158,9 +1227,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get rFilterOffHidden => 'فلتر المواقع متوقف، لذا المتصفحات مخفية حتى يعود للعمل.';
-
-  @override
   String get rSharedRulesBroken => 'لم تُفتح قواعد Paladin المشتركة، لذا يستخدم أشد إعداداته صرامة حتى تُفتح.';
 
   @override
@@ -1168,9 +1234,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get rNewerPeer => 'هاتف آخر يشغّل إصدارًا أحدث من Paladin. حدّث هذا الهاتف ليستمرا في المزامنة.';
-
-  @override
-  String get rStdFilterOff => 'فلتر المواقع متوقف في إعدادات إمكانية الوصول في Android، لذا لا يحظر Paladin المواقع.';
 
   @override
   String get rStdProtectionOff => 'الحماية من الإزالة متوقفة، لذا يمكن إلغاء تثبيت Paladin فورًا.';
@@ -1372,26 +1435,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get rWentWrong => 'حدث خطأ ما.';
 
   @override
-  String rCantTrust(String name) {
-    return '$name محظور، لذا لا يمكن الوثوق به. اسمح به أولًا.';
-  }
-
-  @override
-  String rNotOnPhone(String name) {
-    return '$name غير موجود على هذا الهاتف.';
-  }
-
-  @override
-  String rTrusted(String name) {
-    return '$name موثوق: إعادة التثبيت الموقّعة بالمفتاح نفسه تمر فورًا.';
-  }
-
-  @override
-  String rNoLongerTrusted(String name) {
-    return 'لم يعد $name موثوقًا.';
-  }
-
-  @override
   String rBlockedAgain(String name) {
     return 'تم حظر $name مجددًا.';
   }
@@ -1402,6 +1445,37 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String rListed(String name) {
+    return '$name في قائمة التطبيقات المسموح بها.';
+  }
+
+  @override
+  String rUnlisted(String name) {
+    return 'أُزيل $name من قائمة التطبيقات المسموح بها.';
+  }
+
+  @override
+  String rDnsNow(String host) {
+    return 'فلتر DNS الآن هو $host.';
+  }
+
+  @override
+  String get rNotDns => 'هذا ليس عنوان DNS. يبدو مثل dns.example.com.';
+
+  @override
+  String rDnsNotYet(String host) {
+    return 'لم يُضبط DNS الخاص على $host بعد، لذا لا تُفلتر مواقع البالغين. يواصل Paladin المحاولة؛ وإن استمر ذلك، تحقق من العنوان في «القواعد».';
+  }
+
+  @override
+  String rStdDnsUnset(String host) {
+    return 'DNS الخاص غير مضبوط على $host، لذا لا تُفلتر مواقع البالغين. اضبطه في إعدادات Android.';
+  }
+
+  @override
+  String get rGuardOff => 'حارس Paladin متوقف في إعدادات إمكانية الوصول في Android، لذا يمكن تعطيل Paladin من الإعدادات.';
+
+  @override
   String get rAlreadySetUp => 'Paladin مُعدّ بالفعل.';
 
   @override
@@ -1409,16 +1483,4 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get rPinChanged => 'تم تغيير رمز PIN للوالدين.';
-
-  @override
-  String get ruleNoteLock => 'رفع الحظر ينتظر قفلك الزمني. والإيقاف المؤقت يرفعه أيضًا.';
-
-  @override
-  String get ruleNoteKept => 'يبقى مفعّلًا حتى أثناء إيقاف Paladin مؤقتًا. لا يرفعه إلا رفع حظره بعد انتظاره.';
-
-  @override
-  String get onInPause => 'يبقى أثناء الإيقاف المؤقت';
-
-  @override
-  String get offInPause => 'يتوقف أثناء الإيقاف المؤقت';
 }

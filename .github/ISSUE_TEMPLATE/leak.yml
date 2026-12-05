@@ -6,7 +6,7 @@ body:
     id: site
     attributes:
       label: Site or app name
-      description: Just the name, like example.com. Add a rule for it in Paladin first; that applies at once.
+      description: Just the name, like example.com. On Strong, add a rule for it in Paladin first; that applies at once.
     validations:
       required: true
   - type: dropdown

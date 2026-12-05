@@ -7,6 +7,7 @@ import '../l10n/words.dart';
 import '../platform/models.dart';
 import '../platform/paladin.dart';
 import '../widgets/widgets.dart';
+import 'dns.dart';
 import 'help.dart';
 import 'intro.dart';
 import 'pair.dart';
@@ -27,7 +28,7 @@ class Home extends StatefulWidget {
   State<Home> createState() => _HomeState();
 }
 
-class _HomeState extends State<Home> {
+class _HomeState extends State<Home> with WidgetsBindingObserver {
   PaladinState? s;
   Timer? timer;
 
@@ -44,14 +45,22 @@ class _HomeState extends State<Home> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     refresh();
     timer = Timer.periodic(const Duration(seconds: 30), (_) => refresh());
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     timer?.cancel();
     super.dispose();
+  }
+
+  // Back from Android's settings (Private DNS, the guard, uninstall protection): show what changed now.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) refresh();
   }
 
   Future<void> refresh() async {
@@ -467,8 +476,28 @@ class _HomeState extends State<Home> {
           ],
           SettingRow(
             title: l.filterAdultSites,
+            note: st.owner && st.dnsFilter && !managed ? l.filterBlocksNote : null,
             trailing: PSwitch(value: st.dnsFilter, onChanged: (v) => change('dnsFilter', v)),
           ),
+          // A child's phone managed from here keeps the DNS it was set up with.
+          if (!managed) ...[
+            const Line(space: 12),
+            InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () async {
+                final host = await pickDns(context, st.dnsHost);
+                if (host != null) change('dnsHost', host);
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: SettingRow(
+                  title: l.dnsFilterRow,
+                  note: st.dnsHost,
+                  trailing: Icon(Icons.chevron_right_rounded, color: Pal.of(context).soft),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
       ruleCard(st, apps: false),
@@ -516,31 +545,32 @@ class _HomeState extends State<Home> {
           ),
         ],
       ),
-      // Trusting an app only matters while new apps are blocked.
-      if (!managed && st.blockInstalls)
+      // Apps that pass Block new apps and, while the adult filter is on, VPN apps and browsers it can't set up.
+      if (!managed)
         PCard(
-          title: l.trustedApps,
-          note: l.trustedNote,
+          title: l.allowedApps,
+          note: l.allowedNote,
           children: [
-            for (final (i, a) in st.trusted.indexed) ...[
+            for (final (i, a) in st.allowList.indexed) ...[
               if (i > 0) const Line(),
               appRow(
                 a,
                 IconButton(
-                  tooltip: l.stopTrusting,
-                  onPressed: () => act('untrust', {'pkg': a.pkg}),
-                  icon: const Icon(Icons.key_rounded, color: blue, size: 22),
+                  tooltip: l.stopAllowing,
+                  onPressed: () => act('unlist', {'pkg': a.pkg}),
+                  icon: const Icon(Icons.check_circle_rounded, color: blue, size: 22),
                 ),
+                sub: a.installed ? null : l.notInstalled,
               ),
             ],
             const SizedBox(height: 12),
             PButton(
-              l.trustApp,
+              l.allowApp,
               look: Look.secondary,
               height: 48,
               onTap: () async {
-                final app = await pickApp(context, exclude: {for (final a in st.trusted) a.pkg}, title: l.pickAppToTrust);
-                if (app != null) await act('trust', {'pkg': app.pkg});
+                final app = await pickApp(context, exclude: {for (final a in st.allowList) a.pkg}, title: l.pickAppToAllow, typed: true);
+                if (app != null) await act('allowList', {'pkg': app.pkg});
               },
             ),
           ],
@@ -590,7 +620,8 @@ class _HomeState extends State<Home> {
     return [home, rules, apps, waitingTab, more];
   }
 
-  /// Blocked apps (the person's app rules, then apps hidden here that no rule covers), or blocked sites and words.
+  /// Blocked apps (the person's app rules, then apps hidden here that no rule covers), or blocked sites. Sites are
+  /// handed to the browsers Paladin sets up, which needs Strong.
   Widget ruleCard(PaladinState st, {required bool apps}) {
     final waiting = [for (final r in st.requests) r.what.toLowerCase()];
     final rules = [
@@ -602,9 +633,10 @@ class _HomeState extends State<Home> {
         for (final a in st.blocked)
           if (!a.ruled) a,
     ];
+    final canAdd = apps || st.owner;
     return PCard(
-      title: apps ? l.blockedApps : l.blockedSitesWords,
-      note: apps && managed && st.heard == null ? l.appsShowOnceSync : null,
+      title: apps ? l.blockedApps : l.blockedSites,
+      note: apps && managed && st.heard == null ? l.appsShowOnceSync : (canAdd ? null : l.sitesNeedStrong),
       children: [
         if (rules.isEmpty && hidden.isEmpty) Text(l.nothingYet, style: soft(context, 15)),
         for (final (i, r) in rules.indexed) ...[if (i > 0) const Line(), ruleRow(r, waiting)],
@@ -613,26 +645,30 @@ class _HomeState extends State<Home> {
           appRow(
             a,
             unblockButton(() => act('ask', {'pkg': a.pkg})),
-            sub: managed ? null : [if (a.browser) l.browser, st.child ? l.unblockNeedsPin : l.unblockWaits(delayText(l, st.delayMinutes))].join(' · '),
+            sub: managed
+                ? null
+                : [if (a.vpn) l.vpnApp else if (a.browser) l.browser, st.child ? l.unblockNeedsPin : l.unblockWaits(delayText(l, st.delayMinutes))].join(' · '),
           ),
         ],
-        const SizedBox(height: 12),
-        PButton(
-          apps ? l.blockAnApp : l.blockSiteOrWord,
-          look: Look.secondary,
-          height: 48,
-          onTap: () async {
-            final rule = await addRule(
-              context,
-              kinds: apps ? const ['app'] : const ['site', 'word'],
-              child: managed ? (st.phone?.title ?? l.thisPhone) : null,
-              apps: managed ? st.apps : null,
-              noWait: st.child,
-              lockMinutes: st.delayMinutes,
-            );
-            if (rule != null) await act('rule', {'name': rule.$1, 'wait': rule.$2, 'keep': rule.$3});
-          },
-        ),
+        if (canAdd) ...[
+          const SizedBox(height: 12),
+          PButton(
+            apps ? l.blockAnApp : l.blockSite,
+            look: Look.secondary,
+            height: 48,
+            onTap: () async {
+              final rule = await addRule(
+                context,
+                kind: apps ? 'app' : 'site',
+                child: managed ? (st.phone?.title ?? l.thisPhone) : null,
+                apps: managed ? st.apps : null,
+                noWait: st.child,
+                lockMinutes: st.delayMinutes,
+              );
+              if (rule != null) await act('rule', {'name': rule.$1, 'wait': rule.$2, 'keep': rule.$3});
+            },
+          ),
+        ],
       ],
     );
   }
@@ -651,11 +687,7 @@ class _HomeState extends State<Home> {
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
-          IconTile(switch (r.kind) {
-            'site' => Icons.language_rounded,
-            'word' => Icons.text_fields_rounded,
-            _ => appIcon(App(r.name, r.title)),
-          }),
+          IconTile(r.kind == 'site' ? Icons.language_rounded : appIcon(App(r.name, r.title))),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -936,12 +968,15 @@ class _HomeState extends State<Home> {
           const SizedBox(height: 10),
           if (!st.child && st.children.isNotEmpty) ...[PButton(l.stopProtectingPhone, look: Look.secondary, onTap: stopProtecting), const SizedBox(height: 10)],
           PButton(l.removePaladin, look: Look.secondary, onTap: removeWithConfirm),
+        ] else if (st.on && st.dnsMissing) ...[
+          const SizedBox(height: 20),
+          PButton(l.setPrivateDns, onTap: () => showDnsHelp(context, st.dnsHost)),
         ] else if (st.on && st.shieldOff) ...[
           const SizedBox(height: 20),
           PButton(
-            l.turnOnFilter,
+            l.turnOnGuard,
             onTap: () async {
-              await askToTurnOnFilter(context, standard: !st.owner);
+              await askToTurnOnGuard(context);
               await refresh();
             },
           ),
@@ -985,6 +1020,7 @@ class _HomeState extends State<Home> {
 
 /// A line icon that roughly matches what the app is, for the app lists.
 IconData appIcon(App a) {
+  if (a.vpn) return Icons.vpn_lock_rounded;
   final name = '${a.pkg} ${a.label}'.toLowerCase();
   if (['browser', 'chrome', 'firefox', 'quetta', 'emmx', 'brave'].any(name.contains)) return Icons.language_rounded;
   if (['video', 'youtube', 'player', 'tube'].any(name.contains)) return Icons.play_circle_outline_rounded;

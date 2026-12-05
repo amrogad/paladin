@@ -10,8 +10,8 @@
     <string name="settings_blocked_child">إيقاف Paladin يحتاج إلى رمز PIN للوالدين.</string>
     <string name="admin_waits_child">إزالة Paladin تحتاج إلى رمز PIN للوالدين.</string>
     <string name="admin_explain">حتى لا يُلغى تثبيت Paladin في لحظة ضعف. لإزالته، أوقفه مؤقتًا من Paladin أولًا.</string>
-    <string name="dns_locked">DNS الخاص هو فلتر البالغين في Paladin. لتغييره، أوقف Paladin مؤقتًا أولًا.</string>
+    <string name="dns_locked">DNS الخاص هو فلتر محتوى البالغين في Paladin. لتغييره، غيّر فلتر DNS من «القواعد» في Paladin أولًا.</string>
     <string name="network_channel">الشبكة</string>
-    <string name="network_blocks_filter">هذه الشبكة تحظر فلتر Paladin</string>
-    <string name="network_blocks_filter_body">فلتر البالغين في Paladin يستخدم DNS الخاص، وهذه الشبكة تحظره، لذلك لن تفتح المواقع عليها. استخدم شبكة Wi-Fi أخرى أو بيانات الجوال.</string>
+    <string name="network_blocks_filter">فلتر محتوى البالغين لا يستجيب هنا</string>
+    <string name="network_blocks_filter_body">لن تفتح المواقع على هذه الشبكة: إما أنها تحظر DNS الخاص أو أن الفلتر متوقف. جرّب شبكة Wi-Fi أخرى أو بيانات الجوال. وإن لم تنجح أي شبكة، غيّر فلتر DNS من «القواعد» في Paladin.</string>
 </resources>

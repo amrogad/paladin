@@ -23,7 +23,7 @@ cd android && ./gradlew :app:testDebugUnitTest
 ## Where things are
 
 - Screens are in `lib/screens`, shared widgets in `lib/widgets`, and everything that talks to Kotlin goes through `lib/platform/paladin.dart`.
-- Device policy and the site filter (an accessibility service) are Kotlin, in `android/app/src/main/kotlin/com/amrogad/paladin`. The shared rules, locked notes and Wi-Fi sync are in its `core` package.
+- Device policy (Private DNS, browser settings, hidden apps) and the Standard tier's guard (an accessibility service) are Kotlin, in `android/app/src/main/kotlin/com/amrogad/paladin`. The shared rules, locked notes and Wi-Fi sync are in its `core` package.
 - Only a device-owner build can test the Strong tier: use an emulator with no accounts and `adb shell dpm set-device-owner com.amrogad.paladin/.Admin`.
 - `flutter test --update-goldens --tags shots` renders every screen in light and dark to `build/shots/`, which is the quickest way to check a UI change.
 

@@ -10,12 +10,14 @@ import android.os.UserManager
 import android.util.Log
 
 /**
- * The adult filter is the phone's Private DNS, pointed at a filtering DNS: Mullvad's family filter unless the
- * person typed their own. On Strong Paladin sets it and locks the setting; on Standard the person sets it in
- * Android's settings and Paladin checks it stays that way.
+ * The adult filter is the phone's Private DNS, pointed at a filtering DNS: the recommended one unless the person
+ * typed their own. On Strong Paladin sets it and locks the setting; on Standard the person sets it in Android's
+ * settings and Paladin checks it stays that way.
  */
 object Dns {
-    const val RECOMMENDED = "family.dns.mullvad.net"
+    /** CleanBrowsing's free adult filter: adult sites, plus SafeSearch in Google and Bing. Mullvad's family filter,
+     *  used before, was discontinued on 2 November 2026. */
+    const val RECOMMENDED = "adult-filter-dns.cleanbrowsing.org"
     /** A host name such as dns.example.com: lowercase labels, and a last label that starts with a letter, so an
      *  IP address doesn't count. */
     private val NAME = Regex("^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]([a-z0-9-]*[a-z0-9])?$")

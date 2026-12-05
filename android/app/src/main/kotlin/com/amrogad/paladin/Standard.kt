@@ -32,6 +32,8 @@ object Standard {
     fun state(c: Context): Map<String, Any?> = mapOf(
         "shield" to Shield.enabled(c),
         "dnsSet" to Dns.matches(c),
+        // The filter is wanted and the phone is online, but Android's Private DNS isn't set to it.
+        "dnsMissing" to (Dns.wanted(c) != null && Dns.online(c) && !Dns.matches(c)),
         "protection" to Protection.active(c),
         "released" to released(c),
     )

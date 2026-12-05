@@ -10,8 +10,8 @@
     <string name="settings_blocked_child">Apagar Paladin necesita el PIN parental.</string>
     <string name="admin_waits_child">Quitar Paladin necesita el PIN parental.</string>
     <string name="admin_explain">Para que Paladin no se desinstale en un impulso. Para quitarlo, primero ponlo en pausa en Paladin.</string>
-    <string name="dns_locked">El DNS privado es el filtro para adultos de Paladin. Para cambiarlo, pon Paladin en pausa primero.</string>
+    <string name="dns_locked">El DNS privado es el filtro de contenido adulto de Paladin. Para cambiarlo, cambia antes el filtro DNS en Reglas de Paladin.</string>
     <string name="network_channel">Red</string>
-    <string name="network_blocks_filter">Esta red bloquea el filtro de Paladin</string>
-    <string name="network_blocks_filter_body">El filtro para adultos de Paladin usa DNS privado y esta red lo bloquea, así que las webs no cargarán en ella. Usa otra Wi-Fi o los datos móviles.</string>
+    <string name="network_blocks_filter">El filtro de contenido adulto no responde aquí</string>
+    <string name="network_blocks_filter_body">Las webs no cargarán en esta red: bloquea el DNS privado o el filtro no funciona. Prueba otra Wi-Fi o los datos móviles. Si ninguna funciona, cambia el filtro DNS en Reglas de Paladin.</string>
 </resources>

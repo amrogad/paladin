@@ -2,29 +2,41 @@
 
 ## Standard or Strong?
 
-Standard sets up in minutes and works on any phone, but someone determined can switch it off in Android's Settings, and Paladin says so when that happens. Strong makes Paladin the phone's device owner, so it can't be switched off or uninstalled on a whim. It needs a computer once.
+Standard sets up in minutes and works on any phone, but someone determined can switch it off in Android's Settings, and Paladin says so when that happens. Strong makes Paladin the phone's device owner, so it can't be switched off or uninstalled on a whim. It needs a computer once. Only Strong can hide apps, block single apps and sites, and keep VPN apps and other browsers from going around the filter.
+
+## Which DNS filter should I use?
+
+Paladin recommends CleanBrowsing's free adult filter. It blocks adult sites, turns on SafeSearch in Google and Bing, and needs no account. It also blocks some sites it rates unsafe. Any filter that works with Android's Private DNS (DNS over TLS) will do: type its address under Rules, DNS filter. Paladin can't tell whether another DNS blocks adult sites, so switching to one you typed waits your time lock. Going back to the recommended one applies at once.
+
+## Why won't websites load on some networks?
+
+Some Wi-Fi networks and mobile carriers block Private DNS, and a filter can stop answering. Paladin never falls back to a DNS that doesn't filter, so websites don't load there, and Paladin shows a notice. Try another Wi-Fi or mobile data. If nothing works anywhere, the filter may be down: change it under Rules, DNS filter.
 
 ## Can I use it on my child's phone?
 
 Yes. Pick "For my child" when you set it up, and choose a parent PIN. Less strict changes on that phone then need the PIN instead of waiting the time lock, so it has no Pending tab. You can change the PIN later in More, Change parent PIN. Write it down: Paladin can't reset a forgotten PIN.
 
-To manage it from your own phone, install Paladin there too. Pick "For me" if you use Paladin yourself, or "To manage my children" if you don't. Then pair the two (see below). On your phone, switch to Other devices at the top. Tap your child's phone, give it your child's name, and you get the same screens as your own Paladin for that phone: pause it, switch its site filter or new-app blocking, block apps, sites and words, protect apps, or allow a blocked app. Changes apply at once and reach it over your home Wi-Fi. Switching between This device and Other devices never waits; your own rules and lock stay as they are.
+To manage it from your own phone, install Paladin there too. Pick "For me" if you use Paladin yourself, or "To manage my children" if you don't. Then pair the two (see below). On your phone, switch to Other devices at the top. Tap your child's phone, give it your child's name, and you get the same screens as your own Paladin for that phone: pause it, switch its adult filter or new-app blocking, block apps and sites, protect apps, or allow a blocked app. Changes apply at once and reach it over your home Wi-Fi. Switching between This device and Other devices never waits; your own rules and lock stay as they are.
 
 ## Can a phone that only manages children use Paladin too?
 
 Yes. It blocks nothing at first. Tap "Protect this device too" in More to set it up for yourself; it keeps managing the children's phones. To go back, pause Paladin (that waits your time lock), then tap "Stop protecting".
 
+## I need a VPN for work. Can I keep it?
+
+Yes. On Strong, VPN apps stay hidden while the adult filter is on, since a VPN can send the phone's traffic around it. Add yours under Apps, Allowed apps; that waits your time lock once. Tailscale is set up so it can't take over the phone's DNS, and the filter keeps working while it's connected. Other VPNs can go around the filter while they're on.
+
 ## I build or reinstall my own apps. Do they wait every time?
 
-No. Add them under Apps, Trusted apps. Paladin remembers each one's signing key, so a reinstall signed with that key passes at once. An app with the same name and a different key waits like any new app.
+No. Add them under Apps, Allowed apps. Paladin remembers each one's signing key, so a reinstall signed with that key passes at once. An app with the same name and a different key waits like any new app.
 
 ## One app or site pulls me in more than the rest. Can it wait longer?
 
-Yes. Block an app under Apps, or a site or word under Rules, and choose how long unblocking it waits: a day up to 30 days. A new or longer rule applies at once. Removing or shortening one waits as long as the rule itself, so a week rule can't be dropped on a two-hour lock. A paired phone follows your rules too. You can type an app's name before it's installed: when an app with that name arrives, it's blocked.
+Yes, on Strong. Block an app under Apps, or a site under Rules, and choose how long unblocking it waits: a day up to 30 days. A site is blocked in the browsers Paladin sets up. A new or longer rule applies at once. Removing or shortening one waits as long as the rule itself, so a week rule can't be dropped on a two-hour lock. A paired phone follows your rules too. You can type an app's name before it's installed: when an app with that name arrives, it's blocked.
 
 ## An adult site got through
 
-Block it under Rules, which applies at once. If a search word brings adult results, block the word. Report the site in an issue if you're comfortable naming it.
+The adult filter's list belongs to the DNS you picked, so Paladin can't add to it. On Strong, block the site under Rules, which applies at once. You can also report it in an issue if you're comfortable naming it; it helps us choose the recommended filter.
 
 ## Why do less strict changes wait?
 
@@ -49,11 +61,11 @@ To unpair one of your own phones, tap it under Other devices, then Unpair. That 
 
 ## Why does Paladin need accessibility?
 
-It's how the site filter reads a browser's address bar. Paladin checks the address on the phone and forgets it, and it never reads pages, messages or other apps. Without it, nothing blocks adult sites on Standard, and on Strong the browsers stay hidden until it's back on.
+Only on Standard, where it's Paladin's guard. It reads the words on Settings screens, only to step back from one that would switch Paladin off or change Private DNS away from the filter. It never reads browsers, pages, messages or other apps, and keeps nothing it reads. Strong doesn't need it, because device owner locks those settings.
 
 ## Does Paladin see what I browse?
 
-Only the address, for the moment it takes to check it. Nothing is logged or sent. See [PRIVACY.md](PRIVACY.md).
+No. Paladin never reads your browsers. Like any DNS, the filter you picked gets the name of every site and server the phone connects to, under its own privacy policy. See [PRIVACY.md](PRIVACY.md).
 
 ## Which languages does it speak?
 
