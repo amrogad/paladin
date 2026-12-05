@@ -786,7 +786,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String addOwnWaits(String time) {
-    return 'L\'association attend d\'abord $time. Demande-la sur les deux téléphones, puis touche Le faire dans En attente quand c\'est prêt.';
+    return 'L\'association attend d\'abord $time. Demande-la sur les deux téléphones ; elle s\'ouvre toute seule quand c\'est prêt.';
   }
 
   @override
@@ -1040,7 +1040,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpPendingBody =>
-      'Tout ce qui attend y est listé avec le temps restant. Annule ce que tu veux avant que ça arrive. Quand une app ou une pause est prête, touche Le faire.';
+      'Tout ce qui attend y est listé avec le temps restant. Annule ce que tu veux avant que ça arrive. Le moment venu, ça se fait tout seul et tu reçois une notification.';
 
   @override
   String get helpPauseTitle => 'Pause et retrait';
@@ -1292,7 +1292,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String rPauseWaiting(String time) {
-    return 'La pause est en attente, prête dans $time. Lance-la ensuite depuis En attente.';
+    return 'La pause est en attente, prête dans $time. Elle démarre toute seule et te prévient.';
   }
 
   @override

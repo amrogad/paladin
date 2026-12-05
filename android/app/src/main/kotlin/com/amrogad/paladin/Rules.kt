@@ -652,27 +652,88 @@ data class Rules(
             return "Not yet: your own rule for ${Guard.label(c, pkg)} makes it wait longer, ${waitText(ready - now())}."
         }
 
-        /** From the background: the phone's own matured setting changes apply on their own. */
+        /** From the background: every wait that ran out applies on its own, pausing included, and says so in a
+         *  notification. Only Remove waits for a tap (Amro, 2026-12-05). */
         fun tick(c: Context) {
             noPasses(c)
             val all = requests(c)
             var changed = false
             for (i in 0 until all.length()) {
                 val r = all.getJSONObject(i)
-                if (r.optString("kind") == "setting" && r.getLong("ready") <= now()) {
-                    cancelLocal(c, r.getInt("id"))
-                    applySetting(c, r.getString("arg"))
-                    changed = true
-                } else if (r.optString("kind") == "remove" && r.getLong("ready") + DAY < now()) {
+                val kind = r.optString("kind", "app")
+                if (kind == "remove") {
                     // A ready Remove doesn't sit around for a bad night.
-                    cancelLocal(c, r.getInt("id"))
+                    if (r.getLong("ready") + DAY < now()) cancelLocal(c, r.getInt("id"))
+                    continue
                 }
+                if (r.getLong("ready") > now()) continue
+                val id = r.getInt("id")
+                go(c, id.toString())
+                // One a rule holds back stays, and is tried again without a notice each time.
+                val left = requests(c)
+                if ((0 until left.length()).any { left.getJSONObject(it).getInt("id") == id }) continue
+                val arg = r.optString("arg", r.optString("pkg"))
+                notice(c, when (kind) {
+                    "app", "allowlist" -> c.getString(R.string.auto_allowed, Guard.label(c, arg))
+                    "pair" -> c.getString(R.string.auto_pair)
+                    else -> c.getString(R.string.auto_applied)
+                })
+                changed = true
             }
+            changed = sharedTick(c) || changed
             val on = protectionOn(c)
             val p = Guard.prefs(c)
             if (Core.changed() || on != p.getBoolean("last_on", true)) changed = true
             p.edit().putBoolean("last_on", on).apply()
             if (changed) Guard.apply(c)
+        }
+
+        /** The shared rules' own waits: a pause that's ready starts, and changes that apply by themselves are
+         *  announced once their time comes. True when something changed. */
+        private fun sharedTick(c: Context): Boolean {
+            val view = Core.view(c)
+            val list = view.optJSONArray("requests") ?: JSONArray()
+            val p = Guard.prefs(c)
+            var changed = false
+            val waiting = JSONObject()
+            for (i in 0 until list.length()) {
+                val r = list.getJSONObject(i)
+                val ready = r.optLong("ready")
+                if (!r.optBoolean("auto") && ready <= now()) {
+                    Core.run(c, "go", r.getString("id"))
+                    if (Core.view(c).optBoolean("paused", false)) notice(c, c.getString(R.string.auto_paused))
+                    changed = true
+                } else if (r.optBoolean("auto")) {
+                    waiting.put(r.getString("id"), ready)
+                }
+            }
+            val before = try { JSONObject(p.getString("watching", "{}") ?: "{}") } catch (e: org.json.JSONException) { JSONObject() }
+            for (id in before.keys()) {
+                if (!waiting.has(id) && before.getLong(id) <= now()) {
+                    notice(c, c.getString(R.string.auto_applied))
+                    changed = true
+                }
+            }
+            p.edit().putString("watching", waiting.toString()).apply()
+            return changed
+        }
+
+        private fun notice(c: Context, text: String) {
+            val nm = c.getSystemService(android.app.NotificationManager::class.java) ?: return
+            nm.createNotificationChannel(android.app.NotificationChannel("updates", c.getString(R.string.updates_channel), android.app.NotificationManager.IMPORTANCE_DEFAULT))
+            val n = android.app.Notification.Builder(c, "updates")
+                .setSmallIcon(android.R.drawable.ic_lock_lock)
+                .setContentTitle("Paladin")
+                .setContentText(text)
+                .setStyle(android.app.Notification.BigTextStyle().bigText(text))
+                .setAutoCancel(true)
+                .build()
+            val id = Guard.prefs(c).getInt("notice_id", 100)
+            Guard.prefs(c).edit().putInt("notice_id", if (id >= 199) 100 else id + 1).apply()
+            try {
+                nm.notify(id, n)
+            } catch (e: SecurityException) {
+            }
         }
 
         /** The apps hidden here. "ruled" marks the ones one of the person's app rules covers, which the app shows

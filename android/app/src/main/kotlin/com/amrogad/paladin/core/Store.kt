@@ -409,7 +409,7 @@ class Store private constructor(private val dir: File, var meta: Meta, val event
         v.requests.firstOrNull { it.what == "pause" }?.let { return "Already waiting, ready in ${Clock.left(it.ready - now)}." }
         val ready = now + v.settings.delayMinutes * 60
         append(Kind.PauseAsk(ready), now)
-        return "Pause is waiting, ready in ${Clock.left(ready - now)}. Then start it from Pending."
+        return "Pause is waiting, ready in ${Clock.left(ready - now)}. It starts by itself."
     }
 
     private fun find(short: String, now: Long): Request? = view(now).requests.firstOrNull { it.short == short || it.id == short }

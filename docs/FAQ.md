@@ -55,7 +55,7 @@ Something you want to reach, just not on impulse, like a password. Locking is in
 Put both on the same Wi-Fi. There are two kinds:
 
 - A child's phone: On the child's phone, open More and tap Pair with a parent's phone. It asks for the parent PIN, then shows a 6-digit code. On your phone, switch to Other devices, tap Add a child's phone, tap the child's phone in the list and type the code.
-- Another phone of yours: both phones then share one set of rules, so this waits your time lock first. On each phone, switch to Other devices, tap Add another phone of yours, then Ask to pair my own phone. When the wait is over, tap Do it in Pending on both. Then one phone shows a code and the other types it.
+- Another phone of yours: both phones then share one set of rules, so this waits your time lock first. On each phone, switch to Other devices, tap Add another phone of yours, then Ask to pair my own phone. When the wait is over, pairing opens by itself on both. Then one phone shows a code and the other types it.
 
 To unpair one of your own phones, tap it under Other devices, then Unpair. That works at once.
 

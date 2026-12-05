@@ -243,7 +243,7 @@ String said(AppLocalizations l, String en) {
       (m) => l.rShorteningRuleWaits(m[1]!, _span(l, m[2]!), _span(l, m[3]!)),
     ),
     (r'^That waits (.+)\. (?:You can cancel|Cancel) it in Pending\.$', (m) => l.rThatWaits(_span(l, m[1]!))),
-    (r'^Pause is waiting, ready in (.+)\. Then start it from Pending\.$', (m) => l.rPauseWaiting(_span(l, m[1]!))),
+    (r'^Pause is waiting, ready in (.+)\. (?:Then start it from Pending|It starts by itself)\.$', (m) => l.rPauseWaiting(_span(l, m[1]!))),
     (
       r'^(Time lock|Site filter|Block new apps) goes from (.+) to (.+) in (.+), by itself\. (?:You can cancel|Cancel) it in Pending\.$',
       (m) => l.rSettingGoes(_setting(l, m[1]!), _span(l, m[2]!), _span(l, m[3]!), _span(l, m[4]!)),

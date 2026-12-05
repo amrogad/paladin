@@ -786,7 +786,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String addOwnWaits(String time) {
-    return 'Vincular espera $time primero. Pídelo en los dos teléfonos y toca Hacerlo en Pendientes cuando esté listo.';
+    return 'Vincular espera $time primero. Pídelo en los dos teléfonos; se abre solo cuando esté listo.';
   }
 
   @override
@@ -1040,7 +1040,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpPendingBody =>
-      'Todo lo que espera aparece ahí con el tiempo que falta. Cancela lo que sea antes de que pase. Cuando una app o una pausa esté lista, toca Hacerlo.';
+      'Todo lo que espera aparece ahí con el tiempo que falta. Cancela lo que sea antes de que pase. Cuando llega su hora, pasa solo y recibes una notificación.';
 
   @override
   String get helpPauseTitle => 'Pausar y quitar';
@@ -1292,7 +1292,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rPauseWaiting(String time) {
-    return 'La pausa está en espera, lista en $time. Luego iníciala desde Pendientes.';
+    return 'La pausa está en espera, lista en $time. Empieza sola y te avisa.';
   }
 
   @override

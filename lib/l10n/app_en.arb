@@ -375,7 +375,7 @@
   "addChildStep3": "3. Tap it below and type the code it shows.",
   "addOwnTitle": "Add another phone of yours",
   "addOwnBody": "Both phones will share the same rules.",
-  "addOwnWaits": "Pairing waits {time} first. Ask on both phones, then tap Do it in Pending when it's ready.",
+  "addOwnWaits": "Pairing waits {time} first. Ask on both phones; pairing opens by itself when it's ready.",
   "@addOwnWaits": {
     "placeholders": {
       "time": {
@@ -603,7 +603,7 @@
   "helpBlocksTitle": "What Paladin blocks",
   "helpBlocksBody": "Adult sites, on the whole phone, through a DNS that filters them. On Strong, also the sites you add in Rules, Google SafeSearch in your browsers, and the apps you block.",
   "helpLockBody": "Anything that makes Paladin less strict waits the time lock: unblocking, switching something off, pausing. Making it stricter works at once. Change the time lock in Rules.",
-  "helpPendingBody": "Everything that's waiting is listed there with the time left. Cancel anything before it happens. When an app or a pause is ready, tap Do it.",
+  "helpPendingBody": "Everything that's waiting is listed there with the time left. Cancel anything before it happens. When its time comes, it happens by itself and you get a notification.",
   "helpPauseTitle": "Pause and remove",
   "helpPauseBody": "Pause Paladin in More. Once it's paused, Home shows Remove Paladin. Turning everything back on works at once.",
   "helpAppsBody": "Block new apps keeps new apps hidden until you unblock them. Protected apps can't be uninstalled or reset. Allowed apps are never blocked as new, and while the adult filter is on, VPN apps and some browsers need to be allowed. These need Strong.",
@@ -873,7 +873,7 @@
       }
     }
   },
-  "rPauseWaiting": "Pause is waiting, ready in {time}. Then start it from Pending.",
+  "rPauseWaiting": "Pause is waiting, ready in {time}. It starts by itself and tells you.",
   "@rPauseWaiting": {
     "placeholders": {
       "time": {

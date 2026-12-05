@@ -797,7 +797,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String addOwnWaits(String time) {
-    return 'الإقران ينتظر $time أولًا. اطلب على الهاتفين، ثم اضغط «نفّذ» في «قيد الانتظار» عندما يجهز.';
+    return 'الإقران ينتظر $time أولًا. اطلب على الهاتفين، وسيُفتح الإقران تلقائيًا عندما يجهز.';
   }
 
   @override
@@ -1086,7 +1086,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'كل ما يجعل Paladin أقل صرامة ينتظر القفل الزمني: رفع الحظر، أو إيقاف شيء، أو الإيقاف المؤقت. أما جعله أكثر صرامة فيعمل فورًا. غيّر القفل الزمني من «القواعد».';
 
   @override
-  String get helpPendingBody => 'كل ما ينتظر مذكور هناك مع الوقت المتبقي. ألغِ أي شيء قبل حدوثه. عندما يجهز تطبيق أو إيقاف مؤقت، اضغط «نفّذ».';
+  String get helpPendingBody => 'كل ما ينتظر مذكور هناك مع الوقت المتبقي. ألغِ أي شيء قبل حدوثه. عندما يحين وقته، يحدث تلقائيًا ويصلك إشعار.';
 
   @override
   String get helpPauseTitle => 'الإيقاف المؤقت والإزالة';
@@ -1336,7 +1336,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String rPauseWaiting(String time) {
-    return 'الإيقاف المؤقت قيد الانتظار، جاهز بعد $time. ثم ابدأه من قائمة الانتظار.';
+    return 'الإيقاف المؤقت قيد الانتظار، جاهز بعد $time. سيبدأ تلقائيًا ويُعلمك.';
   }
 
   @override

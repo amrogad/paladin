@@ -784,7 +784,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String addOwnWaits(String time) {
-    return 'Pairing waits $time first. Ask on both phones, then tap Do it in Pending when it\'s ready.';
+    return 'Pairing waits $time first. Ask on both phones; pairing opens by itself when it\'s ready.';
   }
 
   @override
@@ -1038,7 +1038,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpPendingBody =>
-      'Everything that\'s waiting is listed there with the time left. Cancel anything before it happens. When an app or a pause is ready, tap Do it.';
+      'Everything that\'s waiting is listed there with the time left. Cancel anything before it happens. When its time comes, it happens by itself and you get a notification.';
 
   @override
   String get helpPauseTitle => 'Pause and remove';
@@ -1290,7 +1290,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rPauseWaiting(String time) {
-    return 'Pause is waiting, ready in $time. Then start it from Pending.';
+    return 'Pause is waiting, ready in $time. It starts by itself and tells you.';
   }
 
   @override

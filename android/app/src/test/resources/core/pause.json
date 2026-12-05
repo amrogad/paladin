@@ -29,7 +29,7 @@
       "at": 1794823200,
       "cmd": "pause",
       "parent": false,
-      "reply": "Pause is waiting, ready in 1 day. Then start it from Pending."
+      "reply": "Pause is waiting, ready in 1 day. It starts by itself."
     },
     {
       "arg": "",
@@ -120,7 +120,7 @@
       "at": 1794909800,
       "cmd": "pause",
       "parent": false,
-      "reply": "Pause is waiting, ready in 1 day. Then start it from Pending."
+      "reply": "Pause is waiting, ready in 1 day. It starts by itself."
     },
     {
       "arg": "",
@@ -134,7 +134,7 @@
       "at": 1795082800,
       "cmd": "pause",
       "parent": false,
-      "reply": "Pause is waiting, ready in 1 day. Then start it from Pending."
+      "reply": "Pause is waiting, ready in 1 day. It starts by itself."
     },
     {
       "arg": "qf98",

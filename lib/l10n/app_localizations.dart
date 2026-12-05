@@ -1555,7 +1555,7 @@ abstract class AppLocalizations {
   /// No description provided for @addOwnWaits.
   ///
   /// In en, this message translates to:
-  /// **'Pairing waits {time} first. Ask on both phones, then tap Do it in Pending when it\'s ready.'**
+  /// **'Pairing waits {time} first. Ask on both phones; pairing opens by itself when it\'s ready.'**
   String addOwnWaits(String time);
 
   /// No description provided for @addOwnAsk.
@@ -1963,7 +1963,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpPendingBody.
   ///
   /// In en, this message translates to:
-  /// **'Everything that\'s waiting is listed there with the time left. Cancel anything before it happens. When an app or a pause is ready, tap Do it.'**
+  /// **'Everything that\'s waiting is listed there with the time left. Cancel anything before it happens. When its time comes, it happens by itself and you get a notification.'**
   String get helpPendingBody;
 
   /// No description provided for @helpPauseTitle.
@@ -2353,7 +2353,7 @@ abstract class AppLocalizations {
   /// No description provided for @rPauseWaiting.
   ///
   /// In en, this message translates to:
-  /// **'Pause is waiting, ready in {time}. Then start it from Pending.'**
+  /// **'Pause is waiting, ready in {time}. It starts by itself and tells you.'**
   String rPauseWaiting(String time);
 
   /// No description provided for @rNotYetReady.
