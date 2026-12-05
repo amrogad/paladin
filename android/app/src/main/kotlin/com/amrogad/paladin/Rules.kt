@@ -1,6 +1,7 @@
 package com.amrogad.paladin
 
 import android.content.Context
+import com.amrogad.paladin.core.RULE_MAX_HOURS
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
@@ -435,11 +436,14 @@ data class Rules(
             return reply.replace("Then run it with 'go ", "Then tap Do it (").replace("'.", ").")
         }
 
-        /** Removing works only while paused: the pause already waited the time lock, so it goes at once. A parent's
-         *  phone protects nothing, so it can go any time. */
+        /** Removing works only while paused: the pause already waited the time lock, so it goes at once, unless a
+         *  block stays on during pauses: then removing waits the longest of those, so it can't free them early. A
+         *  parent's phone protects nothing, so it can go any time. */
         fun remove(c: Context, pin: String?): String {
             if (!parent(c) && !Core.view(c).optBoolean("paused", false)) return "Pause Paladin first. Once it's paused, you can remove it."
             needPin(c, pin)?.let { return it }
+            val kept = if (parent(c) || child(c)) 0L else Guard.keptRules(c).values.maxOrNull()?.coerceAtMost(RULE_MAX_HOURS) ?: 0L
+            if (kept > 0) gate(c, "remove", "", pin, kept * HOUR)?.let { return it }
             if (Guard.owner(c)) Guard.remove(c) else Standard.release(c)
             val notes = if (Notes.any(c)) " Uninstalling deletes your locked notes, so open any you still need first." else ""
             return "Paladin stopped protecting this phone. You can uninstall it now.$notes"
@@ -454,9 +458,6 @@ data class Rules(
             return Guard.allow(c, pkg)
         }
 
-        /** One of the person's own rules, like ("app:snapchat", "7d") or ("site:example.com", "never"). Kept in
-         *  the shared rules, so paired devices follow it too. A new or longer rule applies now; removing or
-         *  shortening one waits as long as the rule itself, or needs the parent PIN on a child's phone. */
         /** Rules made before a rule could choose: they stay on during a pause, the stricter reading. Once. */
         fun keepOldRules(c: Context) {
             val p = Guard.prefs(c)
@@ -467,7 +468,10 @@ data class Rules(
             p.edit().putBoolean("keep_fix", true).commit()
         }
 
-        /** [keep]: the rule stays on during a pause, and only its own unblock (its own wait) lifts it. Without it, a
+        /** One of the person's own rules, like ("app:snapchat", "7d") or ("site:example.com", "never"). Kept in
+         *  the shared rules, so paired devices follow it too. A new or longer rule applies now; removing or
+         *  shortening one waits as long as the rule itself, or needs the parent PIN on a child's phone.
+         *  [keep]: the rule stays on during a pause, and only its own unblock (its own wait) lifts it. Without it, a
          *  pause lifts the rule along with everything else. */
         fun rule(c: Context, name: String, wait: String, pin: String?, keep: Boolean = false): String {
             val parentOk = child(c) && pinOk(c, pin)
@@ -580,6 +584,7 @@ data class Rules(
                         "Done."
                     }
                     "remove" -> {
+                        if (!parent(c) && !Core.view(c).optBoolean("paused", false)) return "Pause Paladin first. Once it's paused, you can remove it."
                         if (Guard.owner(c)) Guard.remove(c) else Standard.release(c)
                         "Paladin stopped protecting this phone. You can uninstall it now."
                     }
