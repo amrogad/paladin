@@ -24,7 +24,7 @@ class MainActivity : FlutterActivity() {
         private const val ADMIN = 42
         private const val ISSUES = "https://github.com/amrogad/paladin/issues/new/choose"
         /** Calls that can hide or show apps, which may take seconds: they run in order, off the main thread. */
-        private val SLOW = setOf("trust", "untrust", "change", "resume", "pause", "remove", "ask", "rule", "go", "cancel", "stopProtecting")
+        private val SLOW = setOf("allowList", "unlist", "change", "resume", "pause", "remove", "ask", "rule", "go", "cancel", "stopProtecting")
         private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
     }
 
@@ -182,6 +182,7 @@ class MainActivity : FlutterActivity() {
                             dnsFilter = call.argument<Boolean>("dnsFilter") ?: true,
                             delayMinutes = call.argument<Int>("delayMinutes") ?: (24 * 60),
                             protectedApps = call.argument<List<String>>("protectedApps") ?: emptyList(),
+                            dnsHost = call.argument<String>("dnsHost")?.trim()?.lowercase() ?: Dns.RECOMMENDED,
                         )
                         // Setting up hides apps one by one, which can take longer than the screen may wait.
                         val main = android.os.Handler(android.os.Looper.getMainLooper())
@@ -204,8 +205,8 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun slow(c: android.content.Context, call: io.flutter.plugin.common.MethodCall, pin: String?): Any? = when (call.method) {
-        "trust" -> Guard.trust(c, call.argument<String>("pkg")!!)
-        "untrust" -> Guard.untrust(c, call.argument<String>("pkg")!!)
+        "allowList" -> Rules.allowApp(c, call.argument<String>("pkg")!!, pin)
+        "unlist" -> Guard.listRemove(c, call.argument<String>("pkg")!!)
         "change" -> Rules.change(c, call.argument<String>("key")!!, call.argument<String>("value")!!, pin)
         "resume" -> Rules.resume(c)
         "pause" -> Rules.pause(c, pin)

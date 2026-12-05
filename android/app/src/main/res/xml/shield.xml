@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The browsers are added to packageNames when the service starts (Shield.watch). -->
+<!-- Standard only: Settings screens that would switch Paladin off, and Android's Private DNS choice. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeWindowsChanged"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
-    android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows"
     android:canRetrieveWindowContent="true"
     android:notificationTimeout="300"
     android:packageNames="com.android.settings,com.miui.securitycenter,com.samsung.android.lool,com.google.android.packageinstaller,com.android.packageinstaller,com.miui.packageinstaller"

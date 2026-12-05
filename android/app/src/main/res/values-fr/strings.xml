@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="shield_description">Le filtre de sites de Paladin. Il lit la barre d\'adresse de tes navigateurs et couvre d\'une page de blocage les sites et recherches pour adultes, ainsi que les sites et mots de tes propres règles. En configuration Standard, il quitte aussi un écran de Paramètres qui désactiverait Paladin. Tout est vérifié sur ce téléphone : rien n\'est enregistré ni envoyé, et il ne lit jamais les pages elles-mêmes ni les autres apps.</string>
-    <string name="page_blocked">Paladin a bloqué cette page.</string>
-    <string name="block_hint">Reviens en arrière ou ouvre une autre adresse.</string>
-    <string name="block_back">Retour</string>
+    <string name="shield_description">La garde de Paladin en configuration Standard. Elle quitte un écran de Paramètres qui désactiverait Paladin, et le choix du DNS privé d\'Android une fois réglé sur ton filtre. Elle ne lit que ces écrans de Paramètres : rien n\'est enregistré ni envoyé, et elle ne lit jamais ta navigation ni les autres apps.</string>
     <string name="settings_blocked">Désactiver Paladin attend ton verrou temporel. Mets-le en pause dans Paladin.</string>
     <string name="guard_channel">Garde</string>
     <string name="guard_on">Paladin est actif</string>
@@ -13,4 +10,8 @@
     <string name="settings_blocked_child">Désactiver Paladin demande le code parental.</string>
     <string name="admin_waits_child">Retirer Paladin demande le code parental.</string>
     <string name="admin_explain">Pour que Paladin ne soit pas désinstallé sur un coup de tête. Pour le retirer, mets-le d’abord en pause dans Paladin.</string>
+    <string name="dns_locked">Le DNS privé est le filtre adulte de Paladin. Pour le changer, mets d\'abord Paladin en pause.</string>
+    <string name="network_channel">Réseau</string>
+    <string name="network_blocks_filter">Ce réseau bloque le filtre de Paladin</string>
+    <string name="network_blocks_filter_body">Le filtre adulte de Paladin utilise le DNS privé, et ce réseau le bloque : les sites ne chargeront pas ici. Utilise un autre Wi-Fi ou les données mobiles.</string>
 </resources>

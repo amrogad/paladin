@@ -22,11 +22,13 @@ data class Rules(
     val delayMinutes: Int = 24 * 60,
     val protectedApps: List<String> = listOf(Guard.BROWSER, "org.cygnusx1.continuum"),
     val setupDone: Boolean = false,
+    /** The filtering DNS the phone's Private DNS points at while the adult filter is on. */
+    val dnsHost: String = Dns.RECOMMENDED,
 ) {
     fun json(): JSONObject = JSONObject()
         .put("mode", mode).put("blockInstalls", blockInstalls).put("dnsFilter", dnsFilter)
         .put("delayMinutes", delayMinutes)
-        .put("protectedApps", JSONArray(protectedApps)).put("setupDone", setupDone)
+        .put("protectedApps", JSONArray(protectedApps)).put("setupDone", setupDone).put("dnsHost", dnsHost)
 
     companion object {
         private const val MINUTE = 60 * 1000L
@@ -54,7 +56,17 @@ data class Rules(
                 delayMinutes = if (o.has("delayMinutes")) o.optInt("delayMinutes", 24 * 60) else o.optInt("delayHours", 24) * 60,
                 protectedApps = (0 until apps.length()).map { apps.getString(it) },
                 setupDone = o.optBoolean("setupDone", false),
+                dnsHost = o.optString("dnsHost", "").takeIf { Dns.valid(it) } ?: Dns.RECOMMENDED,
             )
+        }
+
+        /** 0.8.0 builds set the owner's own Private DNS over adb, outside the rules. That host becomes the
+         *  phone's DNS filter, once. */
+        fun takeOwnDns(c: Context) {
+            val p = Guard.prefs(c)
+            val host = p.getString("own_dns", null) ?: return
+            if (Dns.valid(host)) save(c, load(c).copy(dnsHost = host))
+            p.edit().remove("own_dns").remove("own_dns_apps").commit()
         }
 
         fun save(c: Context, r: Rules) = Guard.prefs(c).edit().putString("rules", r.json().toString()).commit()
@@ -98,6 +110,7 @@ data class Rules(
 
         fun finishSetup(c: Context, chosen: Rules, pin: String?): String {
             if (load(c).setupDone) return "Paladin is already set up."
+            if (!Dns.valid(chosen.dnsHost)) return "That isn't a DNS address. It looks like dns.example.com."
             if (chosen.mode == "child") {
                 if (pin == null || pin.length < 4) return "Choose a PIN of at least 4 digits."
                 setPin(c, pin)
@@ -247,14 +260,14 @@ data class Rules(
                     "delayMinutes" to 0,
                 ),
                 "protected" to texts(s.optJSONArray("protect")).map(::app),
-                "trusted" to emptyList<Any>(),
-                "customRules" to rules.keys().asSequence().sorted().map { k ->
+                "allowList" to emptyList<Any>(),
+                "customRules" to rules.keys().asSequence().filter { !it.startsWith("word:") }.sorted().map { k ->
                     val (kind, name) = k.split(":", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
                     mapOf("kind" to kind, "name" to name, "hours" to rules.optLong(k), "label" to ruleLabel(kind, name) { labels[it] ?: AppNames.guess(it) })
                 }.toList(),
                 // An allow sent from here shows at once, before the child's phone reports back.
                 "blocked" to (report?.optJSONArray("blocked")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) } } ?: emptyList())
-                    .filter { it.optString("pkg") !in allowed }.map { app(it.optString("pkg")) + ("ruled" to it.optBoolean("ruled")) + ("browser" to Guard.browser(it.optString("pkg"))) },
+                    .filter { it.optString("pkg") !in allowed }.map { app(it.optString("pkg")) + ("ruled" to it.optBoolean("ruled")) + ("browser" to it.optBoolean("browser")) + ("vpn" to it.optBoolean("vpn")) },
                 "notesBroken" to false,
                 "notes" to emptyList<Any>(),
                 "requests" to emptyList<Any>(),
@@ -370,20 +383,25 @@ data class Rules(
                 return forPhone(reply)
             }
             val r = load(c)
+            val host = value.trim().lowercase()
+            if (key == "dnsHost" && !Dns.valid(host)) return "That isn't a DNS address. It looks like dns.example.com."
             val next = when (key) {
                 "blockInstalls" -> r.copy(blockInstalls = value.toBoolean())
                 "protect" -> r.copy(protectedApps = (r.protectedApps + value).distinct())
                 "unprotect" -> r.copy(protectedApps = r.protectedApps - value)
+                "dnsHost" -> r.copy(dnsHost = host)
                 else -> return "Unknown setting."
             }
             if (next == r) return "Nothing to change."
-            val loosens = (r.blockInstalls && !next.blockInstalls) || r.protectedApps.any { it !in next.protectedApps }
-            if (loosens) gate(c, "setting", "$key=$value", pin)?.let { return it }
+            // Paladin can't tell whether another DNS filters as well, so any change waits.
+            val loosens = (r.blockInstalls && !next.blockInstalls) || r.protectedApps.any { it !in next.protectedApps } || key == "dnsHost"
+            if (loosens) gate(c, "setting", "$key=${if (key == "dnsHost") host else value}", pin)?.let { return it }
             save(c, next)
             Guard.apply(c)
             return when (key) {
                 "blockInstalls" -> if (next.blockInstalls) "New apps are blocked until you allow them." else "New apps aren't blocked any more."
                 "protect" -> "${Guard.label(c, value)} is protected."
+                "dnsHost" -> "The DNS filter is $host now."
                 else -> "${Guard.label(c, value)} is no longer protected."
             }
         }
@@ -410,6 +428,7 @@ data class Rules(
             val next = when (key) {
                 "blockInstalls" -> r.copy(blockInstalls = value.toBoolean())
                 "unprotect" -> r.copy(protectedApps = r.protectedApps - value)
+                "dnsHost" -> if (Dns.valid(value)) r.copy(dnsHost = value) else r
                 else -> r
             }
             save(c, next)
@@ -458,6 +477,17 @@ data class Rules(
             return Guard.allow(c, pkg)
         }
 
+        /** Puts an app on the allowed list. An app that's on the phone and allowed goes on at once; one that's
+         *  blocked, or not installed yet, waits like unblocking it (once), since it will pass the moment it lands. */
+        fun allowApp(c: Context, pkg: String, pin: String?): String {
+            if (Guard.listAddsNothingNow(c, pkg)) return Guard.listAdd(c, pkg)
+            val hours = Guard.ruleHours(c, pkg)
+            if (hours >= Guard.NEVER) return "No. Your own rule says ${Guard.label(c, pkg)} never unblocks."
+            val wait = if (hours > 0) maxOf(hours * HOUR, delayMinutes(c) * MINUTE) else null
+            gate(c, "allowlist", pkg, pin, wait)?.let { return it }
+            return Guard.listAdd(c, pkg)
+        }
+
         /** Rules made before a rule could choose: they stay on during a pause, the stricter reading. Once. */
         fun keepOldRules(c: Context) {
             val p = Guard.prefs(c)
@@ -480,7 +510,7 @@ data class Rules(
             // Keeping a rule through pauses is stricter, so it applies at once.
             if (keep && wait.trim() != "off" && !child(c)) Core.run(c, "set", "keep:${name.trim()} on", parentOk)
             Guard.apply(c)
-            // Without device owner Paladin can't hide apps; sites and words it blocks in the browser either way.
+            // Without device owner Paladin can't hide apps or hand browsers their blocked sites.
             return if (Guard.owner(c) || !name.trim().startsWith("app:")) reply else "$reply On this phone's setup, app rules follow your other devices but can't block apps here."
         }
 
@@ -534,19 +564,19 @@ data class Rules(
          *  (not adult means instant). Browsers and apps under the person's own rules still wait. */
         private const val APPROVE_HASH = "90b1ca3b5704bc57fd9141204015271d8a66e4570b95bedeb6b9003b54f8cfb4"
 
-        fun approve(c: Context, pkg: String, key: String): String {
+        fun approve(c: Context, pkg: String, key: String, list: Boolean = false): String {
             val h = MessageDigest.getInstance("SHA-256").digest(key.toByteArray()).joinToString("") { "%02x".format(it) }
             if (h != APPROVE_HASH) return "Wrong key."
-            if (Guard.browser(pkg)) return "A browser waits the time lock."
+            if (Guard.browser(c, pkg)) return "A browser waits the time lock."
             // An allow for an app that isn't there yet gets tidied away before it's installed.
             if (!Guard.installed(c, pkg)) return "Install ${Guard.label(c, pkg)} first, then it can be approved."
             if (Guard.ruleHours(c, pkg) > 0) return "Your own rule covers ${Guard.label(c, pkg)}, so it waits."
             val all = requests(c)
             for (i in 0 until all.length()) {
                 val r = all.getJSONObject(i)
-                if (r.optString("kind", "app") == "app" && r.optString("arg", r.optString("pkg")) == pkg) cancelLocal(c, r.getInt("id"))
+                if (r.optString("kind", "app") in setOf("app", "allowlist") && r.optString("arg", r.optString("pkg")) == pkg) cancelLocal(c, r.getInt("id"))
             }
-            return Guard.allow(c, pkg)
+            return if (list) Guard.listAdd(c, pkg) else Guard.allow(c, pkg)
         }
 
         /** Number ids are the phone's own requests; short ids starting with a letter belong to the shared rules. */
@@ -574,10 +604,11 @@ data class Rules(
                     return "That request sat ready for over a day, so it lapsed. Ask again if you still want it."
                 }
                 val arg = r.optString("arg", r.optString("pkg"))
-                if (r.optString("kind", "app") == "app") heldByRule(c, r, arg)?.let { return it }
+                if (r.optString("kind", "app") in setOf("app", "allowlist")) heldByRule(c, r, arg)?.let { return it }
                 cancelLocal(c, n)
                 return when (r.optString("kind", "app")) {
                     "app" -> Guard.allow(c, arg)
+                    "allowlist" -> Guard.listAdd(c, arg)
                     "setting" -> {
                         applySetting(c, arg)
                         Guard.apply(c)
@@ -645,7 +676,9 @@ data class Rules(
          *  as that rule rather than twice. */
         private fun blockedApps(c: Context): List<Map<String, Any>> {
             val rules = Guard.customRules(c)
-            return Guard.set(c, "blocked").sorted().map { mapOf("pkg" to it, "label" to Guard.label(c, it), "ruled" to (Guard.ruleHours(c, it, rules) > 0), "browser" to Guard.browser(it)) }
+            return Guard.set(c, "blocked").sorted().map {
+                mapOf("pkg" to it, "label" to Guard.label(c, it), "ruled" to (Guard.ruleHours(c, it, rules) > 0), "browser" to Guard.browser(c, it), "vpn" to Guard.vpn(c, it))
+            }
         }
 
         /** An app rule picked from the list holds the package name; people see the app's name instead. */
@@ -675,7 +708,7 @@ data class Rules(
                 "group" to group,
                 "paused" to v.optBoolean("paused", false),
                 "siteFilter" to s.optBoolean("site_filter", true),
-                "rules" to rules.keys().asSequence().sorted().map { k ->
+                "rules" to rules.keys().asSequence().filter { !it.startsWith("word:") }.sorted().map { k ->
                     val (kind, name) = k.split(":", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
                     mapOf("kind" to kind, "name" to name, "hours" to rules.optLong(k))
                 }.toList(),
@@ -686,6 +719,7 @@ data class Rules(
             val arg = r.optString("arg", r.optString("pkg"))
             return when (r.optString("kind", "app")) {
                 "app" -> "Unblock ${Guard.label(c, arg)}"
+                "allowlist" -> "Add ${Guard.label(c, arg)} to your allowed list"
                 "remove" -> "Remove Paladin"
                 "pair" -> "Pair another phone of yours"
                 "setting" -> {
@@ -693,6 +727,7 @@ data class Rules(
                     when (key) {
                         "blockInstalls" -> if (value == "false") "Stop blocking new apps" else "Block new apps"
                         "unprotect" -> "Stop protecting ${Guard.label(c, value)}"
+                        "dnsHost" -> "Use $value as the DNS filter"
                         else -> arg
                     }
                 }
@@ -706,8 +741,8 @@ data class Rules(
             if (parent(c)) return out
             if (!Guard.owner(c)) return Standard.problems(c, v)
             if (v.optBoolean("off", false)) return out
-            // First, since Home shows the first problem with a button to fix it.
-            if (siteFilterOn(c) && !Shield.enabled(c)) out += "The site filter is off, so browsers are hidden until it's back on."
+            val host = Dns.wanted(c)
+            if (host != null && Dns.online(c) && !Dns.matches(c)) out += "Private DNS isn't on $host yet, so adult sites aren't filtered. Paladin keeps trying; if this stays, check the address in Rules."
             if (v.optBoolean("broken", false)) out += "Paladin's shared rules didn't open, so it uses its strictest settings until they do."
             if (!Guard.watchRunning()) out += "Paladin's guard isn't running. It restarts by itself within 15 minutes, or when you reopen Paladin."
             return out
@@ -735,9 +770,8 @@ data class Rules(
                 "owner" to Guard.owner(c),
                 "tier" to if (Guard.owner(c)) "strong" else "standard",
                 "standard" to Standard.state(c),
-                // The filter is needed but Android's accessibility setting for it is off. On Standard it also guards
-                // Settings, so it's needed even with the adult filter off.
-                "shieldOff" to (!parent(c) && !v.optBoolean("off", false) && !Standard.released(c) && !Shield.enabled(c) && (!Guard.owner(c) || s.optBoolean("site_filter", true))),
+                // Standard only: the guard that keeps Settings from switching Paladin off is off in Android's settings.
+                "shieldOff" to (!parent(c) && !Guard.owner(c) && !v.optBoolean("off", false) && !Standard.released(c) && !Shield.enabled(c)),
                 "setupDone" to r.setupDone,
                 "mode" to r.mode,
                 "on" to !v.optBoolean("off", false),
@@ -754,9 +788,10 @@ data class Rules(
                     "blockInstalls" to blockInstalls(c),
                     "dnsFilter" to s.optBoolean("site_filter", true),
                     "delayMinutes" to (if (s.has("delay_minutes")) s.optInt("delay_minutes", 24 * 60) else s.optInt("delay_hours", 24) * 60),
+                    "dnsHost" to r.dnsHost,
                 ),
                 "protected" to protectedApps(c).map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
-                "trusted" to Guard.trustedApps(c).map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
+                "allowList" to Guard.allowList(c).map { mapOf("pkg" to it, "label" to Guard.label(c, it), "installed" to Guard.installed(c, it)) },
                 "customRules" to Guard.keptRules(c).keys.let { kept ->
                     Guard.customRules(c).toSortedMap().map { (k, h) ->
                         val (kind, name) = k.split(":", limit = 2).let { it[0] to it.getOrElse(1) { "" } }

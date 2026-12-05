@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="shield_description">Paladin\'s site filter. It reads the address bar of your browsers and covers adult sites and searches, and the sites and words in your own rules, with a blocked page. On the Standard setup it also steps back from a Settings screen that would switch Paladin off. Everything is checked on this phone: nothing is saved or sent, and it never reads the pages themselves or other apps.</string>
-    <string name="page_blocked">Paladin blocked this page.</string>
-    <string name="block_hint">Go back, or open another address.</string>
-    <string name="block_back">Go back</string>
+    <string name="shield_description">Paladin\'s guard on the Standard setup. It steps back from a Settings screen that would switch Paladin off, and from Android\'s Private DNS choice once it\'s set to your filter. It reads only those Settings screens: nothing is saved or sent, and it never reads your browsing or other apps.</string>
     <string name="settings_blocked">Switching Paladin off waits your time lock. Pause it in Paladin.</string>
     <string name="guard_channel">Guard</string>
     <string name="guard_on">Paladin is on</string>
@@ -13,4 +10,8 @@
     <string name="settings_blocked_child">Switching Paladin off needs the parent PIN.</string>
     <string name="admin_waits_child">Removing Paladin needs the parent PIN.</string>
     <string name="admin_explain">So Paladin can\'t be uninstalled on a whim. To remove it, pause it in Paladin first.</string>
+    <string name="dns_locked">Private DNS is Paladin\'s adult filter. To change it, pause Paladin first.</string>
+    <string name="network_channel">Network</string>
+    <string name="network_blocks_filter">This network blocks Paladin\'s filter</string>
+    <string name="network_blocks_filter_body">Paladin\'s adult filter uses Private DNS, which this network blocks, so websites won\'t load on it. Use another Wi-Fi or mobile data.</string>
 </resources>

@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="shield_description">El filtro de sitios de Paladin. Lee la barra de direcciones de tus navegadores y tapa con una página de bloqueo los sitios y búsquedas para adultos, y los sitios y palabras de tus propias reglas. En la configuración Estándar también sale de una pantalla de Ajustes que apagaría Paladin. Todo se comprueba en este teléfono: no se guarda ni se envía nada, y nunca lee las páginas en sí ni otras apps.</string>
-    <string name="page_blocked">Paladin bloqueó esta página.</string>
-    <string name="block_hint">Vuelve atrás o abre otra dirección.</string>
-    <string name="block_back">Volver</string>
+    <string name="shield_description">La guardia de Paladin en la configuración Estándar. Sale de una pantalla de Ajustes que apagaría Paladin, y de la opción de DNS privado de Android cuando ya apunta a tu filtro. Solo lee esas pantallas de Ajustes: no se guarda ni se envía nada, y nunca lee lo que navegas ni otras apps.</string>
     <string name="settings_blocked">Apagar Paladin espera tu bloqueo temporal. Ponlo en pausa en Paladin.</string>
     <string name="guard_channel">Guardia</string>
     <string name="guard_on">Paladin está activo</string>
@@ -13,4 +10,8 @@
     <string name="settings_blocked_child">Apagar Paladin necesita el PIN parental.</string>
     <string name="admin_waits_child">Quitar Paladin necesita el PIN parental.</string>
     <string name="admin_explain">Para que Paladin no se desinstale en un impulso. Para quitarlo, primero ponlo en pausa en Paladin.</string>
+    <string name="dns_locked">El DNS privado es el filtro para adultos de Paladin. Para cambiarlo, pon Paladin en pausa primero.</string>
+    <string name="network_channel">Red</string>
+    <string name="network_blocks_filter">Esta red bloquea el filtro de Paladin</string>
+    <string name="network_blocks_filter_body">El filtro para adultos de Paladin usa DNS privado y esta red lo bloquea, así que las webs no cargarán en ella. Usa otra Wi-Fi o los datos móviles.</string>
 </resources>

@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="shield_description">فلتر المواقع في Paladin. يقرأ شريط العنوان في متصفحاتك ويغطي مواقع البالغين وعمليات البحث عنها، والمواقع والكلمات في قواعدك، بصفحة محظورة. في الإعداد العادي يرجع أيضًا من أي شاشة إعدادات قد تعطّل Paladin. يتم كل الفحص على هذا الهاتف: لا يُحفظ شيء ولا يُرسل، ولا يقرأ الصفحات نفسها ولا التطبيقات الأخرى أبدًا.</string>
-    <string name="page_blocked">حظر Paladin هذه الصفحة.</string>
-    <string name="block_hint">ارجع، أو افتح عنوانًا آخر.</string>
-    <string name="block_back">رجوع</string>
+    <string name="shield_description">حارس Paladin في الإعداد العادي. يرجع من أي شاشة إعدادات قد تعطّل Paladin، ومن اختيار DNS الخاص في أندرويد بعد ضبطه على فلترك. لا يقرأ إلا شاشات الإعدادات هذه: لا يُحفظ شيء ولا يُرسل، ولا يقرأ تصفحك ولا التطبيقات الأخرى أبدًا.</string>
     <string name="settings_blocked">إيقاف Paladin ينتظر قفلك الزمني. أوقفه مؤقتًا من داخل Paladin.</string>
     <string name="guard_channel">الحارس</string>
     <string name="guard_on">Paladin مفعّل</string>
@@ -13,4 +10,8 @@
     <string name="settings_blocked_child">إيقاف Paladin يحتاج إلى رمز PIN للوالدين.</string>
     <string name="admin_waits_child">إزالة Paladin تحتاج إلى رمز PIN للوالدين.</string>
     <string name="admin_explain">حتى لا يُلغى تثبيت Paladin في لحظة ضعف. لإزالته، أوقفه مؤقتًا من Paladin أولًا.</string>
+    <string name="dns_locked">DNS الخاص هو فلتر البالغين في Paladin. لتغييره، أوقف Paladin مؤقتًا أولًا.</string>
+    <string name="network_channel">الشبكة</string>
+    <string name="network_blocks_filter">هذه الشبكة تحظر فلتر Paladin</string>
+    <string name="network_blocks_filter_body">فلتر البالغين في Paladin يستخدم DNS الخاص، وهذه الشبكة تحظره، لذلك لن تفتح المواقع عليها. استخدم شبكة Wi-Fi أخرى أو بيانات الجوال.</string>
 </resources>

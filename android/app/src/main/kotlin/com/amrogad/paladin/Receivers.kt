@@ -26,8 +26,9 @@ class Boot : BroadcastReceiver() {
  *  can't stay on because the guard died. */
 class Tick : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
+        // Standard: the guard comes back if it was killed.
         if (!Guard.owner(c)) {
-            Standard.apply(c)
+            Guard.setup(c)
             return
         }
         try {
@@ -63,13 +64,15 @@ class Control : BroadcastReceiver() {
         val pkg = i.getStringExtra("pkg")
         val out = when {
             cmd == "allow" && pkg != null -> Rules.askApp(c, pkg, null)
-            cmd == "approve" && pkg != null && i.getStringExtra("key") != null -> Rules.approve(c, pkg, i.getStringExtra("key")!!)
+            cmd == "approve" && pkg != null && i.getStringExtra("key") != null ->
+                Rules.approve(c, pkg, i.getStringExtra("key")!!, i.getBooleanExtra("list", false))
+            cmd == "list" && pkg != null -> Rules.allowApp(c, pkg, null)
             cmd == "disallow" && pkg != null -> Guard.disallow(c, pkg)
             cmd == "rule" && i.getStringExtra("name") != null && i.getStringExtra("wait") != null ->
                 Rules.rule(c, i.getStringExtra("name")!!, i.getStringExtra("wait")!!, null)
             cmd == "swap" && pkg != null && i.getStringExtra("old") != null ->
                 Rules.swapProtected(c, pkg, i.getStringExtra("old")!!)
-            cmd == "dns" && i.getStringExtra("host") != null -> Guard.setOwnDns(c, i.getStringExtra("host")!!.trim().lowercase())
+            cmd == "dns" && i.getStringExtra("host") != null -> Rules.change(c, "dnsHost", i.getStringExtra("host")!!, null)
             cmd == "setup" -> {
                 Guard.setup(c)
                 Guard.statusText(c)

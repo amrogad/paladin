@@ -7,23 +7,28 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
 import android.os.UserManager
 import android.util.Log
+import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
 
 /** Applies the rules to the phone. It only works while Paladin is the device owner. */
 object Guard {
     const val TAG = "Paladin"
-    /** Browsers other than Quetta. Even when they were on the phone on day one, they stay hidden unless
-     *  allowed through a request that waited. */
+    /** Browsers Paladin can't give its settings to. With the adult filter on, they stay hidden unless allowed
+     *  through a request that waited, even when they were on the phone on day one: their own secure DNS, proxy or
+     *  VPN would go around the filter. Edge takes the settings, but its built-in VPN has none to switch it off. */
     private val OTHER_BROWSERS = setOf(
-        "com.brave.browser", "com.microsoft.emmx", "org.mozilla.firefox", "org.mozilla.firefox_beta", "org.mozilla.fenix",
-        "org.mozilla.focus", "com.opera.browser", "com.opera.mini.native", "com.opera.gx", "com.duckduckgo.mobile.android",
-        "com.kiwibrowser.browser", "com.vivaldi.browser", "org.torproject.torbrowser", "com.UCMobile.intl", "com.uc.browser.en",
-        "mark.via.gp", "com.yandex.browser", "com.cloudmosa.puffinFree", "org.chromium.chrome", "com.ecosia.android",
+        "com.microsoft.emmx", "com.microsoft.emmx.beta", "com.microsoft.emmx.dev", "com.microsoft.emmx.canary", "org.mozilla.firefox", "org.mozilla.firefox_beta", "org.mozilla.fenix", "org.mozilla.focus", "org.mozilla.klar",
+        "org.mozilla.fennec_fdroid", "us.spotco.fennec_dos", "org.ironfoxoss.ironfox", "com.opera.browser", "com.opera.browser.beta",
+        "com.opera.mini.native", "com.opera.gx", "com.duckduckgo.mobile.android", "org.torproject.torbrowser", "com.UCMobile.intl",
+        "com.uc.browser.en", "mark.via.gp", "com.yandex.browser", "com.cloudmosa.puffinFree", "com.ecosia.android",
+        "com.aloha.browser", "com.ghostery.android.ghostery", "com.stoutner.privacybrowser.standard", "acr.browser.lightning",
     )
     /** Reddit apps whose package names don't say "reddit": an app rule for "reddit" covers them too. */
     private val REDDIT_CLIENTS = listOf(
@@ -44,8 +49,6 @@ object Guard {
         "com.google.android.apps.messaging", "com.android.emergency",
     )
     private const val SWEEP = 15 * 60 * 1000L
-    /** The Private DNS filters Paladin set before 0.5.0, so they can be let go. */
-    private val OLD_DNS = setOf("family.dns.mullvad.net", "family.adguard-dns.com")
     const val BROWSER = "net.quetta.browser"
     const val TAILSCALE = "com.tailscale.ipn"
     /** Browsers that ship with phones. They're system apps, so the new-app check skips them; these stay hidden
@@ -54,13 +57,21 @@ object Guard {
         "com.android.chrome", "com.mi.globalbrowser", "com.android.browser", "com.sec.android.app.sbrowser",
         "com.heytap.browser", "com.huawei.browser", "com.hihonor.baidu.browser", "com.opera.browser",
     )
-    /** Browsers whose address bar the site filter reads (Chrome and the browsers built on it). They're treated like any
-     *  other app; other browsers stay hidden unless allowed through a request that waited. */
-    private val FILTERED_BROWSERS = setOf(
-        "com.android.chrome", "org.chromium.chrome", "com.brave.browser", "com.kiwibrowser.browser", "com.vivaldi.browser",
+    /** Browsers that take Paladin's settings through Android's managed configurations, checked in each one's app
+     *  (2026-12-05): their own secure DNS, proxies, VPN and extensions off, Google SafeSearch on, the person's
+     *  blocked sites. They're treated like any other app. */
+    private val MANAGED_BROWSERS = setOf(
+        BROWSER, "com.android.chrome", "com.chrome.beta", "com.chrome.dev", "com.chrome.canary", "org.chromium.chrome",
+        "com.brave.browser", "com.brave.browser_beta", "com.brave.browser_nightly", "com.vivaldi.browser", "com.vivaldi.browser.snapshot",
+        "com.kiwibrowser.browser", "org.cromite.cromite",
     )
-    /** Browsers that older versions gave managed settings to. Paladin's own filter does that work now. */
-    private val CONFIGURED_BROWSERS = listOf(BROWSER, "com.microsoft.emmx")
+    private val BRAVE = setOf("com.brave.browser", "com.brave.browser_beta", "com.brave.browser_nightly")
+    /** Reddit's pages where adult content is switched on, blocked while the adult filter is on. */
+    private val REDDIT_SETTINGS = listOf("reddit.com/settings", "reddit.com/prefs")
+    /** Browsers older versions gave settings to, so removing Paladin clears them too. */
+    private val OLD_CONFIGURED = setOf("com.microsoft.emmx")
+    /** enhanced-h264ify, SponsorBlock and uBlock Origin: the extensions kept in browsers that have them. */
+    private val KEPT_EXTENSIONS = listOf("omkfmpieigblcllmkgbflkikinpkodlk", "mnjggcdmjocbbbhaepdhchncahnbgone", "cjpalhdlnbpafiamejdnhcphjbkeiagm")
 
     @Volatile private var watching = false
     fun watchStarted() { watching = true }
@@ -79,9 +90,8 @@ object Guard {
         Rules.moveChildSettings(c)
         Rules.keepOldRules(c)
         if (!owner(c)) {
-            Standard.apply(c)
             Tick.schedule(c)
-            // The guard keeps Wi-Fi sync listening and points the site filter at each new browser.
+            // The guard keeps Wi-Fi sync listening and checks the Private DNS filter.
             // A parent's phone blocks nothing, so it doesn't keep a guard running.
             val r = Rules.load(c)
             if (r.setupDone && r.mode != "parent" && !Standard.released(c)) {
@@ -104,11 +114,7 @@ object Guard {
         pruneAllowed(c)
         val d = dpm(c)
         d.setShortSupportMessage(admin(c), c.getString(R.string.short_support))
-        if (!prefs(c).getBoolean("browser_config_gone", false)) {
-            CONFIGURED_BROWSERS.forEach { d.setApplicationRestrictions(admin(c), it, Bundle()) }
-            prefs(c).edit().putBoolean("browser_config_gone", true).commit()
-        }
-        releaseDns(c)
+        Rules.takeOwnDns(c)
         // The time lock counts on the clock, so the date and time can't be changed by hand.
         d.addUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_DATE_TIME)
         // A factory reset would remove Paladin without the 24-hour wait that removing it takes.
@@ -136,18 +142,6 @@ object Guard {
         apply(c)
         c.startForegroundService(Intent(c, Watch::class.java))
         Tick.schedule(c)
-    }
-
-    /** Before 0.5.0 the site filter was Private DNS, locked, with VPN setup locked too and Tailscale kept off
-     *  DNS. Paladin now reads browser addresses itself, so all of that is let go, once. */
-    private fun releaseDns(c: Context) {
-        if (prefs(c).getBoolean("dns_released", false)) return
-        val d = dpm(c)
-        if (d.getGlobalPrivateDnsHost(admin(c)) in OLD_DNS) d.setGlobalPrivateDnsModeOpportunistic(admin(c))
-        d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
-        d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_VPN)
-        d.setApplicationRestrictions(admin(c), TAILSCALE, Bundle())
-        prefs(c).edit().putBoolean("dns_released", true).commit()
     }
 
     /** The Strong-tier restrictions beyond the clock and factory reset. */
@@ -185,11 +179,7 @@ object Guard {
     /** Puts the phone in line with the current rules: everything on, or everything off during a pass or pause. */
     @Synchronized
     fun apply(c: Context) {
-        Shield.changed()
-        if (!owner(c)) {
-            Standard.apply(c)
-            return
-        }
+        if (!owner(c)) return
         // Made owner over adb, Android tells Paladin it's an admin before it's the owner, so the owner setup
         // (the apps already on the phone, the factory reset lock) can be missed. It runs here instead.
         if (!prefs(c).getBoolean("baseline", false)) {
@@ -204,21 +194,24 @@ object Guard {
         (wasProtected - protectedApps.toSet()).forEach { d.setUninstallBlocked(admin(c), it, false) }
         protectedApps.forEach { d.setUninstallBlocked(admin(c), it, true) }
         prefs(c).edit().putStringSet("uninstall_blocked", protectedApps.toSet()).commit()
-        browsersWithoutFilter(c, on && Rules.siteFilterOn(c) && !Shield.enabled(c))
-        ownDns(c, on)
+        showFilterHidden(c)
+        Dns.force(c)
+        pushPolicies(c)
         if (on) {
             val rules = customRules(c)
             forgetForNewRules(c, rules)
             restoreAfterRules(c, rules)
             allowedByParent(c, rules)
+            val bypass = filterBypass(c)
             if (!Rules.blockInstalls(c)) {
-                // New apps aren't blocked, but apps one of the person's rules covers stay hidden.
+                // New apps aren't blocked, but apps one of the person's rules covers stay hidden, and so do browsers
+                // and VPN apps that would go around the adult filter.
                 val blocked = set(c, "blocked")
-                val free = blocked.filter { ruleHours(c, it, rules) == 0L }
+                val free = blocked.filter { ruleHours(c, it, rules) == 0L && it !in bypass }
                 free.forEach { d.setApplicationHidden(admin(c), it, false) }
                 prefs(c).edit().putStringSet("blocked", blocked - free.toSet()).commit()
             }
-            scan(c, rules)
+            scan(c, rules, bypass)
         } else {
             // A pass or pause lifts everything except the rules the person keeps in passes.
             val rules = customRules(c)
@@ -249,8 +242,11 @@ object Guard {
     }
 
     /** The person's own rules from the shared rules, as "app:snapchat" or "site:example.com" to hours. The
-     *  last ones read are kept, so a core that doesn't answer never drops a rule. */
-    fun customRules(c: Context): Map<String, Long> {
+     *  last ones read are kept, so a core that doesn't answer never drops a rule. Word rules, from versions that
+     *  read browser addresses, do nothing on a phone now, so they're left out. */
+    fun customRules(c: Context): Map<String, Long> = allRules(c).filterKeys { !it.startsWith("word:") }
+
+    private fun allRules(c: Context): Map<String, Long> {
         val p = prefs(c)
         val v = Core.view(c)
         val text = if (v.optBoolean("broken", false)) {
@@ -315,15 +311,17 @@ object Guard {
             prefs(c).edit().putStringSet("allowed", allowed).putStringSet("waited_ok", waited).putStringSet("rule_taken", taken - back).commit()
         }
         val blocked = set(c, "blocked")
+        val filter = Rules.siteFilterOn(c)
         val free = blocked.filter { pkg ->
             if (ruleHours(c, pkg, rules) > 0) return@filter false
-            if (allowed(c, pkg, rules)) return@filter true
+            val bypass = filter && bypassApp(c, pkg)
+            if (allowed(c, pkg, rules, bypass)) return@filter true
             val ai = try {
                 c.packageManager.getApplicationInfo(pkg, PackageManager.MATCH_UNINSTALLED_PACKAGES)
             } catch (e: PackageManager.NameNotFoundException) {
                 null
             }
-            ai != null && ai.flags and ApplicationInfo.FLAG_SYSTEM != 0 && !browser(pkg)
+            ai != null && ai.flags and ApplicationInfo.FLAG_SYSTEM != 0 && !bypass
         }.toSet()
         if (free.isEmpty()) return
         free.forEach { dpm(c).setApplicationHidden(admin(c), it, false) }
@@ -331,32 +329,75 @@ object Guard {
         Log.i(TAG, "a rule was removed, apps back: $free")
     }
 
-    /** The site filter is Paladin's accessibility service. While it's switched off, browsers stay hidden, so
-     *  switching it off never opens the web; they come back as soon as it's on again. */
-    private fun browsersWithoutFilter(c: Context, hideThem: Boolean) {
-        val d = dpm(c)
+    /** Before 0.9 the address-bar filter hid every browser while it was switched off. It's gone, so they come
+     *  back (unless something else hides them), once. */
+    private fun showFilterHidden(c: Context) {
         val hidden = set(c, "filter_hidden")
-        if (hideThem) {
-            val browsers = Shield.browsers(c) - NEVER_HIDE
-            if (browsers.isEmpty()) return
-            browsers.forEach { d.setApplicationHidden(admin(c), it, true) }
-            prefs(c).edit().putStringSet("filter_hidden", hidden + browsers).commit()
-            Log.i(TAG, "site filter off, browsers hidden: $browsers")
-        } else if (hidden.isNotEmpty()) {
-            val blocked = set(c, "blocked")
-            hidden.filter { it !in blocked }.forEach { d.setApplicationHidden(admin(c), it, false) }
-            prefs(c).edit().putStringSet("filter_hidden", emptySet()).commit()
-        }
+        if (hidden.isEmpty()) return
+        val blocked = set(c, "blocked")
+        hidden.filter { it !in blocked }.forEach { dpm(c).setApplicationHidden(admin(c), it, false) }
+        prefs(c).edit().putStringSet("filter_hidden", emptySet()).commit()
     }
 
-    fun browser(pkg: String) = (pkg in OTHER_BROWSERS || pkg in SYSTEM_BROWSERS) && pkg !in FILTERED_BROWSERS
+    /** A browser Paladin knows and can't give its settings to. */
+    fun knownBrowser(pkg: String) = (pkg in OTHER_BROWSERS || pkg in SYSTEM_BROWSERS) && pkg !in MANAGED_BROWSERS
 
-    fun allowed(c: Context, pkg: String, rules: Map<String, Long> = customRules(c)): Boolean {
+    private const val QUERY = PackageManager.MATCH_ALL or PackageManager.MATCH_DISABLED_COMPONENTS or PackageManager.MATCH_UNINSTALLED_PACKAGES
+
+    /** Apps the person installed that open any web address (browsers Paladin doesn't know) or run a VPN: [pkg]
+     *  alone, or every app when it's null. System apps aren't counted, so a part of the phone is never hidden. */
+    private fun found(c: Context, pkg: String?): Pair<Set<String>, Set<String>> {
+        val pm = c.packageManager
+        fun user(ai: ApplicationInfo) = ai.flags and ApplicationInfo.FLAG_SYSTEM == 0
+        val web = Intent(Intent.ACTION_VIEW, Uri.parse("http://example.com/")).addCategory(Intent.CATEGORY_BROWSABLE)
+        val vpn = Intent(VpnService.SERVICE_INTERFACE)
+        if (pkg != null) {
+            web.setPackage(pkg)
+            vpn.setPackage(pkg)
+        }
+        val browsers = pm.queryIntentActivities(web, QUERY).map { it.activityInfo }.filter { user(it.applicationInfo) }.map { it.packageName }
+        val vpns = pm.queryIntentServices(vpn, QUERY).map { it.serviceInfo }
+            .filter { it.permission == android.Manifest.permission.BIND_VPN_SERVICE && user(it.applicationInfo) }.map { it.packageName }
+        return browsers.toSet() to vpns.toSet()
+    }
+
+    /** A browser Paladin can't give its settings to: a known one, or an app the person installed that opens any
+     *  web address. */
+    fun browser(c: Context, pkg: String) = knownBrowser(pkg) || (pkg !in MANAGED_BROWSERS && pkg in found(c, pkg).first)
+
+    /** An app the person installed that runs a VPN, which would take the phone's traffic around the DNS filter. */
+    fun vpn(c: Context, pkg: String) = pkg in found(c, pkg).second
+
+    /** Apps that would go around the adult filter: browsers Paladin can't give its settings to, and VPN apps. */
+    fun bypassApps(c: Context): Set<String> {
+        val (browsers, vpns) = found(c, null)
+        return (OTHER_BROWSERS + SYSTEM_BROWSERS + browsers + vpns) - MANAGED_BROWSERS - NEVER_HIDE - c.packageName
+    }
+
+    fun bypassApp(c: Context, pkg: String): Boolean {
+        if (pkg == c.packageName || pkg in NEVER_HIDE || pkg in MANAGED_BROWSERS) return false
+        if (knownBrowser(pkg)) return true
+        val (browsers, vpns) = found(c, pkg)
+        return pkg in browsers || pkg in vpns
+    }
+
+    /** The apps that would go around the adult filter, while it's on; none while it's off. */
+    private fun filterBypass(c: Context): Set<String> = if (Rules.siteFilterOn(c)) bypassApps(c) else emptySet()
+
+    /** [bypass]: the app would go around the adult filter, which is on. */
+    fun allowed(
+        c: Context,
+        pkg: String,
+        rules: Map<String, Long> = customRules(c),
+        bypass: Boolean = Rules.siteFilterOn(c) && bypassApp(c, pkg),
+    ): Boolean {
         if (pkg == c.packageName || pkg in NEVER_HIDE) return true
-        // Allowed only through a request that waited, never by having been on the phone on day one.
-        if (browser(pkg) && pkg !in set(c, "waited_ok")) return false
-        if (ruleHours(c, pkg, rules) > 0 && pkg !in set(c, "waited_ok")) return false
-        if (trustedSigner(c, pkg)) return true
+        val waited = set(c, "waited_ok")
+        if (ruleHours(c, pkg, rules) > 0 && pkg !in waited) return false
+        if (listed(c, pkg)) return true
+        // A browser Paladin can't set up or a VPN app is allowed only through the allowed list or a request that
+        // waited, never by having been on the phone on day one.
+        if (bypass && pkg !in waited) return false
         return set(c, "allowed").contains(pkg)
     }
 
@@ -369,34 +410,51 @@ object Guard {
         null
     }
 
-    /** Trusted apps, as "package=signing key": apps the person builds or reinstalls often.
-     *  A reinstall passes at once only with the key pinned when it was trusted, so a fake with the same name
-     *  waits like any new app. */
-    private fun trusted(c: Context): Map<String, String> =
+    /** The allowed list, as "package=signing key": apps that pass at once, installed or reinstalled, even with new
+     *  apps blocked, and VPN apps the person uses. An app typed in before it's installed is "package=*" until it
+     *  lands, then its key is pinned, so a fake with the same name later waits like any new app. Kept under the
+     *  name "trusted", which it had before. */
+    private fun listEntries(c: Context): Map<String, String> =
         set(c, "trusted").mapNotNull { e -> e.split('=', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
 
-    private fun trustedSigner(c: Context, pkg: String): Boolean {
-        val pinned = trusted(c)[pkg] ?: return false
-        return signer(c, pkg) == pinned
-    }
-
-    fun trustedApps(c: Context): List<String> = trusted(c).keys.sorted()
-
-    /** Trusts an app that is on the phone and allowed now, pinning its signing key. Instant: the app is already allowed. */
-    @Synchronized
-    fun trust(c: Context, pkg: String): String {
-        if (!allowed(c, pkg) || pkg in set(c, "blocked")) return "${label(c, pkg)} is blocked, so it can't be trusted. Allow it first."
-        val key = signer(c, pkg) ?: return "${label(c, pkg)} isn't on this phone."
-        val entries = set(c, "trusted").filterNot { it.startsWith("$pkg=") }.toMutableSet().apply { add("$pkg=$key") }
-        prefs(c).edit().putStringSet("trusted", entries).commit()
-        return "${label(c, pkg)} is trusted: reinstalls signed with the same key pass at once."
+    private fun listed(c: Context, pkg: String): Boolean {
+        val pinned = listEntries(c)[pkg] ?: return false
+        val key = signer(c, pkg) ?: return false
+        if (pinned == "*") {
+            setEntry(c, pkg, key)
+            return true
+        }
+        return key == pinned
     }
 
     @Synchronized
-    fun untrust(c: Context, pkg: String): String {
-        val entries = set(c, "trusted").filterNot { it.startsWith("$pkg=") }.toSet()
+    private fun setEntry(c: Context, pkg: String, key: String?) {
+        val entries = set(c, "trusted").filterNot { it.startsWith("$pkg=") }.toMutableSet()
+        if (key != null) entries += "$pkg=$key"
         prefs(c).edit().putStringSet("trusted", entries).commit()
-        return "${label(c, pkg)} is no longer trusted."
+    }
+
+    fun allowList(c: Context): List<String> = listEntries(c).keys.sorted()
+
+    /** Whether putting [pkg] on the allowed list changes nothing today: it's on the phone and allowed. */
+    fun listAddsNothingNow(c: Context, pkg: String) = installed(c, pkg) && allowed(c, pkg) && pkg !in set(c, "blocked")
+
+    /** Puts an app on the allowed list and allows it. Only reached at once for an app that is already allowed, or
+     *  after a request waited (or a parent's PIN, or adb with the approval key). */
+    @Synchronized
+    fun listAdd(c: Context, pkg: String): String {
+        setEntry(c, pkg, signer(c, pkg) ?: "*")
+        if (installed(c, pkg)) allow(c, pkg)
+        else if (ruleHours(c, pkg) > 0) prefs(c).edit().putStringSet("waited_ok", set(c, "waited_ok").apply { add(pkg) }).commit()
+        return "${label(c, pkg)} is on your allowed list."
+    }
+
+    /** Takes an app off the allowed list. Stricter, so at once; the copy on the phone stays as it is, and a
+     *  reinstall waits like any new app. */
+    @Synchronized
+    fun listRemove(c: Context, pkg: String): String {
+        setEntry(c, pkg, null)
+        return "${label(c, pkg)} is off your allowed list."
     }
 
     /** Takes apps that are gone from the phone off the allowed list, so reinstalling one counts as a new app. */
@@ -428,19 +486,26 @@ object Guard {
         if (allowed.remove(pkg)) prefs(c).edit().putStringSet("allowed", allowed).commit()
     }
 
+    /** [bypass]: the app would go around the adult filter, which is on. */
     @Synchronized
-    fun check(c: Context, pkg: String, rules: Map<String, Long> = customRules(c), block: Boolean = Rules.blockInstalls(c)) {
-        if (!owner(c) || allowed(c, pkg, rules)) return
-        // During a pass only the rules kept in passes still hide apps.
+    fun check(
+        c: Context,
+        pkg: String,
+        rules: Map<String, Long> = customRules(c),
+        block: Boolean = Rules.blockInstalls(c),
+        bypass: Boolean = Rules.siteFilterOn(c) && bypassApp(c, pkg),
+    ) {
+        if (!owner(c) || allowed(c, pkg, rules, bypass)) return
+        // During a pause only the rules kept in pauses still hide apps.
         if (!Rules.protectionOn(c) && ruleHours(c, pkg, keptRules(c, rules)) == 0L) return
         val ruled = ruleHours(c, pkg, rules) > 0
-        if (!ruled && !block) return
+        if (!ruled && !block && !bypass) return
         val ai = try {
             c.packageManager.getApplicationInfo(pkg, PackageManager.MATCH_UNINSTALLED_PACKAGES)
         } catch (e: PackageManager.NameNotFoundException) {
             return
         }
-        if (ai.flags and ApplicationInfo.FLAG_SYSTEM != 0 && !browser(pkg) && !ruled) return
+        if (ai.flags and ApplicationInfo.FLAG_SYSTEM != 0 && !bypass && !ruled) return
         hide(c, pkg)
         val blocked = set(c, "blocked").apply { add(pkg) }
         prefs(c).edit().putStringSet("blocked", blocked).commit()
@@ -466,11 +531,10 @@ object Guard {
         false
     }
 
-    fun scan(c: Context, rules: Map<String, Long> = customRules(c)) {
+    fun scan(c: Context, rules: Map<String, Long> = customRules(c), bypass: Set<String> = filterBypass(c)) {
         val block = Rules.blockInstalls(c)
-        c.packageManager.getInstalledPackages(0).forEach { check(c, it.packageName, rules, block) }
-        SYSTEM_BROWSERS.forEach { check(c, it, rules, block) }
-        OTHER_BROWSERS.forEach { check(c, it, rules, block) }
+        c.packageManager.getInstalledPackages(0).forEach { check(c, it.packageName, rules, block, it.packageName in bypass) }
+        (SYSTEM_BROWSERS + OTHER_BROWSERS).forEach { check(c, it, rules, block, it in bypass) }
         set(c, "blocked").forEach { if (visible(c, it)) hide(c, it) }
     }
 
@@ -495,55 +559,65 @@ object Guard {
     fun allow(c: Context, pkg: String): String {
         val allowed = set(c, "allowed").apply { add(pkg) }
         val blocked = set(c, "blocked").apply { remove(pkg) }
-        val waited = set(c, "waited_ok").apply { if (browser(pkg) || ruleHours(c, pkg) > 0) add(pkg) }
+        val waited = set(c, "waited_ok").apply { if (bypassApp(c, pkg) || ruleHours(c, pkg) > 0) add(pkg) }
         prefs(c).edit().putStringSet("allowed", allowed).putStringSet("blocked", blocked).putStringSet("waited_ok", waited).commit()
         if (owner(c)) dpm(c).setApplicationHidden(admin(c), pkg, false)
         return "${label(c, pkg)} is allowed."
     }
 
-    /** A Private DNS filter set over adb for the owner's own phone; the app doesn't offer it. It follows protection
-     *  (off in a pause, back on resume) and has no command to take it off. */
-    fun setOwnDns(c: Context, host: String): String {
-        if (!owner(c)) return "Needs Paladin as the device owner."
-        if (!Regex("^[a-z0-9-]+(\\.[a-z0-9-]+)+$").matches(host)) return "Not a host name: $host"
-        prefs(c).edit().putString("own_dns", host).commit()
-        apply(c)
-        return "Private DNS set to $host and locked."
+    /** The settings each browser Paladin manages gets, and Tailscale's, through Android's managed configurations.
+     *  With the adult filter on: the browser's own secure DNS, proxies, VPN and extensions would each go around the
+     *  DNS filter, so they're off; Google searches are SafeSearch; Reddit's adult-content settings are blocked; and
+     *  Tailscale may not take over DNS or send everything through another computer. The person's own blocked
+     *  sites apply with the filter off too, and in a pause the ones kept in pauses still do. */
+    private fun policies(c: Context): Map<String, Map<String, Any>> {
+        val on = Rules.protectionOn(c)
+        val filter = on && Rules.siteFilterOn(c)
+        val rules = customRules(c)
+        val sites = (if (on) rules else keptRules(c, rules)).keys.filter { it.startsWith("site:") }.map { it.removePrefix("site:") }.sorted()
+        val blocked = sites + if (filter) REDDIT_SETTINGS else emptyList()
+        val out = HashMap<String, Map<String, Any>>()
+        for (pkg in MANAGED_BROWSERS) {
+            val b = LinkedHashMap<String, Any>()
+            if (filter) {
+                b["DnsOverHttpsMode"] = "off"
+                b["ProxySettings"] = JSONObject().put("ProxyMode", "direct").toString()
+                b["ForceGoogleSafeSearch"] = true
+                b["ExtensionInstallBlocklist"] = JSONArray(listOf("*")).toString()
+                b["ExtensionInstallAllowlist"] = JSONArray(KEPT_EXTENSIONS).toString()
+                if (pkg in BRAVE) b["BraveVPNDisabled"] = true
+            }
+            if (blocked.isNotEmpty()) b["URLBlocklist"] = JSONArray(blocked).toString()
+            out[pkg] = b
+        }
+        out[TAILSCALE] = if (filter) mapOf("UseTailscaleDNSSettings" to "never", "ExitNodesPicker" to "hide") else emptyMap()
+        return out
     }
 
-    private fun ownDns(c: Context, on: Boolean) {
-        val host = prefs(c).getString("own_dns", null) ?: return
+    /** Hands each managed app its settings when they changed, or when the app was installed again (a reinstall
+     *  starts with none). */
+    @Synchronized
+    fun pushPolicies(c: Context) {
+        if (!owner(c)) return
+        val wanted = policies(c)
+        val pm = c.packageManager
+        val sig = wanted.toSortedMap().entries.joinToString("|") { (pkg, b) ->
+            val since = try {
+                pm.getPackageInfo(pkg, PackageManager.MATCH_UNINSTALLED_PACKAGES).firstInstallTime
+            } catch (e: PackageManager.NameNotFoundException) {
+                0L
+            }
+            "$pkg@$since:" + b.entries.joinToString(",") { "${it.key}=${it.value}" }
+        }
+        if (sig == prefs(c).getString("policy_sig", null)) return
         val d = dpm(c)
-        if (on) {
-            d.addUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
-            // Android checks the host before taking it, which can take a while.
-            if (d.getGlobalPrivateDnsHost(admin(c)) != host) Thread { d.setGlobalPrivateDnsModeSpecifiedHost(admin(c), host) }.start()
-        } else {
-            d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
-            if (d.getGlobalPrivateDnsHost(admin(c)) == host) d.setGlobalPrivateDnsModeOpportunistic(admin(c))
+        for ((pkg, values) in wanted) {
+            val b = Bundle()
+            for ((k, v) in values) if (v is Boolean) b.putBoolean(k, v) else b.putString(k, v.toString())
+            d.setApplicationRestrictions(admin(c), pkg, b)
         }
-        if (prefs(c).getBoolean("own_dns_apps", false) == on) return
-        // The browsers' own secure DNS, proxies and extensions would each go around the DNS filter, and
-        // Tailscale may not take over DNS or route through an exit node.
-        for ((pkg, config) in dnsLockdown()) d.setApplicationRestrictions(admin(c), pkg, if (on) config else Bundle())
-        prefs(c).edit().putBoolean("own_dns_apps", on).commit()
-    }
-
-    /** enhanced-h264ify, SponsorBlock and uBlock Origin, the extensions kept in browsers that have them. */
-    private val KEPT_EXTENSIONS = listOf("omkfmpieigblcllmkgbflkikinpkodlk", "mnjggcdmjocbbbhaepdhchncahnbgone", "cjpalhdlnbpafiamejdnhcphjbkeiagm")
-
-    private fun dnsLockdown(): Map<String, Bundle> {
-        val browser = Bundle().apply {
-            putString("DnsOverHttpsMode", "off")
-            putString("ProxyMode", "direct")
-            putString("ExtensionInstallBlocklist", """["*"]""")
-            putString("ExtensionInstallAllowlist", KEPT_EXTENSIONS.joinToString(",", "[", "]") { "\"$it\"" })
-        }
-        val tailscale = Bundle().apply {
-            putString("UseTailscaleDNSSettings", "never")
-            putString("ExitNodesPicker", "hide")
-        }
-        return (FILTERED_BROWSERS + BROWSER).associateWith { browser } + (TAILSCALE to tailscale)
+        prefs(c).edit().putString("policy_sig", sig).commit()
+        Log.i(TAG, "browser settings handed over")
     }
 
     /** Takes every rule off and gives up device owner, so Paladin can be uninstalled like any app. */
@@ -554,16 +628,15 @@ object Guard {
         d.setUserControlDisabledPackages(admin(c), emptyList())
         set(c, "uninstall_blocked").forEach { d.setUninstallBlocked(admin(c), it, false) }
         (set(c, "blocked") + set(c, "filter_hidden")).forEach { d.setApplicationHidden(admin(c), it, false) }
-        releaseDns(c)
-        ownDns(c, false)
-        prefs(c).edit().remove("own_dns").remove("own_dns_apps").commit()
+        d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
+        d.setGlobalPrivateDnsModeOpportunistic(admin(c))
+        (MANAGED_BROWSERS + OLD_CONFIGURED + TAILSCALE).forEach { d.setApplicationRestrictions(admin(c), it, Bundle()) }
+        prefs(c).edit().remove("policy_sig").commit()
         d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_DATE_TIME)
         d.clearUserRestriction(admin(c), UserManager.DISALLOW_FACTORY_RESET)
         for (r in strongRestrictions(c)) d.clearUserRestriction(admin(c), r)
         Tick.cancel(c)
-        CONFIGURED_BROWSERS.forEach { d.setApplicationRestrictions(admin(c), it, Bundle()) }
         c.stopService(Intent(c, Watch::class.java))
-        // The site filter lets go too.
         prefs(c).edit().putBoolean("released", true).commit()
         d.clearDeviceOwnerApp(c.packageName)
     }
@@ -598,6 +671,6 @@ object Guard {
     }
 
     fun statusText(c: Context): String =
-        "owner=${owner(c)} shield=${Shield.enabled(c)} on=${Rules.protectionOn(c)} " +
-            "allowed=${set(c, "allowed").size} blocked=${set(c, "blocked").sorted()}"
+        "owner=${owner(c)} guard=${Shield.enabled(c)} on=${Rules.protectionOn(c)} dns=${Dns.active(c)} " +
+            "allowed=${set(c, "allowed").size} listed=${allowList(c)} blocked=${set(c, "blocked").sorted()}"
 }

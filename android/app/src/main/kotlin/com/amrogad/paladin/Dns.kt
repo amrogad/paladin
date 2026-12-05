@@ -1,0 +1,106 @@
+package com.amrogad.paladin
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.UserManager
+import android.util.Log
+
+/**
+ * The adult filter is the phone's Private DNS, pointed at a filtering DNS: Mullvad's family filter unless the
+ * person typed their own. On Strong Paladin sets it and locks the setting; on Standard the person sets it in
+ * Android's settings and Paladin checks it stays that way.
+ */
+object Dns {
+    const val RECOMMENDED = "family.dns.mullvad.net"
+    /** A host name such as dns.example.com: lowercase labels, and a last label that starts with a letter, so an
+     *  IP address doesn't count. */
+    private val NAME = Regex("^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]([a-z0-9-]*[a-z0-9])?$")
+
+    fun valid(host: String) = host.length <= 253 && NAME.matches(host)
+
+    /** The filter this phone should use, or null when the adult filter is off or everything is paused. */
+    fun wanted(c: Context): String? =
+        if (Rules.protectionOn(c) && Rules.siteFilterOn(c) && !Standard.released(c)) Rules.load(c).dnsHost else null
+
+    /** The Private DNS name the current network really uses, or null when Private DNS isn't on. */
+    fun active(c: Context): String? {
+        val cm = c.getSystemService(ConnectivityManager::class.java) ?: return null
+        val lp = cm.getLinkProperties(cm.activeNetwork ?: return null) ?: return null
+        return lp.privateDnsServerName?.lowercase()
+    }
+
+    /** Whether the phone has a network at all, so a missing filter isn't reported while offline. */
+    fun online(c: Context) = c.getSystemService(ConnectivityManager::class.java)?.activeNetwork != null
+
+    /** Whether Android's Private DNS is set to this phone's filter right now. */
+    fun matches(c: Context) = active(c) == Rules.load(c).dnsHost
+
+    /** Strong: Private DNS follows the rules, locked while the filter is on, back to Android's default otherwise. */
+    fun force(c: Context) {
+        if (!Guard.owner(c)) return
+        val d = Guard.dpm(c)
+        val admin = Guard.admin(c)
+        val host = wanted(c)
+        if (host != null) {
+            d.addUserRestriction(admin, UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
+            // Android tests the name before taking it, which can take seconds, so it runs off this thread. A
+            // network that blocks it makes the call fail; the guard's next tick tries again.
+            if (d.getGlobalPrivateDnsHost(admin) != host) {
+                Thread {
+                    try {
+                        val result = d.setGlobalPrivateDnsModeSpecifiedHost(admin, host)
+                        if (result != 0) Log.i(Guard.TAG, "Private DNS not taken yet ($result)")
+                    } catch (e: RuntimeException) {
+                        Log.w(Guard.TAG, "setting Private DNS", e)
+                    }
+                }.start()
+            }
+        } else {
+            d.clearUserRestriction(admin, UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
+            if (d.getGlobalPrivateDnsHost(admin) != null) d.setGlobalPrivateDnsModeOpportunistic(admin)
+        }
+    }
+
+    /** Every 30 seconds from the guard: Strong re-sets a filter that didn't take, and a network that blocks the
+     *  filter (no internet with it) gets one notice saying what to do. */
+    fun tick(c: Context) {
+        force(c)
+        val host = wanted(c)
+        val cm = c.getSystemService(ConnectivityManager::class.java) ?: return
+        val net = cm.activeNetwork
+        val p = Guard.prefs(c)
+        val caps = net?.let { cm.getNetworkCapabilities(it) }
+        val stuck = host != null && net != null && active(c) == host && caps != null &&
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        val nm = c.getSystemService(NotificationManager::class.java)
+        if (!stuck) {
+            if (p.getInt("dns_stuck", 0) > 0) {
+                p.edit().putInt("dns_stuck", 0).apply()
+                nm.cancel(NOTICE)
+            }
+            return
+        }
+        val ticks = p.getInt("dns_stuck", 0) + 1
+        p.edit().putInt("dns_stuck", ticks).apply()
+        // Two ticks in a row (about a minute), once per network.
+        if (ticks != 2) return
+        nm.createNotificationChannel(NotificationChannel("network", c.getString(R.string.network_channel), NotificationManager.IMPORTANCE_DEFAULT))
+        val n = Notification.Builder(c, "network")
+            .setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setContentTitle(c.getString(R.string.network_blocks_filter))
+            .setContentText(c.getString(R.string.network_blocks_filter_body))
+            .setStyle(Notification.BigTextStyle().bigText(c.getString(R.string.network_blocks_filter_body)))
+            .setAutoCancel(true)
+            .build()
+        try {
+            nm.notify(NOTICE, n)
+        } catch (e: SecurityException) {
+        }
+    }
+
+    private const val NOTICE = 4
+}

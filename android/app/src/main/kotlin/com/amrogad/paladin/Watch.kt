@@ -9,15 +9,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
-import android.database.ContentObserver
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
-import android.provider.Settings
 import android.util.Log
 
-/** Stays running so a new app is hidden the moment it lands, a new browser is filtered from the start, and
- *  switching the filter off in Android's settings is noticed at once. */
+/** Stays running so a new app is hidden the moment it lands, a browser installed again gets its settings back at
+ *  once, and the DNS filter is checked every 30 seconds. */
 class Watch : Service() {
     private val packages = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
@@ -26,9 +24,8 @@ class Watch : Service() {
                 Guard.forget(c, pkg)
             } else {
                 Guard.check(c, pkg)
+                Guard.pushPolicies(c)
             }
-            // A new browser gets its address bar checked from the start.
-            Shield.changed()
         }
     }
     private val ticker = HandlerThread("guard")
@@ -38,6 +35,7 @@ class Watch : Service() {
         override fun run() {
             try {
                 Rules.tick(this@Watch)
+                Dns.tick(this@Watch)
                 if (Guard.sweepDue(this@Watch)) Guard.sweep(this@Watch)
                 passEndingSoon()
             } catch (e: RuntimeException) {
@@ -74,20 +72,6 @@ class Watch : Service() {
         ticker.start()
         handler = Handler(ticker.looper)
         handler.post(tick)
-        contentResolver.registerContentObserver(Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES), false, accessibility)
-    }
-
-    /** The site filter switched on or off in Android's settings: browsers are hidden or come back. */
-    private val accessibility by lazy {
-        object : ContentObserver(handler) {
-            override fun onChange(selfChange: Boolean) {
-                try {
-                    Guard.apply(this@Watch)
-                } catch (e: RuntimeException) {
-                    Log.w(Guard.TAG, "apply after the filter changed", e)
-                }
-            }
-        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -98,7 +82,6 @@ class Watch : Service() {
     override fun onDestroy() {
         Guard.watchStopped()
         unregisterReceiver(packages)
-        contentResolver.unregisterContentObserver(accessibility)
         multicast?.release()
         ticker.quitSafely()
         super.onDestroy()
