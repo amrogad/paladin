@@ -628,8 +628,9 @@ class _HomeState extends State<Home> {
               child: managed ? (st.phone?.title ?? l.thisPhone) : null,
               apps: managed ? st.apps : null,
               noWait: st.child,
+              lockMinutes: st.delayMinutes,
             );
-            if (rule != null) await act('rule', {'name': rule.$1, 'wait': rule.$2});
+            if (rule != null) await act('rule', {'name': rule.$1, 'wait': rule.$2, 'keep': rule.$3});
           },
         ),
       ],
@@ -645,7 +646,7 @@ class _HomeState extends State<Home> {
         ? null
         : s?.child == true
         ? l.unblockNeedsPin
-        : l.unblockWaits(delayText(l, max(min(r.hours, ruleMaxHours) * 60, s?.delayMinutes ?? 0)));
+        : '${l.unblockWaits(delayText(l, max(min(r.hours, ruleMaxHours) * 60, s?.delayMinutes ?? 0)))} · ${r.kept ? l.onInPause : l.offInPause}';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(

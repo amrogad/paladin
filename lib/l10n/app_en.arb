@@ -942,5 +942,9 @@
   },
   "rAlreadySetUp": "Paladin is already set up.",
   "rOnlySelf": "Only a phone set up for yourself can do that.",
-  "rPinChanged": "The parent PIN is changed."
+  "rPinChanged": "The parent PIN is changed.",
+  "ruleNoteLock": "Unblocking waits your time lock. A pause lifts it too.",
+  "ruleNoteKept": "Stays on even while Paladin is paused. Only unblocking it, after its wait, lifts it.",
+  "onInPause": "Stays on in a pause",
+  "offInPause": "Off in a pause"
 }

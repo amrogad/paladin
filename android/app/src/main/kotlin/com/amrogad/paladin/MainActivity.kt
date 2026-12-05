@@ -23,6 +23,9 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val ADMIN = 42
         private const val ISSUES = "https://github.com/amrogad/paladin/issues/new/choose"
+        /** Calls that can hide or show apps, which may take seconds: they run in order, off the main thread. */
+        private val SLOW = setOf("trust", "untrust", "change", "resume", "pause", "remove", "ask", "rule", "go", "cancel", "stopProtecting")
+        private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
     }
 
     /** Wi-Fi sync hears the other phones' broadcasts only with this lock. The guard holds its own; this one covers
@@ -55,6 +58,14 @@ class MainActivity : FlutterActivity() {
         MethodChannel(engine.dartExecutor.binaryMessenger, "paladin").setMethodCallHandler { call, result ->
             val c = applicationContext
             val pin = call.argument<String>("pin")
+            if (call.method in SLOW) {
+                val main = android.os.Handler(android.os.Looper.getMainLooper())
+                worker.execute {
+                    val out = runCatching { slow(c, call, pin) }
+                    main.post { out.fold({ result.success(it) }, { result.error("paladin", it.message ?: "Something went wrong.", null) }) }
+                }
+                return@setMethodCallHandler
+            }
             try {
                 when (call.method) {
                     "state" -> result.success(call.argument<String>("group")?.let { Rules.kidState(c, it) } ?: Rules.state(c))
@@ -81,14 +92,6 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                     "apps" -> result.success(Guard.launchable(c))
-                    "trust" -> result.success(Guard.trust(c, call.argument<String>("pkg")!!))
-                    "untrust" -> result.success(Guard.untrust(c, call.argument<String>("pkg")!!))
-                    "change" -> result.success(Rules.change(c, call.argument<String>("key")!!, call.argument<String>("value")!!, pin))
-                    "resume" -> result.success(Rules.resume(c))
-                    "pause" -> result.success(Rules.pause(c, pin))
-                    "remove" -> result.success(Rules.remove(c, pin))
-                    "ask" -> result.success(Rules.askApp(c, call.argument<String>("pkg")!!, pin))
-                    "rule" -> result.success(Rules.rule(c, call.argument<String>("name")!!, call.argument<String>("wait")!!, pin))
                     "notes" -> result.success((Notes.list(c) ?: org.json.JSONArray()).toString())
                     "noteSeal" -> result.success(Notes.seal(c, call.argument<String>("title")!!, call.argument<String>("text")!!, call.argument<Int>("hours")!!))
                     "noteAsk" -> result.success(Notes.ask(c, call.argument<Int>("id")!!))
@@ -116,8 +119,6 @@ class MainActivity : FlutterActivity() {
                         }
                         result.success("ok")
                     }
-                    "go" -> result.success(Rules.go(c, call.argument<Any>("id").toString()))
-                    "cancel" -> result.success(Rules.cancel(c, call.argument<Any>("id").toString()))
                     // A child's phone pairs only with the parent PIN; other phones show a code at once, and the
                     // engine keeps two of the owner's own phones from sharing rules until that waited the lock.
                     "pairShow" -> result.success((if (Rules.load(c).mode == "child") Rules.pairGate(c, pin) else null) ?: Core.run(c, "pair"))
@@ -145,11 +146,6 @@ class MainActivity : FlutterActivity() {
                     }
                     "unmanage" -> result.success(if (Core.unmanage(c, call.argument<String>("group")!!)) "This phone no longer manages it. Its rules stay as they are." else "Already done.")
                     "useForMyself" -> result.success(Rules.useForMyself(c))
-                    "stopProtecting" -> {
-                        val said = Rules.stopProtecting(c)
-                        Guard.apply(c)
-                        result.success(said)
-                    }
                     "pairJoin" -> {
                         val ip = call.argument<String>("ip")!!
                         val port = call.argument<Int>("port")!!
@@ -205,5 +201,20 @@ class MainActivity : FlutterActivity() {
                 result.error("paladin", e.message ?: "Something went wrong.", null)
             }
         }
+    }
+
+    private fun slow(c: android.content.Context, call: io.flutter.plugin.common.MethodCall, pin: String?): Any? = when (call.method) {
+        "trust" -> Guard.trust(c, call.argument<String>("pkg")!!)
+        "untrust" -> Guard.untrust(c, call.argument<String>("pkg")!!)
+        "change" -> Rules.change(c, call.argument<String>("key")!!, call.argument<String>("value")!!, pin)
+        "resume" -> Rules.resume(c)
+        "pause" -> Rules.pause(c, pin)
+        "remove" -> Rules.remove(c, pin)
+        "ask" -> Rules.askApp(c, call.argument<String>("pkg")!!, pin)
+        "rule" -> Rules.rule(c, call.argument<String>("name")!!, call.argument<String>("wait")!!, pin, call.argument<Boolean>("keep") == true)
+        "go" -> Rules.go(c, call.argument<Any>("id").toString())
+        "cancel" -> Rules.cancel(c, call.argument<Any>("id").toString())
+        "stopProtecting" -> Rules.stopProtecting(c).also { Guard.apply(c) }
+        else -> null
     }
 }

@@ -457,10 +457,24 @@ data class Rules(
         /** One of the person's own rules, like ("app:snapchat", "7d") or ("site:example.com", "never"). Kept in
          *  the shared rules, so paired devices follow it too. A new or longer rule applies now; removing or
          *  shortening one waits as long as the rule itself, or needs the parent PIN on a child's phone. */
-        fun rule(c: Context, name: String, wait: String, pin: String?): String {
+        /** Rules made before a rule could choose: they stay on during a pause, the stricter reading. Once. */
+        fun keepOldRules(c: Context) {
+            val p = Guard.prefs(c)
+            if (p.getBoolean("keep_fix", false)) return
+            if (!child(c)) {
+                for (k in Guard.customRules(c).keys) Core.run(c, "set", "keep:$k on", false)
+            }
+            p.edit().putBoolean("keep_fix", true).commit()
+        }
+
+        /** [keep]: the rule stays on during a pause, and only its own unblock (its own wait) lifts it. Without it, a
+         *  pause lifts the rule along with everything else. */
+        fun rule(c: Context, name: String, wait: String, pin: String?, keep: Boolean = false): String {
             val parentOk = child(c) && pinOk(c, pin)
             if (child(c) && !parentOk && ruleLoosens(c, name, wait)) return "That needs the parent PIN."
             val reply = forPhone(Core.run(c, "set", "rule:${name.trim()} ${wait.trim()}", parentOk)).let { if (child(c)) blocked(it) else it }
+            // Keeping a rule through pauses is stricter, so it applies at once.
+            if (keep && wait.trim() != "off" && !child(c)) Core.run(c, "set", "keep:${name.trim()} on", parentOk)
             Guard.apply(c)
             // Without device owner Paladin can't hide apps; sites and words it blocks in the browser either way.
             return if (Guard.owner(c) || !name.trim().startsWith("app:")) reply else "$reply On this phone's setup, app rules follow your other devices but can't block apps here."
@@ -738,9 +752,11 @@ data class Rules(
                 ),
                 "protected" to protectedApps(c).map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
                 "trusted" to Guard.trustedApps(c).map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
-                "customRules" to Guard.customRules(c).toSortedMap().map { (k, h) ->
-                    val (kind, name) = k.split(":", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
-                    mapOf("kind" to kind, "name" to name, "hours" to h, "label" to ruleLabel(kind, name) { Guard.label(c, it) })
+                "customRules" to Guard.keptRules(c).keys.let { kept ->
+                    Guard.customRules(c).toSortedMap().map { (k, h) ->
+                        val (kind, name) = k.split(":", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+                        mapOf("kind" to kind, "name" to name, "hours" to h, "kept" to (k in kept), "label" to ruleLabel(kind, name) { Guard.label(c, it) })
+                    }
                 },
                 "blocked" to blockedApps(c),
                 "notesBroken" to (Notes.list(c) == null),

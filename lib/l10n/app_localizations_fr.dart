@@ -1364,4 +1364,16 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get rPinChanged => 'Le code parental a été changé.';
+
+  @override
+  String get ruleNoteLock => 'Débloquer prend le temps de ton verrou temporel. Une pause le lève aussi.';
+
+  @override
+  String get ruleNoteKept => 'Reste actif même quand Paladin est en pause. Seul le déblocage, après son attente, le lève.';
+
+  @override
+  String get onInPause => 'Reste actif en pause';
+
+  @override
+  String get offInPause => 'Levé en pause';
 }

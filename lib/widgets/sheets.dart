@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../l10n/words.dart';
@@ -280,21 +282,32 @@ double bottomInset(BuildContext context) {
 /// Asks for a new rule of one of [kinds] (app, site, word) and its wait. Returns ("app:snapchat", "7d") or null.
 /// With [child] set, it blocks something on that child's phone, and with [noWait] on a child's own phone: no
 /// wait, since there unblocking needs the parent PIN.
-Future<(String, String)?> addRule(BuildContext context, {required List<String> kinds, String? child, List<App>? apps, bool noWait = false}) {
+/// Returns the rule's name, its wait, and whether it stays on during a pause.
+Future<(String, String, bool)?> addRule(
+  BuildContext context, {
+  required List<String> kinds,
+  String? child,
+  List<App>? apps,
+  bool noWait = false,
+  int lockMinutes = 24 * 60,
+}) {
   final pal = Pal.of(context);
-  return showModalBottomSheet<(String, String)>(
+  return showModalBottomSheet<(String, String, bool)>(
     context: context,
     backgroundColor: pal.card,
     showDragHandle: true,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     useSafeArea: true,
-    builder: (context) => RuleSheet(kinds: kinds, child: child, apps: apps, noWait: noWait || child != null),
+    builder: (context) => RuleSheet(kinds: kinds, child: child, apps: apps, noWait: noWait || child != null, lockMinutes: lockMinutes),
   );
 }
 
 class RuleSheet extends StatefulWidget {
-  const RuleSheet({super.key, required this.kinds, this.child, this.apps, this.noWait = false});
+  const RuleSheet({super.key, required this.kinds, this.child, this.apps, this.noWait = false, this.lockMinutes = 24 * 60});
+
+  /// The time lock, for the wait that follows it.
+  final int lockMinutes;
 
   final List<String> kinds;
 
@@ -312,9 +325,16 @@ class RuleSheet extends StatefulWidget {
 }
 
 class _RuleSheetState extends State<RuleSheet> {
-  List<(String, String)> get waits => [(context.l.days(1), '24'), (context.l.days(3), '72'), (context.l.weeks(1), '7d'), (context.l.days(30), '30d')];
+  /// The first follows the time lock and a pause lifts it; the others stay on during a pause.
+  List<(String, String)> get waits => [
+    (context.l.timeLock, '${max(1, (widget.lockMinutes + 59) ~/ 60)}'),
+    (context.l.days(1), '24'),
+    (context.l.days(3), '72'),
+    (context.l.weeks(1), '7d'),
+    (context.l.days(30), '30d'),
+  ];
   late String kind = widget.kinds.first;
-  int wait = 2;
+  int wait = 3;
   final name = TextEditingController();
 
   /// An app picked from the list: the box shows its name, the rule holds its package.
@@ -437,9 +457,14 @@ class _RuleSheetState extends State<RuleSheet> {
                 ],
               ),
             ),
+            const SizedBox(height: 10),
+            Text(wait == 0 ? context.l.ruleNoteLock : context.l.ruleNoteKept, style: soft(context, 14)),
           ],
           const SizedBox(height: 28),
-          PButton(context.l.block, onTap: valid ? () => Navigator.pop(context, ('$kind:$clean', widget.noWait ? 'never' : waits[wait].$2)) : null),
+          PButton(
+            context.l.block,
+            onTap: valid ? () => Navigator.pop(context, ('$kind:$clean', widget.noWait ? 'never' : waits[wait].$2, !widget.noWait && wait > 0)) : null,
+          ),
         ],
       ),
     );

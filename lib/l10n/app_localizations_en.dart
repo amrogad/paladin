@@ -1360,4 +1360,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rPinChanged => 'The parent PIN is changed.';
+
+  @override
+  String get ruleNoteLock => 'Unblocking waits your time lock. A pause lifts it too.';
+
+  @override
+  String get ruleNoteKept => 'Stays on even while Paladin is paused. Only unblocking it, after its wait, lifts it.';
+
+  @override
+  String get onInPause => 'Stays on in a pause';
+
+  @override
+  String get offInPause => 'Off in a pause';
 }

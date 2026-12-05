@@ -396,5 +396,9 @@
   "rBlocked": "Bloqueado: {name}.",
   "rAlreadySetUp": "Paladin ya está configurado.",
   "rOnlySelf": "Solo un teléfono configurado para ti puede hacerlo.",
-  "rPinChanged": "El PIN parental se cambió."
+  "rPinChanged": "El PIN parental se cambió.",
+  "ruleNoteLock": "Desbloquear tarda lo que tu bloqueo temporal. Una pausa también lo quita.",
+  "ruleNoteKept": "Sigue activo aunque Paladin esté en pausa. Solo lo quita desbloquearlo, tras su espera.",
+  "onInPause": "Sigue activo en pausa",
+  "offInPause": "Se quita en pausa"
 }

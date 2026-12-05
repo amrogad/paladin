@@ -1409,4 +1409,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get rPinChanged => 'تم تغيير رمز PIN للوالدين.';
+
+  @override
+  String get ruleNoteLock => 'رفع الحظر ينتظر قفلك الزمني. والإيقاف المؤقت يرفعه أيضًا.';
+
+  @override
+  String get ruleNoteKept => 'يبقى مفعّلًا حتى أثناء إيقاف Paladin مؤقتًا. لا يرفعه إلا رفع حظره بعد انتظاره.';
+
+  @override
+  String get onInPause => 'يبقى أثناء الإيقاف المؤقت';
+
+  @override
+  String get offInPause => 'يتوقف أثناء الإيقاف المؤقت';
 }

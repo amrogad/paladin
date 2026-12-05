@@ -1364,4 +1364,16 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get rPinChanged => 'El PIN parental se cambió.';
+
+  @override
+  String get ruleNoteLock => 'Desbloquear tarda lo que tu bloqueo temporal. Una pausa también lo quita.';
+
+  @override
+  String get ruleNoteKept => 'Sigue activo aunque Paladin esté en pausa. Solo lo quita desbloquearlo, tras su espera.';
+
+  @override
+  String get onInPause => 'Sigue activo en pausa';
+
+  @override
+  String get offInPause => 'Se quita en pausa';
 }

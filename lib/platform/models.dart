@@ -22,10 +22,13 @@ class App {
 
 /// One of the person's own rules: an app, site or word whose unblocking waits [hours] (never at [ruleNever]).
 class Rule {
-  const Rule(this.kind, this.name, this.hours, [this.label]);
+  const Rule(this.kind, this.name, this.hours, [this.label, this.kept = false]);
   final String kind;
   final String name;
   final int hours;
+
+  /// Stays on during a pause; otherwise a pause lifts it like everything else.
+  final bool kept;
 
   /// The app's name, when the rule holds a package name picked from the list.
   final String? label;
@@ -33,7 +36,8 @@ class Rule {
   bool get never => hours >= ruleNever;
   String get title => kind == 'app' ? (label ?? capitalized(name)) : name;
 
-  factory Rule.from(Map<dynamic, dynamic> r) => Rule(r['kind'] as String, r['name'] as String, (r['hours'] as num).toInt(), r['label'] as String?);
+  factory Rule.from(Map<dynamic, dynamic> r) =>
+      Rule(r['kind'] as String, r['name'] as String, (r['hours'] as num).toInt(), r['label'] as String?, r['kept'] == true);
 }
 
 const ruleNever = 100000;

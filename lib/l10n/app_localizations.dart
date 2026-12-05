@@ -2475,6 +2475,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The parent PIN is changed.'**
   String get rPinChanged;
+
+  /// No description provided for @ruleNoteLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblocking waits your time lock. A pause lifts it too.'**
+  String get ruleNoteLock;
+
+  /// No description provided for @ruleNoteKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays on even while Paladin is paused. Only unblocking it, after its wait, lifts it.'**
+  String get ruleNoteKept;
+
+  /// No description provided for @onInPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays on in a pause'**
+  String get onInPause;
+
+  /// No description provided for @offInPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Off in a pause'**
+  String get offInPause;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

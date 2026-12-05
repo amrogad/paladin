@@ -99,7 +99,7 @@ class Shield : AccessibilityService() {
 
     private fun checkAddress(pkg: String) {
         val now = live(this)
-        if (!now.on) {
+        if (!now.on && now.sites.isEmpty() && now.words.isEmpty()) {
             hideCover()
             return
         }
@@ -292,9 +292,10 @@ class Shield : AccessibilityService() {
         private fun live(c: Context): Live {
             val now = SystemClock.uptimeMillis()
             live?.let { if (now - it.at < 30_000) return it }
-            val rules = Guard.customRules(c).keys
-            fun named(kind: String) = rules.filter { it.startsWith("$kind:") }.map { it.substringAfter(':') }.toSet()
             val on = !Standard.released(c) && Rules.protectionOn(c)
+            // In a pause, the site and word rules kept through pauses still apply.
+            val rules = if (on) Guard.customRules(c).keys else if (Standard.released(c)) emptySet() else Guard.keptRules(c).keys
+            fun named(kind: String) = rules.filter { it.startsWith("$kind:") }.map { it.substringAfter(':') }.toSet()
             return Live(on, on && Rules.siteFilterOn(c), named("site"), named("word"), now).also { live = it }
         }
 

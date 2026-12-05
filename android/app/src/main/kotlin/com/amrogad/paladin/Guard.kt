@@ -77,6 +77,7 @@ object Guard {
     @Synchronized
     fun setup(c: Context) {
         Rules.moveChildSettings(c)
+        Rules.keepOldRules(c)
         if (!owner(c)) {
             Standard.apply(c)
             Tick.schedule(c)
