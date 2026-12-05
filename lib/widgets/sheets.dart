@@ -378,6 +378,18 @@ class _RuleSheetState extends State<RuleSheet> {
 
   bool get valid => clean.length >= 2 && !clean.contains(RegExp(r'\s'));
 
+  /// A typed name that is exactly an app's name ("Ana Vodafone") becomes that app, so the rule shows its name.
+  Future<void> submit() async {
+    var target = clean;
+    if (kind == 'app' && picked == null) {
+      final apps = widget.apps ?? await Paladin.apps();
+      final same = apps.where((a) => a.label.toLowerCase().replaceAll(' ', '') == target).toList();
+      if (same.length == 1) target = same.first.pkg;
+    }
+    if (!mounted) return;
+    Navigator.pop(context, ('$kind:$target', widget.noWait ? 'never' : waits[wait].$2, !widget.noWait && wait > 0));
+  }
+
   String get title {
     final l = context.l;
     final app = kind == 'app';
@@ -462,10 +474,7 @@ class _RuleSheetState extends State<RuleSheet> {
             Text(wait == 0 ? context.l.ruleNoteLock : context.l.ruleNoteKept, style: soft(context, 14)),
           ],
           const SizedBox(height: 28),
-          PButton(
-            context.l.block,
-            onTap: valid ? () => Navigator.pop(context, ('$kind:$clean', widget.noWait ? 'never' : waits[wait].$2, !widget.noWait && wait > 0)) : null,
-          ),
+          PButton(context.l.block, onTap: valid ? submit : null),
         ],
       ),
     );

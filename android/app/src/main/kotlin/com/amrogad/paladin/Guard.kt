@@ -274,7 +274,7 @@ object Guard {
     }
 
     /** The longest wait, in hours, among the app rules that cover this app (0: none). The package name or the
-     *  app's name on screen counts; a word inside a package name counts only for apps the person installed,
+     *  app's name on screen counts; a word inside either counts only for apps the person installed,
      *  so a rule can never hide a part of the phone by accident. */
     fun ruleHours(c: Context, pkg: String, rules: Map<String, Long> = customRules(c)): Long {
         if (pkg == c.packageName || pkg in NEVER_HIDE) return 0
@@ -292,7 +292,7 @@ object Guard {
         return apps.filterKeys { key ->
             val w = key.removePrefix("app:")
             val word = w.length >= 4 && w !in TOO_COMMON
-            pkg == w || (!system && word && (pkg.contains(w) || (w == "reddit" && REDDIT_CLIENTS.any { pkg.startsWith(it) }))) || name == w
+            pkg == w || (!system && word && (pkg.contains(w) || name.contains(w) || (w == "reddit" && REDDIT_CLIENTS.any { pkg.startsWith(it) }))) || name == w
         }.values.maxOrNull() ?: 0
     }
 
