@@ -274,6 +274,8 @@
   "noAppMatch": "Ninguna app coincide.",
   "searchOrType": "Busca o escribe un nombre de paquete o un enlace de Play",
   "typedApp": "Usar {pkg}",
+  "searchOrWord": "Busca apps o escribe una palabra",
+  "anyAppWith": "Cualquier app con \"{word}\" en su nombre",
   "unitInstant": "al instante",
   "unitMinutes": "minutos",
   "unitHours": "horas",

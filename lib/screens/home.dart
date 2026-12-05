@@ -657,9 +657,15 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             look: Look.secondary,
             height: 48,
             onTap: () async {
+              App? app;
+              if (apps) {
+                app = await pickApp(context, title: l.pickAnApp, from: managed ? st.apps : null, word: true);
+                if (app == null || !mounted) return;
+              }
               final rule = await addRule(
                 context,
                 kind: apps ? 'app' : 'site',
+                app: app,
                 child: managed ? (st.phone?.title ?? l.thisPhone) : null,
                 apps: managed ? st.apps : null,
                 noWait: st.child,

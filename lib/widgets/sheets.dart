@@ -163,7 +163,7 @@ class _PinPadState extends State<PinPad> {
 
 /// Picks one of this phone's apps, or one of [from] (a child's phone's apps). With [typed], also an app that isn't
 /// on the phone yet, by its package name or Google Play link.
-Future<App?> pickApp(BuildContext context, {Set<String> exclude = const {}, String? title, List<App>? from, bool typed = false}) async {
+Future<App?> pickApp(BuildContext context, {Set<String> exclude = const {}, String? title, List<App>? from, bool typed = false, bool word = false}) async {
   final apps = (from ?? await Paladin.apps()).where((a) => !exclude.contains(a.pkg)).toList();
   if (!context.mounted) return null;
   final pal = Pal.of(context);
@@ -180,7 +180,7 @@ Future<App?> pickApp(BuildContext context, {Set<String> exclude = const {}, Stri
       initialChildSize: 0.9,
       minChildSize: 0.5,
       maxChildSize: 0.95,
-      builder: (context, scroll) => AppList(apps: apps, title: title ?? context.l.pickAppToProtect, scroll: scroll, typed: typed),
+      builder: (context, scroll) => AppList(apps: apps, title: title ?? context.l.pickAppToProtect, scroll: scroll, typed: typed, word: word),
     ),
   );
 }
@@ -194,7 +194,7 @@ String? packageFrom(String text) {
 
 /// The app picker's list, with a search box once there are enough apps to need one, or always with [typed].
 class AppList extends StatefulWidget {
-  const AppList({super.key, required this.apps, required this.title, required this.scroll, this.typed = false});
+  const AppList({super.key, required this.apps, required this.title, required this.scroll, this.typed = false, this.word = false});
 
   final List<App> apps;
   final String title;
@@ -202,6 +202,10 @@ class AppList extends StatefulWidget {
 
   /// The search box also takes a package name or a Play link, for an app that isn't installed yet.
   final bool typed;
+
+  /// The search box also takes a word, for a rule on every app with it in its name or package (returned with
+  /// installed false).
+  final bool word;
 
   @override
   State<AppList> createState() => _AppListState();
@@ -219,6 +223,7 @@ class _AppListState extends State<AppList> {
         if (q.isEmpty || a.label.toLowerCase().contains(q) || a.pkg.contains(q)) a,
     ];
     final pkg = widget.typed ? packageFrom(query) : null;
+    final typedWord = q.replaceAll(' ', '');
     return ListView(
       controller: widget.scroll,
       padding: EdgeInsets.only(bottom: 16 + MediaQuery.of(context).viewInsets.bottom + MediaQuery.of(context).viewPadding.bottom),
@@ -227,7 +232,7 @@ class _AppListState extends State<AppList> {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
           child: Text(widget.title, style: ink(context, 20, FontWeight.w800)),
         ),
-        if (widget.typed || widget.apps.length > 8)
+        if (widget.typed || widget.word || widget.apps.length > 8)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: TextField(
@@ -235,7 +240,11 @@ class _AppListState extends State<AppList> {
               style: ink(context, 16),
               onChanged: (v) => setState(() => query = v),
               decoration: InputDecoration(
-                hintText: widget.typed ? context.l.searchOrType : context.l.searchApps,
+                hintText: widget.word
+                    ? context.l.searchOrWord
+                    : widget.typed
+                    ? context.l.searchOrType
+                    : context.l.searchApps,
                 hintStyle: soft(context, 15),
                 prefixIcon: Icon(Icons.search_rounded, color: pal.soft),
                 filled: true,
@@ -251,7 +260,14 @@ class _AppListState extends State<AppList> {
             title: Text(context.l.typedApp(pkg), style: ink(context, 16)),
             onTap: () => Navigator.pop(context, App(pkg, pkg, installed: false)),
           ),
-        if (shown.isEmpty && pkg == null)
+        if (widget.word && typedWord.length >= 2)
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+            leading: Icon(Icons.add_rounded, color: pal.ink),
+            title: Text(context.l.anyAppWith(query.trim()), style: ink(context, 16)),
+            onTap: () => Navigator.pop(context, App(typedWord, query.trim(), installed: false)),
+          ),
+        if (shown.isEmpty && pkg == null && !(widget.word && typedWord.length >= 2))
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
             child: Text(widget.apps.isEmpty ? context.l.noApps : context.l.noAppMatch, style: soft(context, 15)),
@@ -307,6 +323,7 @@ Future<(String, String, bool)?> addRule(
   required String kind,
   String? child,
   List<App>? apps,
+  App? app,
   bool noWait = false,
   int lockMinutes = 24 * 60,
 }) {
@@ -318,12 +335,15 @@ Future<(String, String, bool)?> addRule(
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     useSafeArea: true,
-    builder: (context) => RuleSheet(kind: kind, child: child, apps: apps, noWait: noWait || child != null, lockMinutes: lockMinutes),
+    builder: (context) => RuleSheet(kind: kind, child: child, apps: apps, app: app, noWait: noWait || child != null, lockMinutes: lockMinutes),
   );
 }
 
 class RuleSheet extends StatefulWidget {
-  const RuleSheet({super.key, required this.kind, this.child, this.apps, this.noWait = false, this.lockMinutes = 24 * 60});
+  const RuleSheet({super.key, required this.kind, this.child, this.apps, this.app, this.noWait = false, this.lockMinutes = 24 * 60});
+
+  /// Already chosen from the app list: an installed app, or a word (installed false).
+  final App? app;
 
   /// The time lock, for the wait that follows it.
   final int lockMinutes;
@@ -359,6 +379,16 @@ class _RuleSheetState extends State<RuleSheet> {
 
   /// An app picked from the list: the box shows its name, the rule holds its package.
   App? picked;
+
+  @override
+  void initState() {
+    super.initState();
+    final app = widget.app;
+    if (app != null) {
+      name.text = app.label;
+      if (app.installed) picked = app;
+    }
+  }
 
   @override
   void dispose() {

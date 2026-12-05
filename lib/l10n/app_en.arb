@@ -441,6 +441,15 @@
       }
     }
   },
+  "searchOrWord": "Search apps or type a word",
+  "anyAppWith": "Any app with \"{word}\" in its name",
+  "@anyAppWith": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
   "unitInstant": "instant",
   "unitMinutes": "minutes",
   "unitHours": "hours",

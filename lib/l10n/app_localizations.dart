@@ -1738,6 +1738,18 @@ abstract class AppLocalizations {
   /// **'Use {pkg}'**
   String typedApp(String pkg);
 
+  /// No description provided for @searchOrWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Search apps or type a word'**
+  String get searchOrWord;
+
+  /// No description provided for @anyAppWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Any app with \"{word}\" in its name'**
+  String anyAppWith(String word);
+
   /// No description provided for @unitInstant.
   ///
   /// In en, this message translates to:

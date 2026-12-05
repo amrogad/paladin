@@ -886,6 +886,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get searchOrWord => 'Search apps or type a word';
+
+  @override
+  String anyAppWith(String word) {
+    return 'Any app with \"$word\" in its name';
+  }
+
+  @override
   String get unitInstant => 'instant';
 
   @override

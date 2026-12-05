@@ -899,6 +899,14 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get searchOrWord => 'ابحث في التطبيقات أو اكتب كلمة';
+
+  @override
+  String anyAppWith(String word) {
+    return 'أي تطبيق في اسمه \"$word\"';
+  }
+
+  @override
   String get unitInstant => 'فوري';
 
   @override

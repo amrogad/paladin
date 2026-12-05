@@ -274,6 +274,8 @@
   "noAppMatch": "لا يوجد تطبيق مطابق.",
   "searchOrType": "ابحث، أو اكتب اسم الحزمة أو رابط Play",
   "typedApp": "استخدام {pkg}",
+  "searchOrWord": "ابحث في التطبيقات أو اكتب كلمة",
+  "anyAppWith": "أي تطبيق في اسمه \"{word}\"",
   "unitInstant": "فوري",
   "unitMinutes": "دقائق",
   "unitHours": "ساعات",

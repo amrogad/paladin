@@ -888,6 +888,14 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get searchOrWord => 'Cherche une app ou tape un mot';
+
+  @override
+  String anyAppWith(String word) {
+    return 'Toute app avec « $word » dans son nom';
+  }
+
+  @override
   String get unitInstant => 'immédiat';
 
   @override
