@@ -68,6 +68,19 @@ object Guard {
     private val BRAVE = setOf("com.brave.browser", "com.brave.browser_beta", "com.brave.browser_nightly")
     /** Reddit's pages where adult content is switched on, blocked while the adult filter is on. */
     private val REDDIT_SETTINGS = listOf("reddit.com/settings", "reddit.com/prefs")
+    /** Torrent sites with adult sections and torrent search engines, blocked while the adult filter is on. */
+    private val TORRENT_SITES = listOf(
+        "1337x.to", "1337x.st", "1337x.ws", "1337x.eu", "1337x.se", "1337x.is", "1337x.gd", "x1337x.ws", "x1337x.eu", "x1337x.se",
+        "thepiratebay.org", "thepiratebay10.org", "thepiratebay0.org", "tpb.party", "piratebay.live", "pirateproxy.live",
+        "torrentgalaxy.to", "torrentgalaxy.mx", "tgx.rs", "tgx.sb", "limetorrents.lol", "limetorrents.info",
+        "kickasstorrents.to", "kickasstorrent.cr", "katcr.to", "kat.am", "rutracker.org", "rutracker.net", "rarbg.to",
+        "rargb.to", "torlock.com", "zooqle.com", "glodls.to", "magnetdl.com", "torrentfunk.com", "yourbittorrent.com",
+        "torrentkitty.tv", "skytorrents.lol", "extratorrent.st", "torrentdownloads.pro", "torrentdownload.info",
+        "torrentproject2.com", "solidtorrents.to", "solidtorrents.eu", "bitsearch.to", "btdig.com", "btdigg.org",
+        "torrentz2.nz", "torrentz2.eu", "idope.se", "btsow.com", "knaben.eu", "knaben.org", "snowfl.com", "bt4g.org",
+        "bt4gprx.com", "btdb.eu", "isohunt.to", "demonoid.is", "sukebei.nyaa.si", "pornolab.net", "empornium.is",
+        "nnmclub.to", "torrent9.fm", "iptorrents.com", "torrentday.com",
+    )
     /** Browsers older versions gave settings to, so removing Paladin clears them too. */
     private val OLD_CONFIGURED = setOf("com.microsoft.emmx")
     /** enhanced-h264ify, SponsorBlock and uBlock Origin: the extensions kept in browsers that have them. */
@@ -575,7 +588,7 @@ object Guard {
         val filter = on && Rules.siteFilterOn(c)
         val rules = customRules(c)
         val sites = (if (on) rules else keptRules(c, rules)).keys.filter { it.startsWith("site:") }.map { it.removePrefix("site:") }.sorted()
-        val blocked = sites + if (filter) REDDIT_SETTINGS else emptyList()
+        val blocked = sites + if (filter) REDDIT_SETTINGS + TORRENT_SITES else emptyList()
         val out = HashMap<String, Map<String, Any>>()
         for (pkg in MANAGED_BROWSERS) {
             val b = LinkedHashMap<String, Any>()
