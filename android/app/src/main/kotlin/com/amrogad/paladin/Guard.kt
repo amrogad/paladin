@@ -189,6 +189,12 @@ object Guard {
             Standard.apply(c)
             return
         }
+        // Made owner over adb, Android tells Paladin it's an admin before it's the owner, so the owner setup
+        // (the apps already on the phone, the factory reset lock) can be missed. It runs here instead.
+        if (!prefs(c).getBoolean("baseline", false)) {
+            setup(c)
+            return
+        }
         val on = Rules.protectionOn(c)
         val d = dpm(c)
         val protectedApps = if (on) Rules.protectedApps(c) else emptyList()

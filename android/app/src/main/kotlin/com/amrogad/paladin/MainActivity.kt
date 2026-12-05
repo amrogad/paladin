@@ -187,7 +187,17 @@ class MainActivity : FlutterActivity() {
                             delayMinutes = call.argument<Int>("delayMinutes") ?: (24 * 60),
                             protectedApps = call.argument<List<String>>("protectedApps") ?: emptyList(),
                         )
-                        result.success(Rules.finishSetup(c, chosen, pin))
+                        // Setting up hides apps one by one, which can take longer than the screen may wait.
+                        val main = android.os.Handler(android.os.Looper.getMainLooper())
+                        Thread {
+                            val said = try {
+                                Rules.finishSetup(c, chosen, pin)
+                            } catch (e: RuntimeException) {
+                                android.util.Log.w(Guard.TAG, "finishing setup", e)
+                                "Setting up didn't finish. Close Paladin and open it again."
+                            }
+                            main.post { result.success(said) }
+                        }.start()
                     }
                     else -> result.notImplemented()
                 }
