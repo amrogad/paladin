@@ -14,8 +14,6 @@
     <string name="network_channel">Network</string>
     <string name="network_blocks_filter">The adult filter isn\'t answering here</string>
     <string name="network_blocks_filter_body">Websites won\'t load on this network: it blocks Private DNS, or the filter is down. Try another Wi-Fi or mobile data. If none works, change the DNS filter in Paladin\'s Rules.</string>
-    <string name="network_no_traffic">This network isn\'t letting websites through</string>
-    <string name="network_no_traffic_body">The adult filter is answering, but this network isn\'t passing web traffic. On mobile data, check your balance or data bundle, or try another network.</string>
     <string name="updates_channel">Updates</string>
     <string name="auto_paused">Paladin is paused. Everything is off until you resume.</string>
     <string name="auto_allowed">%1$s is allowed now.</string>

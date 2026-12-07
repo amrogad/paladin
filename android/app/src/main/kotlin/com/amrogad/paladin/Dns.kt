@@ -92,15 +92,15 @@ object Dns {
         // Two ticks in a row (about a minute), once per network.
         if (ticks != 2) return
         // A name that resolves on this network went through the filter (Private DNS is strict), so the filter is
-        // fine and the network itself isn't passing traffic, like mobile data with no balance left.
+        // fine and the network itself isn't passing traffic, like mobile data with no balance left: not Paladin's
+        // to report.
         Thread {
             val answers = try {
                 net.getAllByName("connectivitycheck.gstatic.com").isNotEmpty()
             } catch (e: Exception) {
                 false
             }
-            notice(c, nm, if (answers) R.string.network_no_traffic else R.string.network_blocks_filter,
-                if (answers) R.string.network_no_traffic_body else R.string.network_blocks_filter_body)
+            if (!answers) notice(c, nm, R.string.network_blocks_filter, R.string.network_blocks_filter_body)
         }.start()
     }
 
