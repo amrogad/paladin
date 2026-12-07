@@ -62,7 +62,7 @@ class _TierScreenState extends State<TierScreen> with WidgetsBindingObserver {
         children: [
           const BackLink(),
           const SizedBox(height: 16),
-          Text(l.tierRow, style: ink(context, 30, FontWeight.w800).copyWith(letterSpacing: -0.4)),
+          Text(l.tierRow, style: ink(context, 30, FontWeight.w600).copyWith(letterSpacing: -0.4)),
           if (st != null) ...[
             const SizedBox(height: 8),
             Text(l.thisPhoneUses(st.owner ? l.strong : l.standard), style: soft(context, 17)),
@@ -89,7 +89,7 @@ class _TierScreenState extends State<TierScreen> with WidgetsBindingObserver {
               title: l.strong,
               note: l.strongNote,
               children: [
-                if (!st.owner) ...[Text(l.switchToStrong, style: ink(context, 17, FontWeight.w700)), const SizedBox(height: 10), ...strongStepList(context)],
+                if (!st.owner) ...[Text(l.switchToStrong, style: ink(context, 17, FontWeight.w600)), const SizedBox(height: 10), ...strongStepList(context)],
               ],
             ),
           ],

@@ -72,7 +72,7 @@ class Header extends StatelessWidget {
         const SizedBox(width: 4),
         const Logo(height: 26),
         const SizedBox(width: 10),
-        Text('Paladin', style: ink(context, 22, FontWeight.w800).copyWith(letterSpacing: -0.2)),
+        Text('Paladin', style: ink(context, 22, FontWeight.w600).copyWith(letterSpacing: -0.2)),
         const SizedBox(width: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -114,7 +114,7 @@ class PCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (title != null) Text(title!, style: ink(context, 20, FontWeight.w800)),
+          if (title != null) Text(title!, style: ink(context, 20, FontWeight.w600)),
           if (note != null) ...[const SizedBox(height: 4), Text(note!, style: soft(context, 14))],
           if ((title != null || note != null) && children.isNotEmpty) const SizedBox(height: 12),
           ...children,
@@ -320,7 +320,7 @@ class PhoneTitle extends StatelessWidget {
     children: [
       Row(
         children: [
-          Expanded(child: Text(title, style: ink(context, 30, FontWeight.w800).copyWith(letterSpacing: -0.4))),
+          Expanded(child: Text(title, style: ink(context, 30, FontWeight.w600).copyWith(letterSpacing: -0.4))),
           IconButton(
             tooltip: context.l.rename,
             onPressed: onRename,
@@ -357,7 +357,7 @@ class ModeSwitch extends StatelessWidget {
               duration: const Duration(milliseconds: 160),
               alignment: Alignment.center,
               decoration: BoxDecoration(color: on ? pal.card : Colors.transparent, borderRadius: BorderRadius.circular(11)),
-              child: Text(label, style: on ? ink(context, 15.5, FontWeight.w700) : soft(context, 15.5).copyWith(fontWeight: FontWeight.w600)),
+              child: Text(label, style: on ? ink(context, 15.5, FontWeight.w600) : soft(context, 15.5).copyWith(fontWeight: FontWeight.w600)),
             ),
           ),
         ),

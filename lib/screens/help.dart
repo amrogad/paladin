@@ -28,13 +28,13 @@ class HelpScreen extends StatelessWidget {
         children: [
           const BackLink(),
           const SizedBox(height: 16),
-          Text(l.help, style: ink(context, 30, FontWeight.w800).copyWith(letterSpacing: -0.4)),
+          Text(l.help, style: ink(context, 30, FontWeight.w600).copyWith(letterSpacing: -0.4)),
           const SizedBox(height: 20),
           PCard(
             children: [
               for (final (i, (title, body)) in entries.indexed) ...[
                 if (i > 0) const Line(space: 14),
-                Text(title, style: ink(context, 17, FontWeight.w700)),
+                Text(title, style: ink(context, 17, FontWeight.w600)),
                 const SizedBox(height: 4),
                 Text(body, style: soft(context, 15)),
               ],

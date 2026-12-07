@@ -153,7 +153,7 @@ class _Page extends StatelessWidget {
                   child: Icon(icon, size: 36, color: blue),
                 ),
               const SizedBox(height: 28),
-              Text(title, style: ink(context, 30, FontWeight.w800).copyWith(letterSpacing: -0.4, height: 1.15)),
+              Text(title, style: ink(context, 30, FontWeight.w600).copyWith(letterSpacing: -0.4, height: 1.15)),
               const SizedBox(height: 12),
               Text(body, style: soft(context, 17)),
               const SizedBox(height: 18),

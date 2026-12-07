@@ -221,7 +221,7 @@ Future<void> showDnsHelp(BuildContext context, String host) => showModalBottomSh
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(c.l.setPrivateDns, style: ink(c, 22, FontWeight.w800)),
+        Text(c.l.setPrivateDns, style: ink(c, 22, FontWeight.w600)),
         const SizedBox(height: 16),
         CopyRow(host),
         const SizedBox(height: 10),

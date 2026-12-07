@@ -99,7 +99,7 @@ class _PinPadState extends State<PinPad> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ?widget.top,
-        Text(widget.title, style: ink(context, 30, FontWeight.w800).copyWith(letterSpacing: -0.4)),
+        Text(widget.title, style: ink(context, 30, FontWeight.w600).copyWith(letterSpacing: -0.4)),
         const SizedBox(height: 8),
         Text(widget.note, style: soft(context, 17)),
         const SizedBox(height: 28),
@@ -230,7 +230,7 @@ class _AppListState extends State<AppList> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-          child: Text(widget.title, style: ink(context, 20, FontWeight.w800)),
+          child: Text(widget.title, style: ink(context, 20, FontWeight.w600)),
         ),
         if (widget.typed || widget.word || widget.apps.length > 8)
           Padding(
@@ -437,7 +437,7 @@ class _RuleSheetState extends State<RuleSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: ink(context, 22, FontWeight.w800)),
+          Text(title, style: ink(context, 22, FontWeight.w600)),
           const SizedBox(height: 20),
           Row(
             children: [
@@ -478,7 +478,7 @@ class _RuleSheetState extends State<RuleSheet> {
           ),
           if (!widget.noWait) ...[
             const SizedBox(height: 24),
-            Text(context.l.unblockingWaits, style: ink(context, 16, FontWeight.w700)),
+            Text(context.l.unblockingWaits, style: ink(context, 16, FontWeight.w600)),
             const SizedBox(height: 10),
             LayoutBuilder(
               builder: (context, box) => Wrap(
@@ -572,7 +572,7 @@ class _NoteSheetState extends State<NoteSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(context.l.lockNoteTitle, style: ink(context, 22, FontWeight.w800)),
+          Text(context.l.lockNoteTitle, style: ink(context, 22, FontWeight.w600)),
           const SizedBox(height: 20),
           TextField(controller: title, maxLength: 60, style: ink(context, 16), onChanged: (_) => setState(() {}), decoration: box(context.l.noteNameHint, pal)),
           const SizedBox(height: 10),
@@ -597,7 +597,7 @@ class _NoteSheetState extends State<NoteSheet> {
             ),
           ),
           const SizedBox(height: 18),
-          Text(context.l.readingWaits, style: ink(context, 16, FontWeight.w700)),
+          Text(context.l.readingWaits, style: ink(context, 16, FontWeight.w600)),
           const SizedBox(height: 10),
           LayoutBuilder(
             builder: (context, b) => Wrap(
@@ -725,7 +725,7 @@ class _LengthPickerState extends State<LengthPicker> {
                   child: DropdownButton<int>(
                     value: unit,
                     isExpanded: true,
-                    style: ink(context, 16).copyWith(fontFamily: 'Nunito'),
+                    style: ink(context, 16).copyWith(fontFamily: 'Inter'),
                     items: [for (final (i, (name, _)) in widget.units.indexed) DropdownMenuItem(value: i, child: Text(name))],
                     onChanged: (v) {
                       if (v != null) setState(() => unit = v);
@@ -790,7 +790,7 @@ Future<T?> editSheet<T>(BuildContext context, String title, Widget Function(void
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: ink(c, 22, FontWeight.w800)),
+          Text(title, style: ink(c, 22, FontWeight.w600)),
           if (note != null) ...[const SizedBox(height: 6), Text(note, style: soft(c, 15))],
           const SizedBox(height: 24),
           body((v) => Navigator.pop(c, v)),

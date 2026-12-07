@@ -69,15 +69,15 @@ class Pal extends ThemeExtension<Pal> {
 
 ThemeData paladinTheme(Brightness brightness) {
   final pal = brightness == Brightness.light ? Pal.light : Pal.dark;
-  final base = ThemeData(brightness: brightness, useMaterial3: true, fontFamily: 'Nunito');
+  final base = ThemeData(brightness: brightness, useMaterial3: true, fontFamily: 'Inter');
   return base.copyWith(
     scaffoldBackgroundColor: pal.page,
     colorScheme: base.colorScheme.copyWith(primary: blue, onPrimary: Colors.white, surface: pal.card, onSurface: pal.ink),
-    textTheme: base.textTheme.apply(bodyColor: pal.ink, displayColor: pal.ink, fontFamily: 'Nunito'),
+    textTheme: base.textTheme.apply(bodyColor: pal.ink, displayColor: pal.ink, fontFamily: 'Inter'),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: pal.ink,
-      contentTextStyle: TextStyle(fontFamily: 'Nunito', fontSize: 15, color: pal.page),
+      contentTextStyle: TextStyle(fontFamily: 'Inter', fontSize: 15, color: pal.page),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
     extensions: [pal],

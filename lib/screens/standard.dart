@@ -179,7 +179,7 @@ class _StandardSetupState extends State<StandardSetup> with WidgetsBindingObserv
 
 /// The one-time steps that make Paladin Strong, from a computer: in the setup, and later under More.
 List<Widget> strongStepList(BuildContext context) => [
-  Text(context.l.fromComputer, style: ink(context, 16, FontWeight.w700)),
+  Text(context.l.fromComputer, style: ink(context, 16, FontWeight.w600)),
   const SizedBox(height: 6),
   Text(context.l.strongStep1, style: soft(context, 15)),
   Text(context.l.strongStep2, style: soft(context, 15)),
@@ -209,7 +209,7 @@ Future<void> askToTurnOnGuard(BuildContext context) async {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(c.l.turnOnGuard, style: ink(c, 22, FontWeight.w800)),
+          Text(c.l.turnOnGuard, style: ink(c, 22, FontWeight.w600)),
           ...shieldDisclosure(c),
           const SizedBox(height: 24),
           PButton(c.l.agreeTurnOn, onTap: () => Navigator.pop(c, true)),
@@ -292,7 +292,7 @@ class _ShieldStepState extends State<ShieldStep> with WidgetsBindingObserver {
 /// What Paladin reads with Android's accessibility setting, and what it never does with it.
 List<Widget> shieldDisclosure(BuildContext context) => [stepBody(context, context.l.guardDisclosure), stepBody(context, context.l.disclosurePrivacy)];
 
-Widget stepTitle(BuildContext context, String t) => Text(t, style: ink(context, 30, FontWeight.w800).copyWith(letterSpacing: -0.4, height: 1.15));
+Widget stepTitle(BuildContext context, String t) => Text(t, style: ink(context, 30, FontWeight.w600).copyWith(letterSpacing: -0.4, height: 1.15));
 
 Widget stepBody(BuildContext context, String t) => Padding(
   padding: const EdgeInsets.only(top: 8),

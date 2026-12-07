@@ -158,10 +158,10 @@ Map<String, Object?> kidState() => {
 void main() {
   setUpAll(() async {
     const fonts = 'assets/fonts';
-    await loadFont('Nunito', ['$fonts/Nunito-Regular.ttf', '$fonts/Nunito-SemiBold.ttf', '$fonts/Nunito-Bold.ttf', '$fonts/Nunito-ExtraBold.ttf']);
+    await loadFont('Inter', ['$fonts/Inter-Regular.ttf', '$fonts/Inter-SemiBold.ttf']);
     final flutterRoot = File(Platform.resolvedExecutable).parent.parent.parent.parent.parent.parent.path;
     await loadFont('MaterialIcons', ['$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
-    // Nunito has no Arabic letters. Phones fill them in from Android's own fonts; here Windows' Segoe UI does.
+    // Inter has no Arabic letters. Phones fill them in from Android's own fonts; here Windows' Segoe UI does.
     await loadFont('Segoe UI', ['C:/Windows/Fonts/segoeui.ttf', 'C:/Windows/Fonts/segoeuib.ttf']);
   });
 

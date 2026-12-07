@@ -110,7 +110,7 @@ class _PairScreenState extends State<PairScreen> {
       builder: (context) => AlertDialog(
         backgroundColor: Pal.of(context).card,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text(context.l.pairWithName(o.name), style: ink(context, 20, FontWeight.w800)),
+        title: Text(context.l.pairWithName(o.name), style: ink(context, 20, FontWeight.w600)),
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -163,7 +163,7 @@ class _PairScreenState extends State<PairScreen> {
     if (code != null)
       Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child: Text(code!, textDirection: TextDirection.ltr, style: ink(context, 32, FontWeight.w800).copyWith(letterSpacing: 6)),
+        child: Text(code!, textDirection: TextDirection.ltr, style: ink(context, 32, FontWeight.w600).copyWith(letterSpacing: 6)),
       ),
     PButton(code == null ? context.l.showCode : context.l.newCode, look: Look.secondary, height: 48, onTap: showCode),
   ];
@@ -214,7 +214,7 @@ class _PairScreenState extends State<PairScreen> {
         children: [
           const BackLink(),
           const SizedBox(height: 16),
-          Text(title, style: ink(context, 30, FontWeight.w800).copyWith(letterSpacing: -0.4)),
+          Text(title, style: ink(context, 30, FontWeight.w600).copyWith(letterSpacing: -0.4)),
           if (body != null) ...[const SizedBox(height: 8), Text(body, style: soft(context, 16))],
           const SizedBox(height: 24),
           ...children,

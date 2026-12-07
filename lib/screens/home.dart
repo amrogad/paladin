@@ -834,7 +834,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(n.title, style: ink(c, 22, FontWeight.w800)),
+              Text(n.title, style: ink(c, 22, FontWeight.w600)),
               const SizedBox(height: 16),
               Container(
                 width: double.infinity,
@@ -965,7 +965,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       children: [
         const Logo(height: 46),
         const SizedBox(height: 18),
-        Text(title, style: ink(context, 28, FontWeight.w800).copyWith(letterSpacing: -0.4)),
+        Text(title, style: ink(context, 28, FontWeight.w600).copyWith(letterSpacing: -0.4)),
         const SizedBox(height: 4),
         Text(note, style: soft(context, 15)),
         if (st.paused) ...[
@@ -1014,7 +1014,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       children: [
         const Logo(height: 46),
         const SizedBox(height: 18),
-        Text(title, style: ink(context, 28, FontWeight.w800).copyWith(letterSpacing: -0.4)),
+        Text(title, style: ink(context, 28, FontWeight.w600).copyWith(letterSpacing: -0.4)),
         const SizedBox(height: 4),
         Text(note, style: soft(context, 15)),
         const SizedBox(height: 20),

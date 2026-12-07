@@ -142,7 +142,7 @@ class _TourState extends State<Tour> {
     go(page == 4 && !dnsFilter ? 2 : page - 1);
   }
 
-  Widget title(String t) => Text(t, style: ink(context, 30, FontWeight.w800).copyWith(letterSpacing: -0.4, height: 1.15));
+  Widget title(String t) => Text(t, style: ink(context, 30, FontWeight.w600).copyWith(letterSpacing: -0.4, height: 1.15));
 
   Widget body(String t) => Padding(
     padding: const EdgeInsets.only(top: 8),
