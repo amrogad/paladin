@@ -14,6 +14,8 @@
     <string name="network_channel">Red</string>
     <string name="network_blocks_filter">El filtro de contenido adulto no responde aquí</string>
     <string name="network_blocks_filter_body">Las webs no cargarán en esta red: bloquea el DNS privado o el filtro no funciona. Prueba otra Wi-Fi o los datos móviles. Si ninguna funciona, cambia el filtro DNS en Reglas de Paladin.</string>
+    <string name="network_no_traffic">Esta red no deja pasar las webs</string>
+    <string name="network_no_traffic_body">El filtro de contenido adulto responde, pero esta red no deja pasar el tráfico web. Con datos móviles, revisa tu saldo o tu bono de datos, o prueba otra red.</string>
     <string name="updates_channel">Novedades</string>
     <string name="auto_paused">Paladin está en pausa. Todo está apagado hasta que lo reanudes.</string>
     <string name="auto_allowed">%1$s ya está permitida.</string>

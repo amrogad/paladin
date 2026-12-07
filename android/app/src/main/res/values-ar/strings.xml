@@ -14,6 +14,8 @@
     <string name="network_channel">الشبكة</string>
     <string name="network_blocks_filter">فلتر محتوى البالغين لا يستجيب هنا</string>
     <string name="network_blocks_filter_body">لن تفتح المواقع على هذه الشبكة: إما أنها تحظر DNS الخاص أو أن الفلتر متوقف. جرّب شبكة Wi-Fi أخرى أو بيانات الجوال. وإن لم تنجح أي شبكة، غيّر فلتر DNS من «القواعد» في Paladin.</string>
+    <string name="network_no_traffic">هذه الشبكة لا تمرّر المواقع</string>
+    <string name="network_no_traffic_body">فلتر محتوى البالغين يعمل، لكن هذه الشبكة لا تمرّر حركة الإنترنت. على بيانات الجوال، تحقّق من رصيدك أو باقة الإنترنت، أو جرّب شبكة أخرى.</string>
     <string name="updates_channel">التحديثات</string>
     <string name="auto_paused">Paladin متوقف مؤقتًا. كل شيء مطفأ حتى تستأنف.</string>
     <string name="auto_allowed">تم السماح بـ%1$s الآن.</string>

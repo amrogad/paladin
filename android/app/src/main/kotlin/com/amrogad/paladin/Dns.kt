@@ -91,12 +91,26 @@ object Dns {
         p.edit().putInt("dns_stuck", ticks).apply()
         // Two ticks in a row (about a minute), once per network.
         if (ticks != 2) return
+        // A name that resolves on this network went through the filter (Private DNS is strict), so the filter is
+        // fine and the network itself isn't passing traffic, like mobile data with no balance left.
+        Thread {
+            val answers = try {
+                net.getAllByName("connectivitycheck.gstatic.com").isNotEmpty()
+            } catch (e: Exception) {
+                false
+            }
+            notice(c, nm, if (answers) R.string.network_no_traffic else R.string.network_blocks_filter,
+                if (answers) R.string.network_no_traffic_body else R.string.network_blocks_filter_body)
+        }.start()
+    }
+
+    private fun notice(c: Context, nm: NotificationManager, title: Int, body: Int) {
         nm.createNotificationChannel(NotificationChannel("network", c.getString(R.string.network_channel), NotificationManager.IMPORTANCE_DEFAULT))
         val n = Notification.Builder(c, "network")
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
-            .setContentTitle(c.getString(R.string.network_blocks_filter))
-            .setContentText(c.getString(R.string.network_blocks_filter_body))
-            .setStyle(Notification.BigTextStyle().bigText(c.getString(R.string.network_blocks_filter_body)))
+            .setContentTitle(c.getString(title))
+            .setContentText(c.getString(body))
+            .setStyle(Notification.BigTextStyle().bigText(c.getString(body)))
             .setAutoCancel(true)
             .build()
         try {
