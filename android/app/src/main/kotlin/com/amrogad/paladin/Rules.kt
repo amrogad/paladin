@@ -393,11 +393,11 @@ data class Rules(
                 else -> return "Unknown setting."
             }
             if (next == r) return "Nothing to change."
-            // Paladin can't tell whether another DNS filters as well, so a change waits, unless it's to the
-            // recommended filter, which does: a filter that stops answering can then be swapped at once. A child's
+            // Paladin can't tell whether a typed DNS filters as well, so a change to one waits; one of the safe
+            // filters applies at once, so a filter that stops answering can be swapped right away. A child's
             // phone needs the PIN for any change, since its parent may have picked a stricter one.
             val loosens = (r.blockInstalls && !next.blockInstalls) || r.protectedApps.any { it !in next.protectedApps } ||
-                (key == "dnsHost" && (child(c) || host != Dns.RECOMMENDED))
+                (key == "dnsHost" && (child(c) || host !in Dns.SAFE))
             if (loosens) gate(c, "setting", "$key=${if (key == "dnsHost") host else value}", pin)?.let { return it }
             save(c, next)
             Guard.apply(c)

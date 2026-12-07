@@ -7,9 +7,15 @@ import org.junit.Test
 class DnsTest {
     @Test
     fun filterAddressesThatWork() {
-        for (host in listOf(Dns.RECOMMENDED, "adult-filter-dns.cleanbrowsing.org", "dns.google", "family.adguard-dns.com", "1dot1dot1dot1.cloudflare-dns.com")) {
+        for (host in Dns.SAFE + listOf("dns.google", "1dot1dot1dot1.cloudflare-dns.com")) {
             assertTrue(host, Dns.valid(host))
         }
+    }
+
+    @Test
+    fun theRecommendedFilterLeadsTheSafeOnes() {
+        assertTrue(Dns.SAFE.first() == Dns.RECOMMENDED)
+        assertTrue(Dns.SAFE.distinct().size == Dns.SAFE.size)
     }
 
     @Test

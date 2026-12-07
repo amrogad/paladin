@@ -554,7 +554,29 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get dnsRecommendedNote =>
-      'Le filtre famille de Mullvad : gratuit, sans compte. Il bloque les sites pour adultes et les jeux d\'argent, ainsi que les publicités, les traqueurs et les logiciels malveillants.';
+      'Gratuit, sans compte. Il bloque les sites pour adultes et les jeux d\'argent, ainsi que les publicités, les traqueurs et les logiciels malveillants. Mullvad prévoit de le fermer ; s\'il cesse de marcher, choisis-en un autre ici.';
+
+  @override
+  String get dnsSafe => 'Filtres sûrs';
+
+  @override
+  String get dnsSafeNote => 'Passer de l\'un à l\'autre s\'applique tout de suite : si l\'un cesse de marcher, tu peux en prendre un autre aussitôt.';
+
+  @override
+  String get dnsNoteCleanBrowsing =>
+      'Gratuit, sans compte. Il bloque les sites pour adultes et les logiciels malveillants, et active SafeSearch sur Google et Bing. Il bloque aussi certains sites de téléchargement et de streaming.';
+
+  @override
+  String get dnsNoteDns4eu =>
+      'Gratuit, soutenu par l\'UE. Il bloque les sites pour adultes et les logiciels malveillants, ainsi que les sites déconseillés aux enfants, comme la violence et la drogue.';
+
+  @override
+  String get dnsNoteCloudflare =>
+      'Gratuit, sans compte. Il bloque les sites pour adultes et les logiciels malveillants. Il bloque aussi certains sites de piratage.';
+
+  @override
+  String get dnsNoteAdguard =>
+      'Gratuit, sans compte. Il bloque les sites pour adultes, les publicités et les traqueurs, et active SafeSearch. Il bloque aussi certains sites de piratage.';
 
   @override
   String get dnsOwn => 'En saisir un autre';

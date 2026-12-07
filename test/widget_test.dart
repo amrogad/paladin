@@ -304,16 +304,22 @@ void main() {
     expect(got, ('site:example.com', 'never', false));
   });
 
-  testWidgets('the DNS picker hands back the recommended filter, or a typed one once it is an address', (tester) async {
+  testWidgets('the DNS picker hands back a safe filter, or a typed one once it is an address', (tester) async {
     final got = <String?>[];
     await tester.pumpWidget(
       app(
         Scaffold(
-          body: DnsPicker(host: recommendedDns, onChanged: got.add),
+          body: SingleChildScrollView(
+            child: DnsPicker(host: recommendedDns, onChanged: got.add),
+          ),
         ),
       ),
     );
     expect(find.text(recommendedDns), findsOneWidget);
+    expect(find.text('family.cloudflare-dns.com'), findsOneWidget);
+    await tester.tap(find.text('CleanBrowsing Adult'));
+    await tester.pumpAndSettle();
+    expect(got.last, 'adult-filter-dns.cleanbrowsing.org');
     await tester.tap(find.text('Type your own'));
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
@@ -322,9 +328,9 @@ void main() {
     expect(got.last, isNull);
     await tester.enterText(find.byType(TextField), ' DNS.Example.com ');
     expect(got.last, 'dns.example.com');
-    await tester.tap(find.text('Recommended'));
+    await tester.tap(find.text('Safe filters'));
     await tester.pumpAndSettle();
-    expect(got.last, recommendedDns);
+    expect(got.last, 'adult-filter-dns.cleanbrowsing.org');
   });
 
   testWidgets('the PIN pad says to write the PIN down only when choosing one', (tester) async {

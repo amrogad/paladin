@@ -7,8 +7,8 @@ import '../platform/paladin.dart';
 import '../widgets/widgets.dart';
 import 'standard.dart';
 
-/// The adult filter's DNS: the recommended one, or one the person types. [onChanged] gets the host to use, or null
-/// while what's typed isn't a DNS address yet.
+/// The adult filter's DNS: one of the safe filters, or one the person types. [onChanged] gets the host to use, or
+/// null while what's typed isn't a DNS address yet.
 class DnsPicker extends StatefulWidget {
   const DnsPicker({super.key, required this.host, required this.onChanged});
 
@@ -20,8 +20,9 @@ class DnsPicker extends StatefulWidget {
 }
 
 class _DnsPickerState extends State<DnsPicker> {
-  late bool own = widget.host != recommendedDns;
-  late final typed = TextEditingController(text: widget.host != recommendedDns ? widget.host : '');
+  late bool own = !isSafeDns(widget.host);
+  late String safe = isSafeDns(widget.host) ? widget.host : recommendedDns;
+  late final typed = TextEditingController(text: isSafeDns(widget.host) ? '' : widget.host);
 
   @override
   void dispose() {
@@ -34,6 +35,17 @@ class _DnsPickerState extends State<DnsPicker> {
     return validDns(t) ? t : null;
   }
 
+  String note(String host) {
+    final l = context.l;
+    return switch (host) {
+      'adult-filter-dns.cleanbrowsing.org' => l.dnsNoteCleanBrowsing,
+      'child.joindns4.eu' => l.dnsNoteDns4eu,
+      'family.cloudflare-dns.com' => l.dnsNoteCloudflare,
+      'family.adguard-dns.com' => l.dnsNoteAdguard,
+      _ => l.dnsRecommendedNote,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l;
@@ -44,17 +56,30 @@ class _DnsPickerState extends State<DnsPicker> {
         Choices<bool>(
           values: const [false, true],
           selected: own,
-          label: (v) => v ? l.dnsOwn : l.dnsRecommended,
+          label: (v) => v ? l.dnsOwn : l.dnsSafe,
           onPick: (v) {
             setState(() => own = v);
-            widget.onChanged(v ? typedHost : recommendedDns);
+            widget.onChanged(v ? typedHost : safe);
           },
         ),
         const SizedBox(height: 16),
         if (!own) ...[
-          Text(recommendedDns, textDirection: TextDirection.ltr, style: ink(context, 16, FontWeight.w600)),
-          const SizedBox(height: 4),
-          Text(l.dnsRecommendedNote, style: soft(context, 14)),
+          Text(l.dnsSafeNote, style: soft(context, 14)),
+          const SizedBox(height: 12),
+          for (final d in safeDns) ...[
+            _SafeRow(
+              name: d.name,
+              host: d.host,
+              note: note(d.host),
+              tag: d.host == recommendedDns ? l.dnsRecommended : null,
+              picked: d.host == safe,
+              onTap: () {
+                setState(() => safe = d.host);
+                widget.onChanged(d.host);
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
         ] else ...[
           TextField(
             controller: typed,
@@ -76,6 +101,69 @@ class _DnsPickerState extends State<DnsPicker> {
           Text(l.dnsOwnNote, style: soft(context, 14)),
         ],
       ],
+    );
+  }
+}
+
+/// One safe filter: its name, address and what it blocks, outlined in blue when picked.
+class _SafeRow extends StatelessWidget {
+  const _SafeRow({required this.name, required this.host, required this.note, required this.tag, required this.picked, required this.onTap});
+
+  final String name;
+  final String host;
+  final String note;
+  final String? tag;
+  final bool picked;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: picked ? null : onTap,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          decoration: BoxDecoration(
+            color: picked ? pal.chip : null,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: picked ? blue : pal.border, width: picked ? 1.5 : 1),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(name, style: ink(context, 16, FontWeight.w600)),
+                        if (tag != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(color: picked ? pal.card : pal.chip, borderRadius: BorderRadius.circular(8)),
+                            child: Text(tag!, style: soft(context, 12).copyWith(fontWeight: FontWeight.w600)),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (picked) const Icon(Icons.check_circle_rounded, color: blue, size: 20),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(host, textDirection: TextDirection.ltr, style: soft(context, 13)),
+              const SizedBox(height: 6),
+              Text(note, style: soft(context, 14)),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -6,7 +6,7 @@ Standard sets up in minutes and works on any phone, but someone determined can s
 
 ## Which DNS filter should I use?
 
-Paladin recommends Mullvad's family filter. It blocks adult sites and gambling, plus ads, trackers and malware, and needs no account. Mullvad has said it's ending its public DNS, though it still works; when it stops, an update moves the recommendation to another free filter, and switching to it applies at once. Any filter that works with Android's Private DNS (DNS over TLS) will do: type its address under Rules, DNS filter. Paladin can't tell whether another DNS blocks adult sites, so switching to one you typed waits your time lock. Going back to the recommended one applies at once.
+Paladin lists five free filters that block adult sites: Mullvad Family (recommended), CleanBrowsing Adult, DNS4EU Child, Cloudflare Family and AdGuard Family. Each one says what else it blocks; some also block piracy or streaming sites. Moving between them applies at once, so if one stops working you can switch to another right away (on a child's phone, with the parent PIN). Mullvad has said it's ending its public DNS, though it still works today. Any other filter that works with Android's Private DNS (DNS over TLS) will do too: type its address under Rules, DNS filter. Paladin can't tell whether a typed DNS blocks adult sites, so switching to one waits your time lock.
 
 ## Why won't websites load on some networks?
 

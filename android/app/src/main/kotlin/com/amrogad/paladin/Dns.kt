@@ -19,6 +19,16 @@ object Dns {
      *  of its public DNS for 2 November 2026 but it still answers; when it stops, CleanBrowsing's adult filter
      *  (adult-filter-dns.cleanbrowsing.org) takes its place here. */
     const val RECOMMENDED = "family.dns.mullvad.net"
+
+    /** Free filtering DNS services that block adult sites, RECOMMENDED first (the same list as safeDns in the
+     *  app). Moving between them applies at once, so one that stops answering can be swapped right away. */
+    val SAFE = listOf(
+        RECOMMENDED,
+        "adult-filter-dns.cleanbrowsing.org",
+        "child.joindns4.eu",
+        "family.cloudflare-dns.com",
+        "family.adguard-dns.com",
+    )
     /** A host name such as dns.example.com: lowercase labels, and a last label that starts with a letter, so an
      *  IP address doesn't count. */
     private val NAME = Regex("^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]([a-z0-9-]*[a-z0-9])?$")

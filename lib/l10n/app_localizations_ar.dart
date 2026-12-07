@@ -566,7 +566,27 @@ class AppLocalizationsAr extends AppLocalizations {
   String get dnsRecommended => 'المُوصى به';
 
   @override
-  String get dnsRecommendedNote => 'فلتر العائلة من Mullvad: مجاني ودون حساب. يحظر مواقع البالغين والقمار، ومعها الإعلانات وأدوات التتبع والبرامج الضارة.';
+  String get dnsRecommendedNote =>
+      'مجاني ودون حساب. يحظر مواقع البالغين والقمار، ومعها الإعلانات وأدوات التتبع والبرامج الضارة. تنوي Mullvad إيقافه؛ إن توقف عن العمل فاختر فلترًا آخر من هنا.';
+
+  @override
+  String get dnsSafe => 'فلاتر آمنة';
+
+  @override
+  String get dnsSafeNote => 'التبديل بين هذه الفلاتر يُطبَّق فورًا، فإن توقف أحدها يمكنك الانتقال إلى غيره في الحال.';
+
+  @override
+  String get dnsNoteCleanBrowsing =>
+      'مجاني ودون حساب. يحظر مواقع البالغين والبرامج الضارة، ويشغّل البحث الآمن في Google وBing. ويحظر أيضًا بعض مواقع التنزيل والبث.';
+
+  @override
+  String get dnsNoteDns4eu => 'مجاني ومدعوم من الاتحاد الأوروبي. يحظر مواقع البالغين والبرامج الضارة، ومعها المواقع غير المناسبة للأطفال مثل العنف والمخدرات.';
+
+  @override
+  String get dnsNoteCloudflare => 'مجاني ودون حساب. يحظر مواقع البالغين والبرامج الضارة. ويحظر أيضًا بعض مواقع القرصنة.';
+
+  @override
+  String get dnsNoteAdguard => 'مجاني ودون حساب. يحظر مواقع البالغين والإعلانات وأدوات التتبع، ويشغّل البحث الآمن. ويحظر أيضًا بعض مواقع القرصنة.';
 
   @override
   String get dnsOwn => 'اكتب عنوانًا آخر';

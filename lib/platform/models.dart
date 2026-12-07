@@ -51,6 +51,18 @@ const ruleNever = 100000;
 /// The adult filter Paladin recommends: Mullvad's family filter (the same as Dns.RECOMMENDED).
 const recommendedDns = 'family.dns.mullvad.net';
 
+/// Free filtering DNS services that block adult sites, the recommended one first (the same list as Dns.SAFE).
+/// Moving between them applies at once; a DNS the person types waits the time lock.
+const safeDns = [
+  (host: recommendedDns, name: 'Mullvad Family'),
+  (host: 'adult-filter-dns.cleanbrowsing.org', name: 'CleanBrowsing Adult'),
+  (host: 'child.joindns4.eu', name: 'DNS4EU Child'),
+  (host: 'family.cloudflare-dns.com', name: 'Cloudflare Family'),
+  (host: 'family.adguard-dns.com', name: 'AdGuard Family'),
+];
+
+bool isSafeDns(String host) => safeDns.any((d) => d.host == host);
+
 /// A DNS host name like dns.example.com, as Android's Private DNS takes it (the same test as Dns.valid).
 bool validDns(String host) => host.length <= 253 && RegExp(r'^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]([a-z0-9-]*[a-z0-9])?$').hasMatch(host);
 

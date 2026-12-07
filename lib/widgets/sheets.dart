@@ -784,7 +784,7 @@ Future<T?> editSheet<T>(BuildContext context, String title, Widget Function(void
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     useSafeArea: true,
-    builder: (c) => Padding(
+    builder: (c) => SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(20, 0, 20, 28 + bottomInset(c)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
