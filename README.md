@@ -72,7 +72,7 @@ Android or Play Protect may warn about Paladin. In some countries Google blocks 
 
 ### Why the warning
 
-Paladin isn't on Google Play yet, and it asks for powerful permissions: accessibility (Standard uses it to step back from the settings screen that would switch Paladin off) and device owner (Strong uses it to lock Private DNS and hide apps). Scam apps ask for the same permissions, so Android warns about any app that does, wherever it came from.
+Paladin isn't on Google Play yet, and it asks for powerful permissions: accessibility (Standard uses it to step back from the settings screen that would switch Paladin off) and device owner (Strong uses it to lock Private DNS and hide apps). Android shows a general warning for any app from outside Play that asks for these. It's a routine check, and parental-control apps get it too.
 
 ### Why it's safe
 
