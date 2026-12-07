@@ -15,9 +15,10 @@ import android.util.Log
  * settings and Paladin checks it stays that way.
  */
 object Dns {
-    /** CleanBrowsing's free adult filter: adult sites, plus SafeSearch in Google and Bing. Mullvad's family filter,
-     *  used before, was discontinued on 2 November 2026. */
-    const val RECOMMENDED = "adult-filter-dns.cleanbrowsing.org"
+    /** Mullvad's family filter: adult sites and gambling, plus ads, trackers and malware. Mullvad announced the end
+     *  of its public DNS for 2 November 2026 but it still answers; when it stops, CleanBrowsing's adult filter
+     *  (adult-filter-dns.cleanbrowsing.org) takes its place here. */
+    const val RECOMMENDED = "family.dns.mullvad.net"
     /** A host name such as dns.example.com: lowercase labels, and a last label that starts with a letter, so an
      *  IP address doesn't count. */
     private val NAME = Regex("^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]([a-z0-9-]*[a-z0-9])?$")

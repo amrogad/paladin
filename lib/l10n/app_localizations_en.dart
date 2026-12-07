@@ -143,6 +143,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get beta => 'Beta';
+
+  @override
   String get footer => 'Works offline. No account needed.';
 
   @override
@@ -548,8 +551,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dnsRecommended => 'Recommended';
 
   @override
-  String get dnsRecommendedNote =>
-      'CleanBrowsing\'s adult filter: free, no account. It blocks adult sites and turns on SafeSearch in Google and Bing. Some sites it rates unsafe are blocked too.';
+  String get dnsRecommendedNote => 'Mullvad\'s family filter: free, no account. It blocks adult sites and gambling, plus ads, trackers and malware.';
 
   @override
   String get dnsOwn => 'Type your own';

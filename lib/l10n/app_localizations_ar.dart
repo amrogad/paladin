@@ -143,6 +143,9 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get beta => 'تجريبي';
+
+  @override
   String get footer => 'يعمل دون إنترنت. لا حاجة إلى حساب.';
 
   @override
@@ -563,8 +566,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get dnsRecommended => 'المُوصى به';
 
   @override
-  String get dnsRecommendedNote =>
-      'فلتر البالغين من CleanBrowsing: مجاني ودون حساب. يحظر مواقع البالغين ويشغّل البحث الآمن في Google وBing. ويحظر أيضًا بعض المواقع التي يصنّفها غير آمنة.';
+  String get dnsRecommendedNote => 'فلتر العائلة من Mullvad: مجاني ودون حساب. يحظر مواقع البالغين والقمار، ومعها الإعلانات وأدوات التتبع والبرامج الضارة.';
 
   @override
   String get dnsOwn => 'اكتب عنوانًا آخر';

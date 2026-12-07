@@ -54,6 +54,7 @@
       }
     }
   },
+  "beta": "Beta",
   "footer": "Works offline. No account needed.",
   "protectionOn": "Protection is on",
   "looserWaitTime": "Less strict changes wait {time}.",
@@ -285,7 +286,7 @@
   "dnsStrongBody": "Paladin points this phone's Private DNS at a DNS that blocks adult sites, and locks it there. It covers every browser and app.",
   "dnsStandardBody": "The adult filter is Android's Private DNS, pointed at a DNS that blocks adult sites. Pick one, then set it in Android's settings.",
   "dnsRecommended": "Recommended",
-  "dnsRecommendedNote": "CleanBrowsing's adult filter: free, no account. It blocks adult sites and turns on SafeSearch in Google and Bing. Some sites it rates unsafe are blocked too.",
+  "dnsRecommendedNote": "Mullvad's family filter: free, no account. It blocks adult sites and gambling, plus ads, trackers and malware.",
   "dnsOwn": "Type your own",
   "dnsOwnNote": "It has to block adult sites itself. Paladin can't check that.",
   "dnsHowTo": "In Android's settings, find Private DNS (search for DNS if you don't see it), pick Private DNS provider hostname, paste the address and save.",

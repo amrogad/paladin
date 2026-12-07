@@ -143,6 +143,9 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get beta => 'Beta';
+
+  @override
   String get footer => 'Funciona sin conexión. Sin cuenta.';
 
   @override
@@ -551,7 +554,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get dnsRecommendedNote =>
-      'El filtro para adultos de CleanBrowsing: gratis y sin cuenta. Bloquea los sitios para adultos y activa SafeSearch en Google y Bing. También bloquea algunos sitios que considera inseguros.';
+      'El filtro familiar de Mullvad: gratis y sin cuenta. Bloquea los sitios para adultos y de apuestas, además de anuncios, rastreadores y malware.';
 
   @override
   String get dnsOwn => 'Escribir otro';

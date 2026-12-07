@@ -34,10 +34,9 @@ If Android won't let you turn on Paladin's accessibility setting ("restricted se
 
 ## What it does
 
-- Blocks adult sites in every browser and app. It does this by setting the phone's Private DNS to a free filtering service (CleanBrowsing's adult filter is the recommended one, or you type your own).
-- The recommended filter also turns on SafeSearch in Google and Bing.
+- Blocks adult sites in every browser and app. It does this by setting the phone's Private DNS to a free filtering service (Mullvad's family filter is the recommended one, or you type your own).
 - On Strong, it also:
-  - switches off the tricks browsers use to go around the filter (their own secure DNS, proxies, VPNs) in Chrome, Brave, Vivaldi, Kiwi, Cromite and Quetta, and hides other browsers and VPN apps until you allow them;
+  - switches off the tricks browsers use to go around the filter (their own secure DNS, proxies, VPNs) in Chrome, Brave, Vivaldi, Kiwi, Cromite and Quetta, turns on Google SafeSearch in them, and hides other browsers and VPN apps until you allow them;
   - hides new apps until you allow them, if you switch that on;
   - blocks any app or site you pick, with its own wait to unblock, from a day up to 30 days;
   - stops apps you pick from being uninstalled or reset.

@@ -48,8 +48,8 @@ class Rule {
 
 const ruleNever = 100000;
 
-/// The adult filter Paladin recommends: CleanBrowsing's free adult filter (the same as Dns.RECOMMENDED).
-const recommendedDns = 'adult-filter-dns.cleanbrowsing.org';
+/// The adult filter Paladin recommends: Mullvad's family filter (the same as Dns.RECOMMENDED).
+const recommendedDns = 'family.dns.mullvad.net';
 
 /// A DNS host name like dns.example.com, as Android's Private DNS takes it (the same test as Dns.valid).
 bool validDns(String host) => host.length <= 253 && RegExp(r'^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]([a-z0-9-]*[a-z0-9])?$').hasMatch(host);

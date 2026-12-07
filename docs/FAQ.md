@@ -6,7 +6,7 @@ Standard sets up in minutes and works on any phone, but someone determined can s
 
 ## Which DNS filter should I use?
 
-Paladin recommends CleanBrowsing's free adult filter. It blocks adult sites, turns on SafeSearch in Google and Bing, and needs no account. It also blocks some sites it rates unsafe. Any filter that works with Android's Private DNS (DNS over TLS) will do: type its address under Rules, DNS filter. Paladin can't tell whether another DNS blocks adult sites, so switching to one you typed waits your time lock. Going back to the recommended one applies at once.
+Paladin recommends Mullvad's family filter. It blocks adult sites and gambling, plus ads, trackers and malware, and needs no account. Mullvad has said it's ending its public DNS, though it still works; when it stops, an update moves the recommendation to another free filter, and switching to it applies at once. Any filter that works with Android's Private DNS (DNS over TLS) will do: type its address under Rules, DNS filter. Paladin can't tell whether another DNS blocks adult sites, so switching to one you typed waits your time lock. Going back to the recommended one applies at once.
 
 ## Why won't websites load on some networks?
 

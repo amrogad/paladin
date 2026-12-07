@@ -358,6 +358,12 @@ abstract class AppLocalizations {
   /// **'Step {step} of {total}'**
   String stepOf(int step, int total);
 
+  /// No description provided for @beta.
+  ///
+  /// In en, this message translates to:
+  /// **'Beta'**
+  String get beta;
+
   /// No description provided for @footer.
   ///
   /// In en, this message translates to:
@@ -1099,7 +1105,7 @@ abstract class AppLocalizations {
   /// No description provided for @dnsRecommendedNote.
   ///
   /// In en, this message translates to:
-  /// **'CleanBrowsing\'s adult filter: free, no account. It blocks adult sites and turns on SafeSearch in Google and Bing. Some sites it rates unsafe are blocked too.'**
+  /// **'Mullvad\'s family filter: free, no account. It blocks adult sites and gambling, plus ads, trackers and malware.'**
   String get dnsRecommendedNote;
 
   /// No description provided for @dnsOwn.
