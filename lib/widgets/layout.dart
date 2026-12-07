@@ -73,6 +73,12 @@ class Header extends StatelessWidget {
         const Logo(height: 26),
         const SizedBox(width: 10),
         Text('Paladin', style: ink(context, 22, FontWeight.w800).copyWith(letterSpacing: -0.2)),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(color: Pal.of(context).chip, borderRadius: BorderRadius.circular(8)),
+          child: Text(context.l.beta, style: soft(context, 12).copyWith(fontWeight: FontWeight.w600)),
+        ),
       ],
     ),
   );
