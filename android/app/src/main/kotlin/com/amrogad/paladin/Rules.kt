@@ -653,7 +653,7 @@ data class Rules(
         }
 
         /** From the background: every wait that ran out applies on its own, pausing included, and says so in a
-         *  notification. Only Remove waits for a tap (Amro, 2026-12-05). */
+         *  notification. Only Remove waits for a tap. */
         fun tick(c: Context) {
             noPasses(c)
             val all = requests(c)
