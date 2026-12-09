@@ -7,6 +7,23 @@ import org.json.JSONObject
 import java.security.MessageDigest
 import java.security.SecureRandom
 
+/** Reads the shared rules' own words for a change that waited ("remove the rule for the app Snapchat") into what
+ *  kind of change it was and what it names ("app:Snapchat", or a package name). */
+internal fun readDone(what: String): Pair<String, String?> {
+    Regex("^stop protecting (\\S+)$").find(what)?.let { return "unprotected" to it.groupValues[1] }
+    Regex("^allow (\\S+)$").find(what)?.let { return "allowed" to it.groupValues[1] }
+    Regex("^remove the rule for the (app|site) (.+)$").find(what)?.let { return "rule_gone" to "${it.groupValues[1]}:${it.groupValues[2]}" }
+    Regex("^the (app|site) (.+) waits .+ to unblock$").find(what)?.let { return "rule_shorter" to "${it.groupValues[1]}:${it.groupValues[2]}" }
+    Regex("^passes lift the rule for the (app|site) (.+)$").find(what)?.let { return "rule_pause" to "${it.groupValues[1]}:${it.groupValues[2]}" }
+    return when {
+        what.isBlank() -> "unknown" to null
+        what == "site filter off" -> "filter_off" to null
+        what == "stop blocking new apps" -> "installs_off" to null
+        what == "an instant time lock" || what.startsWith("a time lock of ") -> "lock_shorter" to null
+        else -> "other" to null
+    }
+}
+
 /**
  * The phone's own rules (who the phone is for, blocking new apps, protected apps) plus the bridge to the
  * shared rules in the core (time lock, site filter, pause), which sync with paired devices.
@@ -263,7 +280,7 @@ data class Rules(
                 "allowList" to emptyList<Any>(),
                 "customRules" to rules.keys().asSequence().filter { !it.startsWith("word:") }.sorted().map { k ->
                     val (kind, name) = k.split(":", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
-                    mapOf("kind" to kind, "name" to name, "hours" to rules.optLong(k), "label" to ruleLabel(kind, name) { labels[it] ?: AppNames.guess(it) })
+                    mapOf("kind" to kind, "name" to name, "hours" to rules.optLong(k), "label" to ruleLabel(c, kind, name) { labels[it] ?: AppNames.guess(it) })
                 }.toList(),
                 // An allow sent from here shows at once, before the child's phone reports back.
                 "blocked" to (report?.optJSONArray("blocked")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) } } ?: emptyList())
@@ -676,7 +693,7 @@ data class Rules(
                 notice(c, when (kind) {
                     "app", "allowlist" -> c.getString(R.string.auto_allowed, Guard.label(c, arg))
                     "pair" -> c.getString(R.string.auto_pair)
-                    else -> c.getString(R.string.auto_applied)
+                    else -> settingDone(c, arg)
                 })
                 changed = true
             }
@@ -704,13 +721,16 @@ data class Rules(
                     if (Core.view(c).optBoolean("paused", false)) notice(c, c.getString(R.string.auto_paused))
                     changed = true
                 } else if (r.optBoolean("auto")) {
-                    waiting.put(r.getString("id"), ready)
+                    waiting.put(r.getString("id"), JSONObject().put("ready", ready).put("what", r.optString("what")))
                 }
             }
             val before = try { JSONObject(p.getString("watching", "{}") ?: "{}") } catch (e: org.json.JSONException) { JSONObject() }
             for (id in before.keys()) {
-                if (!waiting.has(id) && before.getLong(id) <= now()) {
-                    notice(c, c.getString(R.string.auto_applied))
+                // Older versions saved the time alone, without what it was.
+                val was = before.optJSONObject(id)
+                val ready = was?.optLong("ready") ?: before.optLong(id)
+                if (!waiting.has(id) && ready <= now()) {
+                    notice(c, doneText(c, was?.optString("what").orEmpty()))
                     changed = true
                 }
             }
@@ -726,6 +746,7 @@ data class Rules(
                 .setContentTitle("Paladin")
                 .setContentText(text)
                 .setStyle(android.app.Notification.BigTextStyle().bigText(text))
+                .setContentIntent(Guard.openApp(c))
                 .setAutoCancel(true)
                 .build()
             val id = Guard.prefs(c).getInt("notice_id", 100)
@@ -745,9 +766,53 @@ data class Rules(
             }
         }
 
-        /** An app rule picked from the list holds the package name; people see the app's name instead. */
-        private fun ruleLabel(kind: String, name: String, label: (String) -> String): String? =
-            if (kind == "app" && name.contains('.')) label(name) else null
+        /** An app rule picked from the list holds the package name; people see the app's name instead. A typed
+         *  name ("Ana Vodafone") is kept as typed, since the rule itself has no spaces. */
+        private fun ruleLabel(c: Context, kind: String, name: String, label: (String) -> String): String? = when {
+            kind != "app" -> null
+            name.contains('.') -> label(name)
+            else -> Guard.prefs(c).getString("rule_label:app:$name", null)
+        }
+
+        /** The name the person typed for an app rule, kept to show the rule as they wrote it. */
+        fun saveRuleLabel(c: Context, rule: String, label: String) {
+            val text = label.trim()
+            if (rule.startsWith("app:") && !rule.contains('.') && text.isNotEmpty()) Guard.prefs(c).edit().putString("rule_label:${rule.trim()}", text).apply()
+        }
+
+        /** An app rule's name as people read it: the app's name, or what they typed. */
+        private fun ruleTitle(c: Context, name: String): String =
+            if (name.contains('.')) Guard.label(c, name) else Guard.prefs(c).getString("rule_label:app:$name", null) ?: name
+
+        /** What a change that applied by itself did, in a line people can read. */
+        fun doneText(c: Context, what: String): String {
+            // The shared rules capitalise an app rule's name; a package name starts lowercase again.
+            fun name(t: String) = if (t.startsWith("app:")) ruleTitle(c, t.removePrefix("app:").replaceFirstChar { it.lowercase() }) else t.substringAfter(':')
+            val (done, target) = readDone(what)
+            return when (done) {
+                "unprotected" -> c.getString(R.string.done_unprotected, Guard.label(c, target!!))
+                "allowed" -> c.getString(R.string.auto_allowed, Guard.label(c, target!!))
+                "rule_gone" -> c.getString(R.string.done_rule_gone, name(target!!))
+                "rule_shorter" -> c.getString(R.string.done_rule_shorter, name(target!!))
+                "rule_pause" -> c.getString(R.string.done_rule_pause, name(target!!))
+                "filter_off" -> c.getString(R.string.done_filter_off)
+                "installs_off" -> c.getString(R.string.done_installs_off)
+                "lock_shorter" -> c.getString(R.string.done_lock_shorter)
+                "unknown" -> c.getString(R.string.auto_applied)
+                else -> c.getString(R.string.done_other, what)
+            }
+        }
+
+        /** The same for one of this phone's own settings, from its request ("unprotect=net.quetta.browser"). */
+        private fun settingDone(c: Context, arg: String): String {
+            val (key, value) = arg.split("=", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+            return when (key) {
+                "blockInstalls" -> c.getString(R.string.done_installs_off)
+                "unprotect" -> c.getString(R.string.done_unprotected, Guard.label(c, value))
+                "dnsHost" -> c.getString(R.string.done_dns, value)
+                else -> c.getString(R.string.done_other, arg)
+            }
+        }
 
         private fun device(d: JSONObject): Map<String, Any?> = mapOf(
             "id" to d.optString("id"),
@@ -859,7 +924,7 @@ data class Rules(
                 "customRules" to Guard.keptRules(c).keys.let { kept ->
                     Guard.customRules(c).toSortedMap().map { (k, h) ->
                         val (kind, name) = k.split(":", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
-                        mapOf("kind" to kind, "name" to name, "hours" to h, "kept" to (k in kept), "label" to ruleLabel(kind, name) { Guard.label(c, it) })
+                        mapOf("kind" to kind, "name" to name, "hours" to h, "kept" to (k in kept), "label" to ruleLabel(c, kind, name) { Guard.label(c, it) })
                     }
                 },
                 "blocked" to blockedApps(c),

@@ -17,6 +17,15 @@
     <string name="updates_channel">Mises à jour</string>
     <string name="auto_paused">Paladin est en pause. Tout est éteint jusqu\'à ce que tu reprennes.</string>
     <string name="auto_allowed">%1$s est autorisée maintenant.</string>
-    <string name="auto_applied">Le changement que tu as demandé est en place.</string>
+    <string name="auto_applied">Un changement que tu as demandé est appliqué. Touche pour le voir dans Paladin.</string>
     <string name="auto_pair">L\'association est ouverte pendant l\'heure qui vient.</string>
+    <string name="done_unprotected">%1$s n\'est plus protégée.</string>
+    <string name="done_rule_gone">Ta règle pour %1$s est retirée.</string>
+    <string name="done_rule_shorter">Ta règle pour %1$s attend moins maintenant.</string>
+    <string name="done_rule_pause">Une pause lève maintenant ta règle pour %1$s.</string>
+    <string name="done_filter_off">Le filtre de contenu adulte est coupé.</string>
+    <string name="done_installs_off">Les nouvelles apps ne sont plus bloquées.</string>
+    <string name="done_lock_shorter">Ton verrou temporel plus court est en place.</string>
+    <string name="done_dns">Le filtre DNS est maintenant %1$s.</string>
+    <string name="done_other">Fait : %1$s.</string>
 </resources>

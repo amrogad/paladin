@@ -654,6 +654,13 @@ object Guard {
         d.clearDeviceOwnerApp(c.packageName)
     }
 
+    /** What tapping one of Paladin's notifications does: opens Paladin. */
+    fun openApp(c: Context): android.app.PendingIntent {
+        val launch = c.packageManager.getLaunchIntentForPackage(c.packageName) ?: Intent(c, MainActivity::class.java)
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        return android.app.PendingIntent.getActivity(c, 0, launch, android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
     /** The app's own name. It's saved each time it's read, so the name stays right after the app is uninstalled. */
     fun label(c: Context, pkg: String): String {
         val saved = "name:$pkg"

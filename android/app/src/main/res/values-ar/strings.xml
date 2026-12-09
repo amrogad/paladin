@@ -17,6 +17,15 @@
     <string name="updates_channel">التحديثات</string>
     <string name="auto_paused">Paladin متوقف مؤقتًا. كل شيء مطفأ حتى تستأنف.</string>
     <string name="auto_allowed">تم السماح بـ%1$s الآن.</string>
-    <string name="auto_applied">التغيير الذي طلبته أصبح ساريًا.</string>
+    <string name="auto_applied">تم تطبيق تغيير طلبته. اضغط لرؤيته في Paladin.</string>
     <string name="auto_pair">الإقران مفتوح للساعة القادمة.</string>
+    <string name="done_unprotected">لم يعد %1$s محميًا.</string>
+    <string name="done_rule_gone">أُزيلت قاعدتك لـ%1$s.</string>
+    <string name="done_rule_shorter">قاعدتك لـ%1$s تنتظر مدة أقل الآن.</string>
+    <string name="done_rule_pause">الإيقاف المؤقت يرفع الآن قاعدتك لـ%1$s.</string>
+    <string name="done_filter_off">فلتر محتوى البالغين متوقف الآن.</string>
+    <string name="done_installs_off">لم تعد التطبيقات الجديدة محظورة.</string>
+    <string name="done_lock_shorter">قفلك الزمني الأقصر أصبح ساريًا.</string>
+    <string name="done_dns">فلتر DNS الآن هو %1$s.</string>
+    <string name="done_other">تم: %1$s.</string>
 </resources>

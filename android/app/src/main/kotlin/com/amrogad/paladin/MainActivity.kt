@@ -183,6 +183,10 @@ class MainActivity : FlutterActivity() {
                     }
                     // Unpairing your own phones loosens nothing: each keeps the rules it has. A child's phone needs the PIN.
                     "unpair" -> result.success((if (Rules.load(c).mode == "child") Rules.pairGate(c, pin) else null) ?: Core.run(c, "unpair"))
+                    "ruleLabel" -> {
+                        Rules.saveRuleLabel(c, call.argument<String>("name")!!, call.argument<String>("label") ?: "")
+                        result.success("ok")
+                    }
                     "checkPin" -> result.success(if (Rules.pinOk(c, pin)) "ok" else "no")
                     "changePin" -> result.success(Rules.changePin(c, pin, call.argument<String>("newPin")))
                     "tourAtStart" -> {

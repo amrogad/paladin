@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.database.ContentObserver
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
@@ -31,6 +32,7 @@ class Watch : Service() {
     private val ticker = HandlerThread("guard")
     private var multicast: android.net.wifi.WifiManager.MulticastLock? = null
     private lateinit var handler: Handler
+    private var dnsWatch: ContentObserver? = null
     private val tick = object : Runnable {
         override fun run() {
             try {
@@ -53,6 +55,7 @@ class Watch : Service() {
         val n = Notification.Builder(this, "guard")
             .setSmallIcon(android.R.drawable.ic_lock_lock)
             .setContentTitle(getString(R.string.guard_on))
+            .setContentIntent(Guard.openApp(this))
             .build()
         startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         val f = IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply {
@@ -72,6 +75,20 @@ class Watch : Service() {
         ticker.start()
         handler = Handler(ticker.looper)
         handler.post(tick)
+        // Private DNS changed by anything else (adb included) goes back at once, not at the next tick.
+        dnsWatch = object : ContentObserver(handler) {
+            override fun onChange(selfChange: Boolean) {
+                try {
+                    Dns.force(this@Watch)
+                } catch (e: RuntimeException) {
+                    Log.w(Guard.TAG, "putting Private DNS back", e)
+                }
+            }
+        }.also { o ->
+            for (name in listOf("private_dns_mode", "private_dns_specifier")) {
+                contentResolver.registerContentObserver(android.provider.Settings.Global.getUriFor(name), false, o)
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -82,6 +99,7 @@ class Watch : Service() {
     override fun onDestroy() {
         Guard.watchStopped()
         unregisterReceiver(packages)
+        dnsWatch?.let { contentResolver.unregisterContentObserver(it) }
         multicast?.release()
         ticker.quitSafely()
         super.onDestroy()
@@ -100,6 +118,7 @@ class Watch : Service() {
             .setSmallIcon(android.R.drawable.ic_lock_lock)
             .setContentTitle("Your pass ends in 5 minutes")
             .setContentText("Everything comes back on by itself.")
+            .setContentIntent(Guard.openApp(this))
             .setAutoCancel(true)
             .build()
         try {

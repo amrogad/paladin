@@ -3,6 +3,7 @@ package com.amrogad.paladin
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.admin.DevicePolicyManager
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -61,8 +62,11 @@ object Dns {
         if (host != null) {
             d.addUserRestriction(admin, UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
             // Android tests the name before taking it, which can take seconds, so it runs off this thread. A
-            // network that blocks it makes the call fail; the guard's next tick tries again.
-            if (d.getGlobalPrivateDnsHost(admin) != host) {
+            // network that blocks it makes the call fail; the guard's next tick tries again. The mode counts too:
+            // Private DNS switched off or to automatic keeps the old name.
+            val set = d.getGlobalPrivateDnsMode(admin) == DevicePolicyManager.PRIVATE_DNS_MODE_PROVIDER_HOSTNAME &&
+                d.getGlobalPrivateDnsHost(admin) == host
+            if (!set) {
                 Thread {
                     try {
                         val result = d.setGlobalPrivateDnsModeSpecifiedHost(admin, host)
@@ -121,6 +125,7 @@ object Dns {
             .setContentTitle(c.getString(title))
             .setContentText(c.getString(body))
             .setStyle(Notification.BigTextStyle().bigText(c.getString(body)))
+            .setContentIntent(Guard.openApp(c))
             .setAutoCancel(true)
             .build()
         try {
