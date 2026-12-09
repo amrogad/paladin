@@ -86,10 +86,13 @@ class Header extends StatelessWidget {
 
 /// A white (or navy) card with the design's rounded corners, border and soft shadow.
 class PCard extends StatelessWidget {
-  const PCard({super.key, this.title, this.note, required this.children, this.padding = const EdgeInsets.fromLTRB(20, 18, 20, 20)});
+  const PCard({super.key, this.title, this.note, this.badge, required this.children, this.padding = const EdgeInsets.fromLTRB(20, 18, 20, 20)});
 
   final String? title;
   final String? note;
+
+  /// A small label beside the title, like "In use".
+  final String? badge;
   final List<Widget> children;
   final EdgeInsets padding;
 
@@ -114,7 +117,25 @@ class PCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (title != null) Text(title!, style: ink(context, 20, FontWeight.w600)),
+          if (title != null)
+            Row(
+              children: [
+                Expanded(child: Text(title!, style: ink(context, 20, FontWeight.w600))),
+                if (badge != null)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(color: pal.chip, borderRadius: BorderRadius.circular(8)),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.check_rounded, size: 16, color: blue),
+                        const SizedBox(width: 4),
+                        Text(badge!, style: ink(context, 13, FontWeight.w600)),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
           if (note != null) ...[const SizedBox(height: 4), Text(note!, style: soft(context, 14))],
           if ((title != null || note != null) && children.isNotEmpty) const SizedBox(height: 12),
           ...children,
@@ -284,13 +305,16 @@ class StepHeader extends StatelessWidget {
 
 /// "< Back" at the top of a pushed page.
 class BackLink extends StatelessWidget {
-  const BackLink({super.key});
+  const BackLink({super.key, this.onTap});
+
+  /// What going back means here; the page before, unless set.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Align(
     alignment: Alignment.centerLeft,
     child: InkWell(
-      onTap: () => Navigator.pop(context),
+      onTap: onTap ?? () => Navigator.pop(context),
       borderRadius: BorderRadius.circular(10),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),

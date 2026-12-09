@@ -138,6 +138,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get otherDevices => 'Otros dispositivos';
 
   @override
+  String get otherDevicesNote => 'Vincula otro teléfono tuyo o el de un niño';
+
+  @override
   String stepOf(int step, int total) {
     return 'Paso $step de $total';
   }
@@ -625,6 +628,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get switchToStrong => 'Para pasar a Fuerte';
+
+  @override
+  String get inUse => 'En uso';
+
+  @override
+  String get toStandard => 'Para volver a Estándar, pausa Paladin y quítalo; luego instálalo de nuevo y elige Estándar.';
 
   @override
   String get uninstallProtection => 'Protección contra desinstalación';

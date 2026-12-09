@@ -317,30 +317,32 @@ double bottomInset(BuildContext context) {
 /// Asks for a new rule of [kind] (app or site) and its wait. Returns ("app:snapchat", "7d") or null.
 /// With [child] set, it blocks something on that child's phone, and with [noWait] on a child's own phone: no
 /// wait, since there unblocking needs the parent PIN.
-/// Returns the rule's name, its wait, and whether it stays on during a pause.
-Future<(String, String, bool)?> addRule(
+/// Returns the rule's name, its wait, whether it stays on during a pause, and the name as typed when the rule is a
+/// word rather than an app (rule names have no spaces, so "Ana Vodafone" is kept to show it that way).
+Future<(String, String, bool, String?)?> addRule(
   BuildContext context, {
   required String kind,
   String? child,
   List<App>? apps,
+  List<App> hidden = const [],
   App? app,
   bool noWait = false,
   int lockMinutes = 24 * 60,
 }) {
   final pal = Pal.of(context);
-  return showModalBottomSheet<(String, String, bool)>(
+  return showModalBottomSheet<(String, String, bool, String?)>(
     context: context,
     backgroundColor: pal.card,
     showDragHandle: true,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     useSafeArea: true,
-    builder: (context) => RuleSheet(kind: kind, child: child, apps: apps, app: app, noWait: noWait || child != null, lockMinutes: lockMinutes),
+    builder: (context) => RuleSheet(kind: kind, child: child, apps: apps, hidden: hidden, app: app, noWait: noWait || child != null, lockMinutes: lockMinutes),
   );
 }
 
 class RuleSheet extends StatefulWidget {
-  const RuleSheet({super.key, required this.kind, this.child, this.apps, this.app, this.noWait = false, this.lockMinutes = 24 * 60});
+  const RuleSheet({super.key, required this.kind, this.child, this.apps, this.hidden = const [], this.app, this.noWait = false, this.lockMinutes = 24 * 60});
 
   /// Already chosen from the app list: an installed app, or a word (installed false).
   final App? app;
@@ -359,6 +361,9 @@ class RuleSheet extends StatefulWidget {
 
   /// The child's phone's apps to pick from, when blocking something on it.
   final List<App>? apps;
+
+  /// Apps already hidden here, which the app list leaves out: a typed name can still be one of them.
+  final List<App> hidden;
 
   @override
   State<RuleSheet> createState() => _RuleSheetState();
@@ -408,16 +413,25 @@ class _RuleSheetState extends State<RuleSheet> {
 
   bool get valid => clean.length >= 2 && !clean.contains(RegExp(r'\s'));
 
-  /// A typed name that is exactly an app's name ("Ana Vodafone") becomes that app, so the rule shows its name.
+  /// A typed name that is exactly an app's name ("Ana Vodafone") becomes that app, hidden or not, so the rule shows
+  /// its name. Any other typed name is a word, kept as typed to show the rule that way.
   Future<void> submit() async {
     var target = clean;
+    String? typed;
     if (kind == 'app' && picked == null) {
-      final apps = widget.apps ?? await Paladin.apps();
-      final same = apps.where((a) => a.label.toLowerCase().replaceAll(' ', '') == target).toList();
-      if (same.length == 1) target = same.first.pkg;
+      final apps = [...(widget.apps ?? await Paladin.apps()), ...widget.hidden];
+      final same = {
+        for (final a in apps)
+          if (a.label.toLowerCase().replaceAll(' ', '') == target) a.pkg,
+      };
+      if (same.length == 1) {
+        target = same.first;
+      } else if (!target.contains('.')) {
+        typed = name.text.trim();
+      }
     }
     if (!mounted) return;
-    Navigator.pop(context, ('$kind:$target', widget.noWait ? 'never' : waits[wait].$2, !widget.noWait && wait > 0));
+    Navigator.pop(context, ('$kind:$target', widget.noWait ? 'never' : waits[wait].$2, !widget.noWait && wait > 0, typed));
   }
 
   String get title {

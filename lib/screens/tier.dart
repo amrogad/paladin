@@ -70,7 +70,10 @@ class _TierScreenState extends State<TierScreen> with WidgetsBindingObserver {
             PCard(
               title: l.standard,
               note: l.tierStandardNote,
+              badge: st.owner ? null : l.inUse,
               children: [
+                // Strong to Standard is looser, so it isn't a tap: it goes through removing Paladin.
+                if (st.owner) Text(l.toStandard, style: soft(context, 15)),
                 if (!st.owner && !st.parent) ...[
                   if (st.dnsFilter) ...[status(l.privateDns, st.standard['dnsSet'] == true, () => showDnsHelp(context, st.dnsHost)), const Line(space: 12)],
                   status(l.guardTitle, st.standard['shield'] == true, () async {
@@ -88,6 +91,7 @@ class _TierScreenState extends State<TierScreen> with WidgetsBindingObserver {
             PCard(
               title: l.strong,
               note: l.strongNote,
+              badge: st.owner ? l.inUse : null,
               children: [
                 if (!st.owner) ...[Text(l.switchToStrong, style: ink(context, 17, FontWeight.w600)), const SizedBox(height: 10), ...strongStepList(context)],
               ],

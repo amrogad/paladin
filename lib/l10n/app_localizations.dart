@@ -352,6 +352,12 @@ abstract class AppLocalizations {
   /// **'Other devices'**
   String get otherDevices;
 
+  /// No description provided for @otherDevicesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair another phone of yours, or a child\'s phone'**
+  String get otherDevicesNote;
+
   /// No description provided for @stepOf.
   ///
   /// In en, this message translates to:
@@ -1239,6 +1245,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'To switch to Strong'**
   String get switchToStrong;
+
+  /// No description provided for @inUse.
+  ///
+  /// In en, this message translates to:
+  /// **'In use'**
+  String get inUse;
+
+  /// No description provided for @toStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'To go back to Standard, pause Paladin and remove it, then install it again and pick Standard.'**
+  String get toStandard;
 
   /// No description provided for @uninstallProtection.
   ///

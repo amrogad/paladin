@@ -41,6 +41,9 @@ var mode = 'self';
 /// Strong (device owner) or, when false, Standard.
 var strong = true;
 
+/// Set by a test that needs a phone with no other devices paired.
+var unpaired = false;
+
 Map<String, Object?> fakeState() {
   final now = DateTime.now().millisecondsSinceEpoch;
   return {
@@ -92,11 +95,11 @@ Map<String, Object?> fakeState() {
     'paired': true,
     'peers': 1,
     'devices': [
-      if (mode == 'self') {'id': 'a1', 'name': 'Galaxy Tab A9', 'label': null, 'role': 'self', 'ago': 120},
+      if (mode == 'self' && !unpaired) {'id': 'a1', 'name': 'Galaxy Tab A9', 'label': null, 'role': 'self', 'ago': 120},
       if (mode == 'child') {'id': 'p1', 'name': 'Redmi Note 14 Pro', 'label': 'Dad', 'role': 'parent', 'ago': 300},
     ],
     'children': [
-      if (mode != 'child')
+      if (mode != 'child' && !unpaired)
         {
           'group': 'g1',
           'id': 'c1',
@@ -385,6 +388,24 @@ void main() {
 
     testWidgets('app picker ${b.name}', (tester) async {
       await shoot(tester, 'home-3d-app-picker', const Home(), b, taps: ['nav:Apps', '+  Protect an app']);
+    });
+
+    testWidgets('unpaired ${b.name}', (tester) async {
+      unpaired = true;
+      addTearDown(() => unpaired = false);
+      await shoot(tester, 'home-1f-unpaired', const Home(), b);
+    });
+
+    testWidgets('unpaired more ${b.name}', (tester) async {
+      unpaired = true;
+      addTearDown(() => unpaired = false);
+      await shoot(tester, 'home-5c-more-unpaired', const Home(), b, taps: ['nav:More']);
+    });
+
+    testWidgets('unpaired other devices ${b.name}', (tester) async {
+      unpaired = true;
+      addTearDown(() => unpaired = false);
+      await shoot(tester, 'home-5d-other-devices', const Home(), b, taps: ['nav:More', 'Other devices']);
     });
 
     testWidgets('paused ${b.name}', (tester) async {

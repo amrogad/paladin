@@ -153,7 +153,7 @@ void main() {
   });
 
   testWidgets('the rule sheet hands back a clean site rule and its wait', (tester) async {
-    (String, String, bool)? got;
+    (String, String, bool, String?)? got;
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -176,11 +176,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Block'));
     await tester.pumpAndSettle();
-    expect(got, ('site:example.com', '30d', true));
+    expect(got, ('site:example.com', '30d', true, null));
   });
 
   testWidgets('a rule on the time lock follows it and a pause lifts it', (tester) async {
-    (String, String, bool)? got;
+    (String, String, bool, String?)? got;
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -205,12 +205,12 @@ void main() {
     expect(find.text('Unblocking waits your time lock. A pause lifts it too.'), findsOneWidget);
     await tester.tap(find.text('Block'));
     await tester.pumpAndSettle();
-    expect(got, ('site:example.com', '12', false));
+    expect(got, ('site:example.com', '12', false, null));
     expect(find.text('Never'), findsNothing);
   });
 
   testWidgets('an empty name adds nothing', (tester) async {
-    (String, String, bool)? got;
+    (String, String, bool, String?)? got;
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -235,7 +235,7 @@ void main() {
   });
 
   testWidgets('an app picked from the list blocks by its package, typing over it blocks by name', (tester) async {
-    (String, String, bool)? got;
+    (String, String, bool, String?)? got;
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -262,7 +262,7 @@ void main() {
     expect(find.widgetWithText(TextField, 'Snapchat'), findsOneWidget);
     await tester.tap(find.text('Block'));
     await tester.pumpAndSettle();
-    expect(got, ('app:com.snapchat.android', '7d', true));
+    expect(got, ('app:com.snapchat.android', '7d', true, null));
 
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
@@ -273,11 +273,42 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Tik Tok');
     await tester.tap(find.text('Block'));
     await tester.pumpAndSettle();
-    expect(got, ('app:tiktok', '7d', true));
+    expect(got, ('app:tiktok', '7d', true, 'Tik Tok'));
+  });
+
+  testWidgets("a typed name that is exactly a hidden app's name blocks that app", (tester) async {
+    (String, String, bool, String?)? got;
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      app(
+        Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async => got = await addRule(
+                context,
+                kind: 'app',
+                apps: const [App('com.snapchat.android', 'Snapchat')],
+                hidden: const [App('com.emeint.android.myservices', 'Ana Vodafone')],
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Ana Vodafone');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Block'));
+    await tester.pumpAndSettle();
+    expect(got, ('app:com.emeint.android.myservices', '7d', true, null));
   });
 
   testWidgets("on a child's phone a rule blocks for good, with no wait to pick", (tester) async {
-    (String, String, bool)? got;
+    (String, String, bool, String?)? got;
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -301,7 +332,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Block'));
     await tester.pumpAndSettle();
-    expect(got, ('site:example.com', 'never', false));
+    expect(got, ('site:example.com', 'never', false, null));
   });
 
   testWidgets('the DNS picker hands back a safe filter, or a typed one once it is an address', (tester) async {

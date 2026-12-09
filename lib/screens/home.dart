@@ -227,6 +227,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   /// Every phone paired with this one: the owner's other phones, which share its rules, and the children's phones,
   /// each opening its own rules. On a parent's phone it's the whole app, since nothing is blocked there.
+  /// Another phone shares this one's rules, or a child's phone is managed from here.
+  bool paired(PaladinState st) => st.devices.isNotEmpty || st.children.isNotEmpty;
+
   Widget devicesPage(PaladinState st, {required bool parentOnly}) {
     final rows = <Widget>[
       for (final d in st.devices)
@@ -243,14 +246,19 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           onTap: () => openChild(k.group),
         ),
     ];
-    return Backdrop(
+    final page = Backdrop(
       child: RefreshIndicator(
         onRefresh: refresh,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
           children: [
-            const Header(),
-            if (!parentOnly) ...[const SizedBox(height: 12), ModeSwitch(others: true, onChanged: (v) => setState(() => others = v))],
+            if (!parentOnly && !paired(st)) ...[
+              BackLink(onTap: () => setState(() => others = false)),
+              const SizedBox(height: 16),
+              Text(l.otherDevices, style: ink(context, 30, FontWeight.w600).copyWith(letterSpacing: -0.4)),
+            ] else
+              const Header(),
+            if (!parentOnly && paired(st)) ...[const SizedBox(height: 12), ModeSwitch(others: true, onChanged: (v) => setState(() => others = v))],
             const SizedBox(height: 16),
             PCard(
               title: parentOnly ? l.childrensPhones : null,
@@ -273,6 +281,15 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           ],
         ),
       ),
+    );
+    if (parentOnly) return page;
+    // Back goes to this phone's own screens, not out of Paladin.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => others = false);
+      },
+      child: page,
     );
   }
 
@@ -387,7 +404,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     // less strict changes there need the PIN, so it has no Pending.
     final shown = [0, 1, if (st == null || st.owner) 2, if (!managed && !(st?.child ?? false)) 3, 4];
     final current = shown.contains(section) ? section : 0;
-    final switcher = st != null && !managed && !st.child;
+    final switcher = st != null && !managed && !st.child && paired(st);
     return Backdrop(
       bottom: NavigationBar(
         selectedIndex: shown.indexOf(current),
@@ -613,6 +630,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 MoreRow(l.pausePaladin, sub: needs, onTap: () => act('pause')),
                 if (st.child) MoreRow(l.changePin, onTap: changePin),
                 MoreRow(l.tierRow, sub: st.owner ? l.strong : l.standard, onTap: () => openScreen(const TierScreen())),
+                if (!st.child && !paired(st)) MoreRow(l.otherDevices, sub: l.otherDevicesNote, onTap: () => setState(() => others = true)),
               ],
             ),
             MoreList(rows: helpRows(st)),
@@ -668,10 +686,13 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 app: app,
                 child: managed ? (st.phone?.title ?? l.thisPhone) : null,
                 apps: managed ? st.apps : null,
+                hidden: managed ? const [] : st.blocked,
                 noWait: st.child,
                 lockMinutes: st.delayMinutes,
               );
-              if (rule != null) await act('rule', {'name': rule.$1, 'wait': rule.$2, 'keep': rule.$3});
+              if (rule == null) return;
+              if (rule.$4 != null) await Paladin.call('ruleLabel', {'name': rule.$1, 'label': rule.$4});
+              await act('rule', {'name': rule.$1, 'wait': rule.$2, 'keep': rule.$3});
             },
           ),
         ],
@@ -715,7 +736,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   /// A pending change names an app rule by its package when the app was picked from the list; this shows its name.
   String named(String what) {
     for (final r in s?.customRules ?? const <Rule>[]) {
-      if (r.label != null) what = what.replaceAll('app ${r.name}', 'app ${r.label}');
+      // The shared rules write an app rule's name with a capital first letter.
+      if (r.label != null) what = what.replaceAll('app ${r.name}', 'app ${r.label}').replaceAll('app ${capitalized(r.name)}', 'app ${r.label}');
     }
     return what;
   }

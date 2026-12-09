@@ -43,6 +43,7 @@
   "navMore": "More",
   "thisDevice": "This device",
   "otherDevices": "Other devices",
+  "otherDevicesNote": "Pair another phone of yours, or a child's phone",
   "stepOf": "Step {step} of {total}",
   "@stepOf": {
     "placeholders": {
@@ -323,6 +324,8 @@
   },
   "tierStandardNote": "Set up on this phone. Someone who knows how can get around it.",
   "switchToStrong": "To switch to Strong",
+  "inUse": "In use",
+  "toStandard": "To go back to Standard, pause Paladin and remove it, then install it again and pick Standard.",
   "uninstallProtection": "Uninstall protection",
   "uninstallBody": "Paladin can only be uninstalled after you pause it.",
   "uninstallBodyChild": "Paladin can only be uninstalled with the parent PIN.",
