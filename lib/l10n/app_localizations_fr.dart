@@ -553,30 +553,25 @@ class AppLocalizationsFr extends AppLocalizations {
   String get dnsRecommended => 'Recommandé';
 
   @override
-  String get dnsRecommendedNote =>
-      'Gratuit, sans compte. Il bloque les sites pour adultes et les jeux d\'argent, ainsi que les publicités, les traqueurs et les logiciels malveillants. Mullvad prévoit de le fermer ; s\'il cesse de marcher, choisis-en un autre ici.';
+  String get dnsRecommendedNote => 'Bloque les sites pour adultes, les jeux d\'argent, les pubs et les traqueurs. Mullvad prévoit de le fermer.';
 
   @override
   String get dnsSafe => 'Filtres sûrs';
 
   @override
-  String get dnsSafeNote => 'Passer de l\'un à l\'autre s\'applique tout de suite : si l\'un cesse de marcher, tu peux en prendre un autre aussitôt.';
+  String get dnsSafeNote => 'Tous gratuits. Passer de l\'un à l\'autre s\'applique tout de suite.';
 
   @override
-  String get dnsNoteCleanBrowsing =>
-      'Gratuit, sans compte. Il bloque les sites pour adultes et les logiciels malveillants, et active SafeSearch sur Google et Bing. Il bloque aussi certains sites de téléchargement et de streaming.';
+  String get dnsNoteCleanBrowsing => 'Bloque les sites pour adultes. Aussi certains sites de piratage et de streaming.';
 
   @override
-  String get dnsNoteDns4eu =>
-      'Gratuit, soutenu par l\'UE. Il bloque les sites pour adultes et les logiciels malveillants, ainsi que les sites déconseillés aux enfants, comme la violence et la drogue.';
+  String get dnsNoteDns4eu => 'Bloque les sites pour adultes et les logiciels malveillants. Géré par l\'UE.';
 
   @override
-  String get dnsNoteCloudflare =>
-      'Gratuit, sans compte. Il bloque les sites pour adultes et les logiciels malveillants. Il bloque aussi certains sites de piratage.';
+  String get dnsNoteCloudflare => 'Bloque les sites pour adultes et les logiciels malveillants. Aussi certains sites de piratage.';
 
   @override
-  String get dnsNoteAdguard =>
-      'Gratuit, sans compte. Il bloque les sites pour adultes, les publicités et les traqueurs, et active SafeSearch. Il bloque aussi certains sites de piratage.';
+  String get dnsNoteAdguard => 'Bloque les sites pour adultes, les pubs et les traqueurs. Aussi certains sites de piratage.';
 
   @override
   String get dnsOwn => 'En saisir un autre';

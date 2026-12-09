@@ -551,27 +551,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dnsRecommended => 'Recommended';
 
   @override
-  String get dnsRecommendedNote =>
-      'Free, no account. Blocks adult sites and gambling, plus ads, trackers and malware. Mullvad plans to shut it down; if it stops working, pick another one here.';
+  String get dnsRecommendedNote => 'Blocks adult sites, gambling, ads and trackers. Mullvad plans to shut it down.';
 
   @override
   String get dnsSafe => 'Safe filters';
 
   @override
-  String get dnsSafeNote => 'Switching between these applies at once, so if one stops working you can move to another right away.';
+  String get dnsSafeNote => 'All free. Switching between them applies at once.';
 
   @override
-  String get dnsNoteCleanBrowsing =>
-      'Free, no account. Blocks adult sites and malware, and turns on SafeSearch in Google and Bing. Also blocks some download and streaming sites.';
+  String get dnsNoteCleanBrowsing => 'Blocks adult sites. Also some piracy and streaming sites.';
 
   @override
-  String get dnsNoteDns4eu => 'Free, backed by the EU. Blocks adult sites and malware, plus sites unsuited to children, like violence and drugs.';
+  String get dnsNoteDns4eu => 'Blocks adult sites and malware. Run by the EU.';
 
   @override
-  String get dnsNoteCloudflare => 'Free, no account. Blocks adult sites and malware. Also blocks some piracy sites.';
+  String get dnsNoteCloudflare => 'Blocks adult sites and malware. Also some piracy sites.';
 
   @override
-  String get dnsNoteAdguard => 'Free, no account. Blocks adult sites, ads and trackers, and turns on SafeSearch. Also blocks some piracy sites.';
+  String get dnsNoteAdguard => 'Blocks adult sites, ads and trackers. Also some piracy sites.';
 
   @override
   String get dnsOwn => 'Type your own';

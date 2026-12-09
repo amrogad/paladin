@@ -553,29 +553,25 @@ class AppLocalizationsEs extends AppLocalizations {
   String get dnsRecommended => 'Recomendado';
 
   @override
-  String get dnsRecommendedNote =>
-      'Gratis y sin cuenta. Bloquea los sitios para adultos y de apuestas, además de anuncios, rastreadores y malware. Mullvad piensa cerrarlo; si deja de funcionar, elige otro aquí.';
+  String get dnsRecommendedNote => 'Bloquea sitios para adultos, apuestas, anuncios y rastreadores. Mullvad piensa cerrarlo.';
 
   @override
   String get dnsSafe => 'Filtros seguros';
 
   @override
-  String get dnsSafeNote => 'Cambiar entre estos se aplica al momento, así que si uno deja de funcionar puedes pasar a otro enseguida.';
+  String get dnsSafeNote => 'Todos gratis. Cambiar entre ellos se aplica al momento.';
 
   @override
-  String get dnsNoteCleanBrowsing =>
-      'Gratis y sin cuenta. Bloquea los sitios para adultos y el malware, y activa SafeSearch en Google y Bing. También bloquea algunos sitios de descargas y streaming.';
+  String get dnsNoteCleanBrowsing => 'Bloquea sitios para adultos. También algunos de piratería y streaming.';
 
   @override
-  String get dnsNoteDns4eu =>
-      'Gratis y respaldado por la UE. Bloquea los sitios para adultos y el malware, además de sitios no aptos para niños, como violencia y drogas.';
+  String get dnsNoteDns4eu => 'Bloquea sitios para adultos y malware. Lo gestiona la UE.';
 
   @override
-  String get dnsNoteCloudflare => 'Gratis y sin cuenta. Bloquea los sitios para adultos y el malware. También bloquea algunos sitios de piratería.';
+  String get dnsNoteCloudflare => 'Bloquea sitios para adultos y malware. También algunos de piratería.';
 
   @override
-  String get dnsNoteAdguard =>
-      'Gratis y sin cuenta. Bloquea los sitios para adultos, los anuncios y los rastreadores, y activa SafeSearch. También bloquea algunos sitios de piratería.';
+  String get dnsNoteAdguard => 'Bloquea sitios para adultos, anuncios y rastreadores. También algunos de piratería.';
 
   @override
   String get dnsOwn => 'Escribir otro';

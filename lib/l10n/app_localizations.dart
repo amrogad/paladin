@@ -1105,7 +1105,7 @@ abstract class AppLocalizations {
   /// No description provided for @dnsRecommendedNote.
   ///
   /// In en, this message translates to:
-  /// **'Free, no account. Blocks adult sites and gambling, plus ads, trackers and malware. Mullvad plans to shut it down; if it stops working, pick another one here.'**
+  /// **'Blocks adult sites, gambling, ads and trackers. Mullvad plans to shut it down.'**
   String get dnsRecommendedNote;
 
   /// No description provided for @dnsSafe.
@@ -1117,31 +1117,31 @@ abstract class AppLocalizations {
   /// No description provided for @dnsSafeNote.
   ///
   /// In en, this message translates to:
-  /// **'Switching between these applies at once, so if one stops working you can move to another right away.'**
+  /// **'All free. Switching between them applies at once.'**
   String get dnsSafeNote;
 
   /// No description provided for @dnsNoteCleanBrowsing.
   ///
   /// In en, this message translates to:
-  /// **'Free, no account. Blocks adult sites and malware, and turns on SafeSearch in Google and Bing. Also blocks some download and streaming sites.'**
+  /// **'Blocks adult sites. Also some piracy and streaming sites.'**
   String get dnsNoteCleanBrowsing;
 
   /// No description provided for @dnsNoteDns4eu.
   ///
   /// In en, this message translates to:
-  /// **'Free, backed by the EU. Blocks adult sites and malware, plus sites unsuited to children, like violence and drugs.'**
+  /// **'Blocks adult sites and malware. Run by the EU.'**
   String get dnsNoteDns4eu;
 
   /// No description provided for @dnsNoteCloudflare.
   ///
   /// In en, this message translates to:
-  /// **'Free, no account. Blocks adult sites and malware. Also blocks some piracy sites.'**
+  /// **'Blocks adult sites and malware. Also some piracy sites.'**
   String get dnsNoteCloudflare;
 
   /// No description provided for @dnsNoteAdguard.
   ///
   /// In en, this message translates to:
-  /// **'Free, no account. Blocks adult sites, ads and trackers, and turns on SafeSearch. Also blocks some piracy sites.'**
+  /// **'Blocks adult sites, ads and trackers. Also some piracy sites.'**
   String get dnsNoteAdguard;
 
   /// No description provided for @dnsOwn.
