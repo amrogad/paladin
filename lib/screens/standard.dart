@@ -177,22 +177,33 @@ class _StandardSetupState extends State<StandardSetup> with WidgetsBindingObserv
   );
 }
 
-/// The one-time steps that make Paladin Strong, from a computer: in the setup, and later under More.
-List<Widget> strongStepList(BuildContext context) => [
-  Text(context.l.fromComputer, style: ink(context, 16, FontWeight.w600)),
-  const SizedBox(height: 6),
-  Text(context.l.strongStep1, style: soft(context, 15)),
-  Text(context.l.strongStep2, style: soft(context, 15)),
-  Text(context.l.strongStep3, style: soft(context, 15)),
-  const SizedBox(height: 8),
-  const SelectableText(
-    'adb shell dpm set-device-owner com.amrogad.paladin/.Admin',
-    textDirection: TextDirection.ltr,
-    style: TextStyle(fontFamily: 'monospace', fontSize: 14),
-  ),
-  const SizedBox(height: 8),
-  Text(context.l.strongStep4, style: soft(context, 15)),
-];
+/// The one-time steps that make Paladin Strong, from a computer: in the setup, and later under More. The command is
+/// the same on Windows, Mac and Linux; only getting adb differs.
+List<Widget> strongStepList(BuildContext context) {
+  final l = context.l;
+  Widget line(String text) => Text(text, style: soft(context, 15));
+  return [
+    Text(l.fromComputer, style: ink(context, 16, FontWeight.w600)),
+    const SizedBox(height: 6),
+    line(l.strongStep1),
+    line(l.strongStep2),
+    const SizedBox(height: 8),
+    line(l.strongStepAdb),
+    const SizedBox(height: 4),
+    line(l.adbWindows),
+    const CommandBox('https://developer.android.com/tools/releases/platform-tools'),
+    line(l.adbMac),
+    const CommandBox('brew install android-platform-tools'),
+    line(l.adbLinux),
+    const CommandBox('sudo apt install adb'),
+    const SizedBox(height: 8),
+    line(l.strongStep3),
+    const CommandBox('adb shell dpm set-device-owner com.amrogad.paladin/.Admin'),
+    line(l.adbFromFolder),
+    const SizedBox(height: 8),
+    line(l.strongStep4),
+  ];
+}
 
 /// Says what the guard reads before sending anyone to Android's setting, as on the setup page.
 Future<void> askToTurnOnGuard(BuildContext context) async {

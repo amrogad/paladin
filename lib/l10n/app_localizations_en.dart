@@ -664,10 +664,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get strongStep2 => '2. Turn on USB debugging (Settings, Developer options) and connect the phone.';
 
   @override
-  String get strongStep3 => '3. On the computer, run:';
+  String get strongStepAdb => '3. Get adb, the tool that talks to the phone:';
 
   @override
-  String get strongStep4 => '4. Open Paladin again to carry on.';
+  String get adbWindows => 'Windows: download Platform Tools from Google\'s page, unzip it, and open a terminal in that folder.';
+
+  @override
+  String get adbMac => 'Mac, with Homebrew:';
+
+  @override
+  String get adbLinux => 'Linux (Ubuntu, Debian; on Fedora: sudo dnf install android-tools):';
+
+  @override
+  String get strongStep3 => '4. On the computer, run:';
+
+  @override
+  String get adbFromFolder => 'Running it from the unzipped folder? Start with ./adb on Mac or Linux, or .\\adb in PowerShell.';
+
+  @override
+  String get strongStep4 => '5. Open Paladin again to carry on.';
 
   @override
   String get welcome => 'Welcome to Paladin';

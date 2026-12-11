@@ -1318,16 +1318,46 @@ abstract class AppLocalizations {
   /// **'2. Turn on USB debugging (Settings, Developer options) and connect the phone.'**
   String get strongStep2;
 
+  /// No description provided for @strongStepAdb.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Get adb, the tool that talks to the phone:'**
+  String get strongStepAdb;
+
+  /// No description provided for @adbWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows: download Platform Tools from Google\'s page, unzip it, and open a terminal in that folder.'**
+  String get adbWindows;
+
+  /// No description provided for @adbMac.
+  ///
+  /// In en, this message translates to:
+  /// **'Mac, with Homebrew:'**
+  String get adbMac;
+
+  /// No description provided for @adbLinux.
+  ///
+  /// In en, this message translates to:
+  /// **'Linux (Ubuntu, Debian; on Fedora: sudo dnf install android-tools):'**
+  String get adbLinux;
+
   /// No description provided for @strongStep3.
   ///
   /// In en, this message translates to:
-  /// **'3. On the computer, run:'**
+  /// **'4. On the computer, run:'**
   String get strongStep3;
+
+  /// No description provided for @adbFromFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Running it from the unzipped folder? Start with ./adb on Mac or Linux, or .\\adb in PowerShell.'**
+  String get adbFromFolder;
 
   /// No description provided for @strongStep4.
   ///
   /// In en, this message translates to:
-  /// **'4. Open Paladin again to carry on.'**
+  /// **'5. Open Paladin again to carry on.'**
   String get strongStep4;
 
   /// No description provided for @welcome.

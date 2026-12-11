@@ -678,10 +678,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get strongStep2 => '2. شغّل تصحيح أخطاء USB (الإعدادات، خيارات المطوّر) ووصّل الهاتف.';
 
   @override
-  String get strongStep3 => '3. على الحاسوب، شغّل:';
+  String get strongStepAdb => '3. احصل على adb، الأداة التي تتواصل مع الهاتف:';
 
   @override
-  String get strongStep4 => '4. افتح Paladin مجددًا للمتابعة.';
+  String get adbWindows => 'Windows: نزّل Platform Tools من صفحة Google، وفك ضغطه، وافتح نافذة الأوامر في ذلك المجلد.';
+
+  @override
+  String get adbMac => 'Mac، باستخدام Homebrew:';
+
+  @override
+  String get adbLinux => 'Linux (Ubuntu وDebian؛ وعلى Fedora: sudo dnf install android-tools):';
+
+  @override
+  String get strongStep3 => '4. على الحاسوب، شغّل:';
+
+  @override
+  String get adbFromFolder => 'تشغّله من المجلد المفكوك؟ ابدأ بـ ./adb على Mac أو Linux، أو .\\adb في PowerShell.';
+
+  @override
+  String get strongStep4 => '5. افتح Paladin مجددًا للمتابعة.';
 
   @override
   String get welcome => 'مرحبًا بك في Paladin';

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../l10n/words.dart';
 import 'theme.dart';
 
 enum Look { primary, secondary, plain }
@@ -42,6 +44,49 @@ class PButton extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Something to type on a computer, in a box with a copy button. Left to right in every language.
+class CommandBox extends StatefulWidget {
+  const CommandBox(this.text, {super.key});
+
+  final String text;
+
+  @override
+  State<CommandBox> createState() => _CommandBoxState();
+}
+
+class _CommandBoxState extends State<CommandBox> {
+  bool copied = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    final label = copied ? context.l.copied : context.l.copy;
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
+        decoration: BoxDecoration(color: pal.chip, borderRadius: BorderRadius.circular(12)),
+        child: Row(
+          children: [
+            Expanded(
+              child: SelectableText(widget.text, style: TextStyle(fontFamily: 'monospace', fontSize: 14, height: 1.4, color: pal.ink)),
+            ),
+            IconButton(
+              tooltip: label,
+              icon: Icon(copied ? Icons.check_rounded : Icons.copy_rounded, size: 20, color: pal.ink, semanticLabel: label),
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: widget.text));
+                if (mounted) setState(() => copied = true);
+              },
+            ),
+          ],
         ),
       ),
     );
