@@ -23,7 +23,7 @@ Paladin isn't on Google Play yet.
 
 1. On your phone, download `paladin-<version>.apk` from the [latest release](https://github.com/amrogad/paladin/releases/latest).
 2. Open it. Android asks once to allow installs from your browser or file manager. If Play Protect warns about it, tap **More details**, then **Install anyway** (see [Is it safe?](#is-it-safe)).
-3. Open Paladin and pick who it's for: you, your child, or managing your children's phones.
+3. Open Paladin and pick who it's for: you, or others (their phone, or your own phone to look after theirs). On Strong, setup shows which apps Paladin will hide, so you can untick any you need, and lets you pick the browser that opens links.
 
 Then pick how strong it should be:
 
@@ -34,7 +34,7 @@ If Android won't let you turn on Paladin's accessibility setting ("restricted se
 
 ## What it does
 
-- Blocks adult sites in every browser and app. It does this by setting the phone's Private DNS to a free filtering service (pick one of five free safe filters, Mullvad Family recommended, or type your own). Switching between the safe filters applies at once, so if one stops working you move to another.
+- Blocks adult sites in every browser and app. It does this by setting the phone's Private DNS to a free filtering service (pick one of five free safe filters, Mullvad Family recommended, or type your own, which has to block adult sites). Switching between the safe filters applies at once, so if one stops working you move to another.
 - On Strong, it also:
   - switches off the tricks browsers use to go around the filter (their own secure DNS, proxies, VPNs) in Chrome, Brave, Vivaldi, Kiwi, Cromite and Quetta, turns on Google SafeSearch in them, and hides other browsers and VPN apps until you allow them;
   - hides new apps until you allow them, if you switch that on;

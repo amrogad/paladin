@@ -6,7 +6,7 @@ Standard sets up in minutes and works on any phone, but someone determined can s
 
 ## Which DNS filter should I use?
 
-Paladin lists five free filters that block adult sites: Mullvad Family (recommended), CleanBrowsing Adult, DNS4EU Child, Cloudflare Family and AdGuard Family. Each one says what else it blocks; some also block piracy or streaming sites. Moving between them applies at once, so if one stops working you can switch to another right away (on a child's phone, with the parent PIN). Mullvad has said it's ending its public DNS, though it still works today. Any other filter that works with Android's Private DNS (DNS over TLS) will do too: type its address under Rules, DNS filter. Paladin can't tell whether a typed DNS blocks adult sites, so switching to one waits your time lock.
+Paladin lists five free filters that block adult sites: Mullvad Family (recommended), CleanBrowsing Adult, DNS4EU Child, Cloudflare Family and AdGuard Family. Each one says what else it blocks; some also block piracy or streaming sites. Moving between them applies at once, so if one stops working you can switch to another right away (on a child's phone, with the parent PIN). Mullvad has said it's ending its public DNS, though it still works today. Any other filter that works with Android's Private DNS (DNS over TLS) will do too: type its address under Rules, DNS filter. Paladin tests a typed DNS first: it asks it for a few known adult sites and refuses it if it answers them. One that passes still waits your time lock, and Paladin tests it again every few hours. If it stops blocking, Paladin goes back to Mullvad Family and tells you.
 
 ## Why won't websites load on some networks?
 
@@ -14,9 +14,9 @@ Some Wi-Fi networks and mobile carriers block Private DNS, and a filter can stop
 
 ## Can I use it on my child's phone?
 
-Yes. Pick "For my child" when you set it up, and choose a parent PIN. Less strict changes on that phone then need the PIN instead of waiting the time lock, so it has no Pending tab. You can change the PIN later in More, Change parent PIN. Write it down: Paladin can't reset a forgotten PIN.
+Yes. Pick "For others" when you set it up, then "Their phone", and choose a parent PIN. Less strict changes on that phone then need the PIN instead of waiting the time lock, so it has no Pending tab. You can change the PIN later in More, Change parent PIN. Write it down: Paladin can't reset a forgotten PIN.
 
-To manage it from your own phone, install Paladin there too. Pick "For me" if you use Paladin yourself, or "To manage my children" if you don't. Then pair the two (see below). On your phone, switch to Other devices at the top. Tap your child's phone, give it your child's name, and you get the same screens as your own Paladin for that phone: pause it, switch its adult filter or new-app blocking, block apps and sites, protect apps, or allow a blocked app. Changes apply at once and reach it over your home Wi-Fi. Switching between This device and Other devices never waits; your own rules and lock stay as they are.
+To manage it from your own phone, install Paladin there too. Pick "For me" if you use Paladin yourself, or "For others" and then "My phone" if you don't. Then pair the two (see below). On your phone, switch to Other devices at the top. Tap your child's phone, give it your child's name, and you get the same screens as your own Paladin for that phone: pause it, switch its adult filter or new-app blocking, block apps and sites, protect apps, or allow a blocked app. Changes apply at once and reach it over your home Wi-Fi. Switching between This device and Other devices never waits; your own rules and lock stay as they are.
 
 ## Can a phone that only manages children use Paladin too?
 
