@@ -28,4 +28,6 @@
     <string name="done_lock_shorter">Ton verrou temporel plus court est en place.</string>
     <string name="done_dns">Le filtre DNS est maintenant %1$s.</string>
     <string name="done_other">Fait : %1$s.</string>
+    <string name="dns_stopped">Ton filtre DNS ne bloque plus les sites pour adultes</string>
+    <string name="dns_stopped_body">Paladin est donc revenu au filtre recommandé. Tu peux en choisir un autre dans les Règles.</string>
 </resources>

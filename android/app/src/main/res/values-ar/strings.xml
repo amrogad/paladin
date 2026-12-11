@@ -28,4 +28,6 @@
     <string name="done_lock_shorter">قفلك الزمني الأقصر أصبح ساريًا.</string>
     <string name="done_dns">فلتر DNS الآن هو %1$s.</string>
     <string name="done_other">تم: %1$s.</string>
+    <string name="dns_stopped">توقّف فلتر DNS الخاص بك عن حظر مواقع البالغين</string>
+    <string name="dns_stopped_body">لذا عاد Paladin إلى الفلتر الموصى به. يمكنك اختيار غيره من «القواعد».</string>
 </resources>

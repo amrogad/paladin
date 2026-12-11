@@ -714,7 +714,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get intro2Body => 'حظر المزيد يعمل فورًا. أما رفع الحظر فينتظر وقتًا تختاره، كيوم مثلًا، حتى تمر لحظة الضعف.';
 
   @override
-  String get intro2Limit => 'على هاتف الطفل، يحتاج رفع الحظر إلى رمز PIN للوالدين بدلًا من الانتظار.';
+  String get intro2Limit => 'على هاتف مُعدّ لشخص آخر، يحتاج رفع الحظر إلى رمز PIN الخاص بك بدلًا من الانتظار.';
 
   @override
   String get intro3Title => 'غيّر رأيك متى شئت';
@@ -726,10 +726,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get intro3Limit => 'لا يمكنك إزالة Paladin إلا وهو متوقف مؤقتًا.';
 
   @override
-  String get intro4Title => 'هواتف أطفالك أيضًا';
+  String get intro4Title => 'والهواتف التي ترعاها أيضًا';
 
   @override
-  String get intro4Body => 'ثبّت Paladin على هاتف طفلك واقرنه بهاتفك. بعدها تغيّر قواعده من هاتفك.';
+  String get intro4Body => 'ثبّت Paladin على هاتفه باختيار «لشخص آخر»، ثم اقرنه بهاتفك. بعدها تغيّر قواعده من هاتفك.';
 
   @override
   String get intro4Limit => 'يحتاج الهاتفان إلى شبكة Wi-Fi نفسها ليبقيا متزامنين.';
@@ -750,16 +750,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get forMeNote => 'التغييرات الأقل صرامة تنتظر وقتًا تختاره.';
 
   @override
-  String get forChild => 'لطفلي';
+  String get forOthers => 'لشخص آخر';
 
   @override
-  String get forChildNote => 'مقفل برمز PIN الخاص بالوالدين.';
+  String get forOthersNote => 'شخص ترعاه.';
 
   @override
-  String get manageChildren => 'لإدارة أطفالي';
+  String get whosePhone => 'هل هذا هاتفه أم هاتفك؟';
 
   @override
-  String get manageChildrenNote => 'لا يُحظر شيء على هذا الهاتف.';
+  String get theirPhone => 'هاتفه';
+
+  @override
+  String get theirPhoneNote => 'محمي ومقفل برمز PIN تختاره.';
+
+  @override
+  String get myPhone => 'هاتفي';
+
+  @override
+  String get myPhoneNote => 'لا يُحظر شيء هنا. تدير هواتفهم منه.';
 
   @override
   String get setPin => 'عيّن رمز PIN للوالدين';
@@ -801,6 +810,41 @@ class AppLocalizationsAr extends AppLocalizations {
   String get pickOtherApps => 'اختر تطبيقات أخرى';
 
   @override
+  String get whatPaladinHides => 'ما يخفيه Paladin';
+
+  @override
+  String get hidesBody =>
+      'يمكن لهذه التطبيقات تجاوز فلتر محتوى البالغين، لذا يخفيها Paladin. ألغِ تحديد ما تحتاجه منها فيُضاف إلى قائمة التطبيقات المسموح بها.';
+
+  @override
+  String get hidesBrowser => 'متصفح لا يستطيع Paladin ضبطه';
+
+  @override
+  String get hidesVpn => 'تطبيق VPN';
+
+  @override
+  String get hidesLater => 'لاحقًا، السماح بأي منها ينتظر القفل الزمني.';
+
+  @override
+  String get hidesLaterChild => 'لاحقًا، السماح بأي منها يتطلب الرمز.';
+
+  @override
+  String get yourBrowser => 'متصفحك';
+
+  @override
+  String get browserBody => 'اختر المتصفح الذي يفتح الروابط. يضبط Paladin هذه المتصفحات، فلا يمكن تجاوز فلتر محتوى البالغين فيها.';
+
+  @override
+  String get browserBodyStandard => 'اختر المتصفح الذي يفتح الروابط من إعدادات Android. أبقِ DNS الآمن الخاص به متوقفًا، ليعمل فلتر محتوى البالغين فيه.';
+
+  @override
+  String get noBrowserHere =>
+      'لا يوجد على هذا الهاتف أي من المتصفحات التي يضبطها Paladin: Quetta أو Chrome أو Brave أو Vivaldi أو Kiwi أو Cromite. بعد الإعداد، يمكنك السماح بأحدها من «التطبيقات».';
+
+  @override
+  String get chooseInAndroid => 'اختر في Android';
+
+  @override
   String get readyTitle => 'جاهز متى شئت';
 
   @override
@@ -825,7 +869,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get addChildTitle => 'أضف هاتف طفل';
 
   @override
-  String get addChildStep1 => '1. على هاتف طفلك، ثبّت Paladin واختر «لطفلي».';
+  String get addChildStep1 => '1. على هاتفه، ثبّت Paladin واختر «لشخص آخر» ثم «هاتفه».';
 
   @override
   String get addChildStep2 => '2. على ذلك الهاتف، افتح «المزيد» واضغط «الإقران بهاتف أحد الوالدين».';
@@ -1147,7 +1191,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get helpFamilyBody =>
-      'أعدّ هاتف الطفل بخيار «لطفلي» مع رمز PIN للوالدين. اقرنه بهاتفك من «أجهزة أخرى». التغييرات من هاتفك تُطبَّق فورًا، وعلى هاتف الطفل تحتاج التغييرات الأقل صرامة إلى الرمز.';
+      'أعدّ هاتفه باختيار «لشخص آخر» ثم «هاتفه»، واختر رمز PIN. اقرنه بهاتفك من «أجهزة أخرى». التغييرات من هاتفك تُطبَّق فورًا، وعلى هاتفه تحتاج التغييرات الأقل صرامة إلى الرمز.';
 
   @override
   String get helpTierBody =>
@@ -1509,6 +1553,17 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String rDnsNow(String host) {
     return 'فلتر DNS الآن هو $host.';
+  }
+
+  @override
+  String get rDnsNoFilter => 'لا يحظر هذا الـDNS مواقع البالغين، لذا لا يمكن أن يكون فلتر محتوى البالغين. اختر واحدًا من القائمة، أو DNS آخر يحظرها.';
+
+  @override
+  String get rDnsUnreachable => 'لم يتمكن Paladin من الوصول إلى هذا الـDNS لفحصه. تحقّق من الاسم والاتصال، ثم حاول مرة أخرى.';
+
+  @override
+  String rBrowserSet(String name) {
+    return '$name يفتح الروابط الآن.';
   }
 
   @override

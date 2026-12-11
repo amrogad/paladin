@@ -169,6 +169,8 @@ String said(AppLocalizations l, String en) {
     'Another phone runs a newer Paladin. Update this one so they keep syncing.': l.rNewerPeer,
     "Paladin's guard is off in Android's accessibility settings, so Paladin can be switched off in Settings.": l.rGuardOff,
     "That isn't a DNS address. It looks like dns.example.com.": l.rNotDns,
+    "That DNS doesn't block adult sites, so it can't be the adult filter. Pick one from the list, or another DNS that blocks them.": l.rDnsNoFilter,
+    "Paladin couldn't reach that DNS to check it. Check the name and the connection, then try again.": l.rDnsUnreachable,
     'Uninstall protection is off, so Paladin can be uninstalled at once.': l.rStdProtectionOff,
     'Nothing to resume: Paladin is on.': l.rNothingToResume,
     'Everything is back on.': l.rBackOn,
@@ -216,6 +218,7 @@ String said(AppLocalizations l, String en) {
     (r'^(.+) is on your allowed list\.$', (m) => l.rListed(m[1]!)),
     (r'^(.+) is off your allowed list\.$', (m) => l.rUnlisted(m[1]!)),
     (r'^The DNS filter is (\S+) now\.$', (m) => l.rDnsNow(m[1]!)),
+    (r'^(.+) opens links now\.$', (m) => l.rBrowserSet(m[1]!)),
     (
       r"^Private DNS isn't on (\S+) yet, so adult sites aren't filtered\. Paladin keeps trying; if this stays, check the address in Rules\.$",
       (m) => l.rDnsNotYet(m[1]!),

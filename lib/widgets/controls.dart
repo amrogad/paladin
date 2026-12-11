@@ -76,7 +76,10 @@ class _CommandBoxState extends State<CommandBox> {
         child: Row(
           children: [
             Expanded(
-              child: SelectableText(widget.text, style: TextStyle(fontFamily: 'monospace', fontSize: 14, height: 1.4, color: pal.ink)),
+              child: SelectableText(
+                widget.text,
+                style: TextStyle(fontFamily: 'monospace', fontSize: 14, height: 1.4, color: pal.ink),
+              ),
             ),
             IconButton(
               tooltip: label,

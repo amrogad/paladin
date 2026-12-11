@@ -91,6 +91,15 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   }
 
   /// Runs an action. On a child's phone, a loosening action asks for the parent PIN and tries again.
+  /// Strong: which of the browsers that take Paladin's settings opens links. Any of them is as strict as the
+  /// others, so it changes at once.
+  Future<void> pickBrowser() async {
+    final (list, current) = await Paladin.browsers();
+    if (!mounted) return;
+    final app = await pickApp(context, from: list, exclude: {?current}, title: l.yourBrowser);
+    if (app != null) await act('setBrowser', {'pkg': app.pkg});
+  }
+
   Future<void> act(String method, [Map<String, Object?> args = const {}]) async {
     if (managed) return actFor(method, args);
     String reply;
@@ -630,6 +639,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 MoreRow(l.pausePaladin, sub: needs, onTap: () => act('pause')),
                 if (st.child) MoreRow(l.changePin, onTap: changePin),
                 MoreRow(l.tierRow, sub: st.owner ? l.strong : l.standard, onTap: () => openScreen(const TierScreen())),
+                if (st.owner) MoreRow(l.yourBrowser, sub: st.browser?.label, onTap: pickBrowser),
                 if (!st.child && !paired(st)) MoreRow(l.otherDevices, sub: l.otherDevicesNote, onTap: () => setState(() => others = true)),
               ],
             ),

@@ -188,6 +188,13 @@ class PaladinState {
   /// The DNS the adult filter uses.
   String get dnsHost => rules['dnsHost'] as String? ?? recommendedDns;
   int get delayMinutes => rules['delayMinutes'] as int;
+
+  /// Strong: the browser that opens links, when it's one of those that take Paladin's settings.
+  App? get browser => switch (_m['browser']) {
+    final Map<dynamic, dynamic> b => App(b['pkg'] as String, b['label'] as String),
+    _ => null,
+  };
+
   List<App> get protectedApps => [for (final a in _m['protected'] as List) App(a['pkg'] as String, a['label'] as String)];
 
   /// Apps that are never blocked as new, VPN apps and browsers included; some aren't installed yet.

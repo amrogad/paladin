@@ -195,6 +195,22 @@ void main() {
             {'pkg': 'com.example.${n.toLowerCase().replaceAll(' ', '')}', 'label': n},
         ];
       }
+      if (call.method == 'bypassApps') {
+        return [
+          {'pkg': 'com.mi.globalbrowser', 'label': 'Mi Browser', 'vpn': false},
+          {'pkg': 'com.tailscale.ipn', 'label': 'Tailscale', 'vpn': true},
+        ];
+      }
+      if (call.method == 'browsers') {
+        return {
+          'apps': [
+            {'pkg': 'com.android.chrome', 'label': 'Chrome'},
+            {'pkg': 'net.quetta.browser', 'label': 'Quetta'},
+          ],
+          'current': 'net.quetta.browser',
+        };
+      }
+      if (call.method == 'checkDns') return 'ok';
       if (call.method == 'noteText') return 'Tr0ub4dor&3-horse-battery';
       if (call.method == 'pairOffers') return '{"offers": [{"name": "Redmi 13C", "ip": "192.168.1.9", "port": 48763, "role": "child"}], "news": null}';
       if (call.method == 'pairShow') return '493027';
@@ -263,17 +279,31 @@ void main() {
       });
     }
 
-    for (final (i, label) in ['who', 'guard', 'block', 'dns', 'ready'].indexed) {
+    for (final (i, label) in ['who', 'guard', 'block', 'dns', 'hides', 'browser', 'ready'].indexed) {
       testWidgets('tour $label ${b.name}', (tester) async {
         await shoot(
           tester,
           'tour-${i + 1}-$label',
           Tour(owner: true, onDone: () {}),
           b,
-          taps: ['Skip', 'For me', 'Continue', 'Continue', 'Continue'].take(i + 1).toList(),
+          taps: ['Skip', 'For me', 'Continue', 'Continue', 'Continue', 'Continue', 'Continue'].take(i + 1).toList(),
         );
       });
     }
+
+    testWidgets('tour whose phone ${b.name}', (tester) async {
+      await shoot(tester, 'tour-1b-whose', Tour(owner: true, onDone: () {}), b, taps: ['Skip', 'For others']);
+    });
+
+    testWidgets('tour hides one unchecked ${b.name}', (tester) async {
+      await shoot(
+        tester,
+        'tour-7b-ready-allowed',
+        Tour(owner: true, onDone: () {}),
+        b,
+        taps: ['Skip', 'For me', 'Continue', 'Continue', 'Continue', 'Tailscale', 'Continue', 'Chrome', 'Continue'],
+      );
+    });
 
     testWidgets('tour dns typed ${b.name}', (tester) async {
       await shoot(tester, 'tour-4b-dns-own', Tour(owner: true, onDone: () {}), b, taps: ['Skip', 'For me', 'Continue', 'Continue', 'Type your own']);
@@ -556,7 +586,7 @@ void main() {
     });
 
     testWidgets('pin ${b.name}', (tester) async {
-      await shoot(tester, 'tour-2-pin', Tour(owner: true, onDone: () {}), b, taps: ['Skip', 'For my child', '1', '2']);
+      await shoot(tester, 'tour-2-pin', Tour(owner: true, onDone: () {}), b, taps: ['Skip', 'For others', 'Their phone', '1', '2']);
     });
   }
 }

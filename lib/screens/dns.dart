@@ -208,6 +208,14 @@ class _CopyRowState extends State<CopyRow> {
   );
 }
 
+/// A typed DNS is the adult filter only if it blocks adult sites: null when it does or is one of the safe ones,
+/// else what to tell the person. Paladin asks it for a few adult sites, which takes a few seconds.
+Future<String?> dnsProblem(String host) async {
+  if (safeDns.any((d) => d.host == host)) return null;
+  final reply = await Paladin.call('checkDns', {'host': host});
+  return reply == 'ok' ? null : reply;
+}
+
 /// Standard: Paladin can't set Private DNS without device owner, so this page has the person set it: pick the
 /// filter, copy it, open Android's settings. Back from there, it checks what Android really uses.
 class DnsStep extends StatefulWidget {
@@ -228,6 +236,28 @@ class _DnsStepState extends State<DnsStep> with WidgetsBindingObserver {
 
   /// The Private DNS name Android uses right now; empty when it's off or there's no network.
   String active = '';
+
+  /// Why a typed DNS can't be the filter, and whether it's being checked.
+  String? problem;
+  bool checking = false;
+
+  Future<void> done() async {
+    final h = host;
+    if (h != null) {
+      setState(() {
+        checking = true;
+        problem = null;
+      });
+      final p = await dnsProblem(h);
+      if (!mounted) return;
+      setState(() {
+        checking = false;
+        problem = p;
+      });
+      if (p != null) return;
+    }
+    widget.onDone();
+  }
 
   @override
   void initState() {
@@ -282,13 +312,18 @@ class _DnsStepState extends State<DnsStep> with WidgetsBindingObserver {
             ],
           ),
         ),
+        if (problem != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(said(l, problem!), style: const TextStyle(color: Color(0xFFDC2626))),
+          ),
         const SizedBox(height: 12),
         if (set)
-          PButton(l.continueButton, onTap: widget.onDone)
+          PButton(l.continueButton, onTap: checking ? null : done)
         else ...[
           PButton(l.openSettings, onTap: h == null ? null : () => Paladin.ask('openDnsSettings')),
           const SizedBox(height: 4),
-          PButton(l.notNow, look: Look.plain, onTap: widget.onDone),
+          PButton(l.notNow, look: Look.plain, onTap: checking ? null : done),
         ],
       ],
     );

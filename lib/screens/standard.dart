@@ -103,7 +103,7 @@ class _StandardSetupState extends State<StandardSetup> with WidgetsBindingObserv
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              StepHeader(step: page + 2, total: strong ? 3 : 7, onBack: page == 0 ? widget.onBack : () => setState(() => page = strong ? 0 : page - 1)),
+              StepHeader(step: page + 2, total: strong ? 3 : 8, onBack: page == 0 ? widget.onBack : () => setState(() => page = strong ? 0 : page - 1)),
               const SizedBox(height: 24),
               Expanded(child: content),
               if (button != null) ...[const SizedBox(height: 12), PButton(button.$1, onTap: button.$2)],

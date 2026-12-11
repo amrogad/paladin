@@ -348,22 +348,25 @@
   "intro1Limit": "No account needed. Paladin never sees what you browse.",
   "intro2Title": "Stricter now, less strict later",
   "intro2Body": "Blocking more works right away. Unblocking waits a time you pick, like a day, so a weak moment can pass.",
-  "intro2Limit": "On a child's phone, unblocking needs a parent PIN instead.",
+  "intro2Limit": "On a phone set up for someone else, unblocking needs your PIN instead.",
   "intro3Title": "Change your mind any time",
   "intro3Body": "Anything that waits shows in Pending, where you can cancel it. Pause switches Paladin off until you turn it back on, and it waits too.",
   "intro3Limit": "You can remove Paladin only while it's paused.",
-  "intro4Title": "Your children's phones too",
-  "intro4Body": "Set up Paladin on your child's phone and pair it with yours. Then you change its rules from your phone.",
+  "intro4Title": "Phones you look after too",
+  "intro4Body": "Set up Paladin on their phone with For others, then pair it with yours. Then you change its rules from your phone.",
   "intro4Limit": "Both phones need the same Wi-Fi to stay in sync.",
   "tourAtStart": "Show this tour when Paladin opens",
   "showTour": "Show the tour",
   "howUse": "How will you use Paladin here?",
   "forMe": "For me",
   "forMeNote": "Less strict changes wait a time you pick.",
-  "forChild": "For my child",
-  "forChildNote": "Locked with a parent PIN.",
-  "manageChildren": "To manage my children",
-  "manageChildrenNote": "Nothing is blocked on this phone.",
+  "forOthers": "For others",
+  "forOthersNote": "Someone you look after.",
+  "whosePhone": "Is this their phone or yours?",
+  "theirPhone": "Their phone",
+  "theirPhoneNote": "Protected, and locked with a PIN you set.",
+  "myPhone": "My phone",
+  "myPhoneNote": "Nothing is blocked here. You look after their phones from it.",
   "setPin": "Set a parent PIN",
   "setPinNote": "Needed to unblock things or remove Paladin.",
   "samePinAgain": "Enter the same PIN again",
@@ -377,6 +380,17 @@
   "protectApps": "Protect apps",
   "pickApps": "Pick apps",
   "pickOtherApps": "Pick other apps",
+  "whatPaladinHides": "What Paladin hides",
+  "hidesBody": "These apps could go around the adult filter, so Paladin hides them. Uncheck one you need and it goes on your allowed list.",
+  "hidesBrowser": "A browser Paladin can't set up",
+  "hidesVpn": "A VPN app",
+  "hidesLater": "Later, allowing one of these waits the time lock.",
+  "hidesLaterChild": "Later, allowing one of these needs the PIN.",
+  "yourBrowser": "Your browser",
+  "browserBody": "Pick the browser that opens links. Paladin sets these up, so the adult filter can't be skipped in them.",
+  "browserBodyStandard": "Pick the browser that opens links in Android's settings. Keep its own secure DNS off, so the adult filter works in it.",
+  "noBrowserHere": "None of the browsers Paladin sets up is on this phone: Quetta, Chrome, Brave, Vivaldi, Kiwi or Cromite. After setup, you can allow one from Apps.",
+  "chooseInAndroid": "Choose in Android",
   "readyTitle": "Ready when you are",
   "readyBody": "You can change all of this later in Rules and More.",
   "readyBodyChild": "Next, pair it with your phone: More, then Pair with a parent's phone.",
@@ -385,7 +399,7 @@
   "turnPaladinOn": "Turn Paladin on",
   "pairIntro": "Both phones on the same Wi-Fi.",
   "addChildTitle": "Add a child's phone",
-  "addChildStep1": "1. On your child's phone, set up Paladin and pick For my child.",
+  "addChildStep1": "1. On their phone, set up Paladin and pick For others, then Their phone.",
   "addChildStep2": "2. On that phone, open More and tap Pair with a parent's phone.",
   "addChildStep3": "3. Tap it below and type the code it shows.",
   "addOwnTitle": "Add another phone of yours",
@@ -623,7 +637,7 @@
   "helpPauseBody": "Pause Paladin in More. Once it's paused, Home shows Remove Paladin. Turning everything back on works at once.",
   "helpAppsBody": "Block new apps keeps new apps hidden until you unblock them. Protected apps can't be uninstalled or reset. Allowed apps are never blocked as new, and while the adult filter is on, VPN apps and some browsers need to be allowed. These need Strong.",
   "helpNotesBody": "Lock away something you don't want to reach on impulse, like a password. Reading it waits the time you picked. It stays on this phone only.",
-  "helpFamilyBody": "Set up a child's phone For my child, with a parent PIN. Pair it with your phone from Other devices. Changes from your phone apply at once; on the child's phone, less strict changes need the PIN.",
+  "helpFamilyBody": "Set up their phone with For others, then Their phone, and pick a PIN. Pair it with your phone from Other devices. Changes from your phone apply at once; on their phone, less strict changes need the PIN.",
   "helpTierBody": "Standard is set up on the phone in a minute, and someone who knows how can get around it. Strong needs a computer once and is much harder to get around. More, then Standard or Strong, shows how to switch.",
   "helpPrivacyTitle": "Your privacy",
   "helpPrivacyBody": "Paladin never sees what you browse. The adult filter is a DNS service: like any DNS, it sees the names of the sites the phone opens, under its own privacy policy. Paired phones share rules over your Wi-Fi, and a child's phone lists its apps for its parents. Paladin has no account and no server.",
@@ -998,6 +1012,16 @@
   "@rDnsNow": {
     "placeholders": {
       "host": {
+        "type": "String"
+      }
+    }
+  },
+  "rDnsNoFilter": "That DNS doesn't block adult sites, so it can't be the adult filter. Pick one from the list, or another DNS that blocks them.",
+  "rDnsUnreachable": "Paladin couldn't reach that DNS to check it. Check the name and the connection, then try again.",
+  "rBrowserSet": "{name} opens links now.",
+  "@rBrowserSet": {
+    "placeholders": {
+      "name": {
         "type": "String"
       }
     }

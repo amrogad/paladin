@@ -9,8 +9,12 @@ import 'home.dart' show appIcon;
 import 'intro.dart';
 import 'standard.dart';
 
+/// The browser Paladin suggests first: it takes all of Paladin's settings.
+const _quetta = 'net.quetta.browser';
+
 /// First run: the tour's pages that explain Paladin, then the setup: who the phone is for, how less strict changes
-/// are guarded, and what to block. Everything chosen here can be changed later in Rules, Apps and More.
+/// are guarded, what to block, what Paladin hides and which browser opens links. Everything chosen here can be
+/// changed later in Rules, Apps and More; what would loosen then waits like any other change.
 class Tour extends StatefulWidget {
   const Tour({super.key, required this.owner, required this.onDone, this.forMe = false});
 
@@ -28,6 +32,9 @@ class _TourState extends State<Tour> {
   late bool introDone = widget.forMe;
   late int page = widget.forMe ? 1 : 0;
   String mode = 'self';
+
+  /// "For others" was picked: the first page asks whose phone this is.
+  bool others = false;
   int delayMinutes = 24 * 60;
   bool blockInstalls = true;
   bool dnsFilter = true;
@@ -36,18 +43,74 @@ class _TourState extends State<Tour> {
   String dnsHost = recommendedDns;
   bool dnsValid = true;
   final protectedApps = <App>[];
+
+  /// Strong: the apps here Paladin hides while the adult filter is on, and the ones unchecked, which it allows.
+  List<App> hides = const [];
+  final allowApps = <String>{};
+
+  /// Strong: the browsers here that take Paladin's settings, and the one picked to open links.
+  List<App> browsers = const [];
+  String? browser;
+  bool checking = false;
   String? firstPin;
   String? pin;
   String? pinError;
   String? error;
   bool standardReady = false;
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.owner) load();
+  }
+
+  Future<void> load() async {
+    try {
+      final found = await Paladin.bypassApps();
+      final (list, current) = await Paladin.browsers();
+      if (!mounted) return;
+      final chosen = current ?? (list.any((a) => a.pkg == _quetta) ? _quetta : list.firstOrNull?.pkg);
+      setState(() {
+        hides = found;
+        browsers = list;
+        browser = chosen;
+      });
+    } catch (_) {}
+  }
+
+  /// The setup's pages in order. They follow what's picked on the way: Standard can't hide apps, and with the
+  /// adult filter off there's no filter to pick and nothing hidden for it.
+  List<String> get steps => [
+    'who',
+    mode == 'child' ? 'pin' : 'lock',
+    if (widget.owner) ...['blocks', if (dnsFilter) 'dns', if (dnsFilter && hides.isNotEmpty) 'hides'],
+    'browser',
+    'ready',
+  ];
+
   void go(int to) => setState(() {
     error = null;
     page = to;
     // The DNS page starts again from the last real address.
-    if (to == 3) dnsValid = true;
+    if (steps[to] == 'dns') dnsValid = true;
   });
+
+  void next() => go(page + 1);
+
+  /// Leaves the DNS page once a typed filter is checked to block adult sites.
+  Future<void> dnsNext() async {
+    setState(() {
+      checking = true;
+      error = null;
+    });
+    final problem = await dnsProblem(dnsHost);
+    if (!mounted) return;
+    setState(() {
+      checking = false;
+      error = problem;
+    });
+    if (problem == null) next();
+  }
 
   Future<void> finish() async {
     final reply = await Paladin.call('finishSetup', {
@@ -58,6 +121,8 @@ class _TourState extends State<Tour> {
       'dnsFilter': dnsFilter,
       'dnsHost': dnsHost,
       'protectedApps': [for (final a in protectedApps) a.pkg],
+      'allowApps': steps.contains('hides') ? [...allowApps] : <String>[],
+      'browser': widget.owner ? browser : null,
     });
     if (reply == 'Paladin is on.') {
       widget.onDone();
@@ -81,15 +146,17 @@ class _TourState extends State<Tour> {
         child: mode == 'child',
       );
     }
-    final (body, button) = switch (page) {
-      0 => (welcome(), null),
-      1 when mode == 'child' => (pinPage(), null),
-      1 => (guard(), (context.l.continueButton, () => go(2))),
+    final all = steps;
+    final (body, button) = switch (all[page.clamp(0, all.length - 1)]) {
+      'who' => (welcome(), null),
+      'pin' => (pinPage(), null),
+      'lock' => (guard(), (context.l.continueButton, next)),
       // Blocking new apps and protecting apps need device owner, so Standard skips that page. It set the adult
       // filter in its own setup.
-      2 when !widget.owner => (ready(), (context.l.turnPaladinOn, finish)),
-      2 => (blocks(), (context.l.continueButton, () => go(dnsFilter ? 3 : 4))),
-      3 => (dnsPage(), (context.l.continueButton, dnsValid ? () => go(4) : null)),
+      'blocks' => (blocks(), (context.l.continueButton, next)),
+      'dns' => (dnsPage(), (context.l.continueButton, dnsValid && !checking ? dnsNext : null)),
+      'hides' => (hidesPage(), (context.l.continueButton, next)),
+      'browser' => (browserPage(), (context.l.continueButton, next)),
       _ => (ready(), (context.l.turnPaladinOn, finish)),
     };
     return PopScope(
@@ -103,14 +170,9 @@ class _TourState extends State<Tour> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Strong shows the filter page only with the filter on; Standard skips the blocking and filter pages.
-              // Standard counts its own pages after the first question: who (1), its setup (2 to 5), the time lock
-              // or PIN (6) and the summary (7).
-              StepHeader(
-                step: widget.owner ? (page == 4 && !dnsFilter ? 4 : page + 1) : (page == 0 ? 1 : page + 5),
-                total: widget.owner ? (dnsFilter ? 5 : 4) : 7,
-                onBack: back,
-              ),
+              // Standard counts its own pages after the first question: who (1), its setup (2 to 5), then the time
+              // lock or PIN, the browser and the summary.
+              StepHeader(step: widget.owner ? page + 1 : (page == 0 ? 1 : page + 5), total: widget.owner ? all.length : all.length + 4, onBack: back),
               const SizedBox(height: 24),
               Expanded(child: body),
               if (error != null)
@@ -127,19 +189,25 @@ class _TourState extends State<Tour> {
   }
 
   void back() {
-    // Back from the first question goes to the tour's pages.
+    // Back from whose phone it is goes to the first question, and from there to the tour's pages.
     if (page == 0) {
-      setState(() => introDone = false);
+      setState(() {
+        if (others) {
+          others = false;
+        } else {
+          introDone = false;
+        }
+      });
       return;
     }
-    if (page == 1 && mode == 'child' && firstPin != null) {
+    if (steps[page] == 'pin' && firstPin != null) {
       setState(() {
         firstPin = null;
         pinError = null;
       });
       return;
     }
-    go(page == 4 && !dnsFilter ? 2 : page - 1);
+    go(page - 1);
   }
 
   Widget title(String t) => Text(t, style: ink(context, 30, FontWeight.w600).copyWith(letterSpacing: -0.4, height: 1.15));
@@ -149,8 +217,17 @@ class _TourState extends State<Tour> {
     child: Text(t, style: soft(context, 17)),
   );
 
+  void pick(String value) {
+    setState(() => mode = value);
+    if (value == 'parent') {
+      finish();
+    } else {
+      go(1);
+    }
+  }
+
   Widget welcome() {
-    Widget who(String value, IconData icon, String name, String note) => Padding(
+    Widget option(IconData icon, String name, String note, VoidCallback onTap) => Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
         color: Pal.of(context).card,
@@ -160,14 +237,7 @@ class _TourState extends State<Tour> {
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(24),
-          onTap: () {
-            setState(() => mode = value);
-            if (value == 'parent') {
-              finish();
-            } else {
-              go(1);
-            }
-          },
+          onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(18),
             child: Row(
@@ -191,15 +261,22 @@ class _TourState extends State<Tour> {
         ),
       ),
     );
+    final l = context.l;
     return ListView(
       padding: EdgeInsets.zero,
-      children: [
-        title(context.l.howUse),
-        const SizedBox(height: 24),
-        who('self', Icons.person_outline_rounded, context.l.forMe, context.l.forMeNote),
-        who('child', Icons.family_restroom_rounded, context.l.forChild, context.l.forChildNote),
-        who('parent', Icons.supervisor_account_rounded, context.l.manageChildren, context.l.manageChildrenNote),
-      ],
+      children: others
+          ? [
+              title(l.whosePhone),
+              const SizedBox(height: 24),
+              option(Icons.smartphone_rounded, l.theirPhone, l.theirPhoneNote, () => pick('child')),
+              option(Icons.supervisor_account_rounded, l.myPhone, l.myPhoneNote, () => pick('parent')),
+            ]
+          : [
+              title(l.howUse),
+              const SizedBox(height: 24),
+              option(Icons.person_outline_rounded, l.forMe, l.forMeNote, () => pick('self')),
+              option(Icons.family_restroom_rounded, l.forOthers, l.forOthersNote, () => setState(() => others = true)),
+            ],
     );
   }
 
@@ -219,7 +296,7 @@ class _TourState extends State<Tour> {
           pin = digits;
           pinError = null;
           firstPin = null;
-          page = 2;
+          page++;
         } else {
           firstPin = null;
           pinError = context.l.pinsDidntMatch;
@@ -339,13 +416,87 @@ class _TourState extends State<Tour> {
     ],
   );
 
+  /// Strong with the adult filter on: the apps here Paladin will hide, each checked. Unchecking one allows it.
+  Widget hidesPage() => ListView(
+    padding: EdgeInsets.zero,
+    children: [
+      title(context.l.whatPaladinHides),
+      body(context.l.hidesBody),
+      const SizedBox(height: 24),
+      PCard(
+        children: [
+          for (final (i, a) in hides.indexed) ...[
+            if (i > 0) const Line(),
+            InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => setState(() => allowApps.contains(a.pkg) ? allowApps.remove(a.pkg) : allowApps.add(a.pkg)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  children: [
+                    IconTile(appIcon(a)),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(a.label, style: ink(context, 17)),
+                          Text(a.vpn ? context.l.hidesVpn : context.l.hidesBrowser, style: soft(context, 14)),
+                        ],
+                      ),
+                    ),
+                    Checkbox(
+                      value: !allowApps.contains(a.pkg),
+                      activeColor: blue,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+                      onChanged: (v) => setState(() => v == true ? allowApps.remove(a.pkg) : allowApps.add(a.pkg)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+      const SizedBox(height: 4),
+      Text(mode == 'child' ? context.l.hidesLaterChild : context.l.hidesLater, style: soft(context, 15)),
+    ],
+  );
+
+  /// Which browser opens links. Strong makes it the default itself, from the browsers that take Paladin's settings;
+  /// Standard sends the person to Android's own setting.
+  Widget browserPage() => ListView(
+    padding: EdgeInsets.zero,
+    children: [
+      title(context.l.yourBrowser),
+      body(widget.owner ? context.l.browserBody : context.l.browserBodyStandard),
+      const SizedBox(height: 24),
+      if (!widget.owner)
+        PButton(context.l.chooseInAndroid, look: Look.secondary, height: 48, onTap: () => Paladin.ask('openDefaultApps'))
+      else if (browsers.isEmpty)
+        Text(context.l.noBrowserHere, style: soft(context, 15))
+      else
+        for (final a in browsers) ...[
+          _PickRow(icon: appIcon(a), label: a.label, picked: a.pkg == browser, onTap: () => setState(() => browser = a.pkg)),
+          const SizedBox(height: 8),
+        ],
+    ],
+  );
+
   Widget ready() {
     // Standard can't hide or protect apps, so it never asked about them.
+    final allowed = [
+      for (final a in hides)
+        if (allowApps.contains(a.pkg)) a.label,
+    ];
+    final picked = browsers.where((a) => a.pkg == browser).firstOrNull;
     final rows = [
       if (mode == 'child') (context.l.looserChanges, context.l.needPin) else (context.l.timeLock, lengthText(context.l, delayMinutes)),
       if (widget.owner) (context.l.blockNewApps, capitalized(blockInstalls ? context.l.on : context.l.off)),
       (context.l.adultFilter, dnsFilter ? dnsHost : capitalized(context.l.off)),
       if (widget.owner && protectedApps.isNotEmpty) (context.l.protectedApps, protectedApps.map((a) => a.label).join(', ')),
+      if (steps.contains('hides') && allowed.isNotEmpty) (context.l.allowedApps, allowed.join(', ')),
+      if (widget.owner && picked != null) (context.l.yourBrowser, picked.label),
     ];
     return ListView(
       padding: EdgeInsets.zero,
@@ -379,6 +530,44 @@ class _TourState extends State<Tour> {
         ),
         const Footer(),
       ],
+    );
+  }
+}
+
+/// One choice in a short list, outlined in blue when picked.
+class _PickRow extends StatelessWidget {
+  const _PickRow({required this.icon, required this.label, required this.picked, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final bool picked;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
+          decoration: BoxDecoration(
+            color: picked ? pal.chip : null,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: picked ? blue : pal.border, width: picked ? 1.5 : 1),
+          ),
+          child: Row(
+            children: [
+              IconTile(icon),
+              const SizedBox(width: 14),
+              Expanded(child: Text(label, style: ink(context, 17))),
+              if (picked) const Icon(Icons.check_circle_rounded, color: blue, size: 22),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

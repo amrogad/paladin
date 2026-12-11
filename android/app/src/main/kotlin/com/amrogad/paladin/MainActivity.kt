@@ -24,7 +24,7 @@ class MainActivity : FlutterActivity() {
         private const val ADMIN = 42
         private const val ISSUES = "https://github.com/amrogad/paladin/issues/new/choose"
         /** Calls that can hide or show apps, which may take seconds: they run in order, off the main thread. */
-        private val SLOW = setOf("allowList", "unlist", "change", "resume", "pause", "remove", "ask", "rule", "go", "cancel", "stopProtecting")
+        private val SLOW = setOf("allowList", "unlist", "change", "resume", "pause", "remove", "ask", "rule", "go", "cancel", "stopProtecting", "setBrowser", "checkDns", "bypassApps", "browsers")
         private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
     }
 
@@ -106,6 +106,14 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                     "apps" -> result.success(Guard.launchable(c))
+                    "openDefaultApps" -> result.success(
+                        try {
+                            startActivity(Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+                            true
+                        } catch (e: ActivityNotFoundException) {
+                            false
+                        },
+                    )
                     "notes" -> result.success((Notes.list(c) ?: org.json.JSONArray()).toString())
                     "noteSeal" -> result.success(Notes.seal(c, call.argument<String>("title")!!, call.argument<String>("text")!!, call.argument<Int>("hours")!!))
                     "noteAsk" -> result.success(Notes.ask(c, call.argument<Int>("id")!!))
@@ -202,11 +210,13 @@ class MainActivity : FlutterActivity() {
                             protectedApps = call.argument<List<String>>("protectedApps") ?: emptyList(),
                             dnsHost = call.argument<String>("dnsHost")?.trim()?.lowercase() ?: Dns.RECOMMENDED,
                         )
+                        val allow = call.argument<List<String>>("allowApps") ?: emptyList()
+                        val browser = call.argument<String>("browser")
                         // Setting up hides apps one by one, which can take longer than the screen may wait.
                         val main = android.os.Handler(android.os.Looper.getMainLooper())
                         Thread {
                             val said = try {
-                                Rules.finishSetup(c, chosen, pin)
+                                Rules.finishSetup(c, chosen, pin, allow, browser)
                             } catch (e: RuntimeException) {
                                 android.util.Log.w(Guard.TAG, "finishing setup", e)
                                 "Setting up didn't finish. Close Paladin and open it again."
@@ -225,6 +235,10 @@ class MainActivity : FlutterActivity() {
     private fun slow(c: android.content.Context, call: io.flutter.plugin.common.MethodCall, pin: String?): Any? = when (call.method) {
         "allowList" -> Rules.allowApp(c, call.argument<String>("pkg")!!, pin)
         "unlist" -> Guard.listRemove(c, call.argument<String>("pkg")!!)
+        "setBrowser" -> Guard.setBrowser(c, call.argument<String>("pkg")!!)
+        "checkDns" -> call.argument<String>("host")!!.trim().lowercase().let { if (it in Dns.SAFE) "ok" else Rules.dnsRefused(it) ?: "ok" }
+        "bypassApps" -> if (Guard.owner(c)) Guard.bypassOnPhone(c) else emptyList()
+        "browsers" -> if (Guard.owner(c)) Guard.browsers(c) else mapOf("apps" to emptyList<Any>(), "current" to null)
         "change" -> Rules.change(c, call.argument<String>("key")!!, call.argument<String>("value")!!, pin)
         "resume" -> Rules.resume(c)
         "pause" -> Rules.pause(c, pin)

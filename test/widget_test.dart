@@ -5,6 +5,7 @@ import 'package:paladin/l10n/words.dart';
 import 'package:paladin/platform/models.dart';
 import 'package:paladin/screens/dns.dart';
 import 'package:paladin/screens/home.dart';
+import 'package:paladin/screens/tour.dart';
 import 'package:paladin/widgets/widgets.dart';
 
 final en = lookupAppLocalizations(const Locale('en'));
@@ -406,6 +407,97 @@ void main() {
 
     testWidgets("a child's phone has no Pending tab, since less strict changes there need the PIN", (tester) async {
       expect(await tabs(tester, state(mode: 'child')), ['Home', 'Rules', 'Apps', 'More']);
+    });
+  });
+
+  group('the setup', () {
+    /// Runs the tour on a Strong phone, tapping [taps] in order, and hands back what it asked Android to set up.
+    Future<Map<Object?, Object?>?> setup(WidgetTester tester, List<String> taps, {String? checkDns}) async {
+      Map<Object?, Object?>? sent;
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(const MethodChannel('paladin'), (call) async {
+        switch (call.method) {
+          case 'bypassApps':
+            return [
+              {'pkg': 'com.mi.globalbrowser', 'label': 'Mi Browser', 'vpn': false},
+              {'pkg': 'com.tailscale.ipn', 'label': 'Tailscale', 'vpn': true},
+            ];
+          case 'browsers':
+            return {
+              'apps': [
+                {'pkg': 'com.android.chrome', 'label': 'Chrome'},
+                {'pkg': 'net.quetta.browser', 'label': 'Quetta'},
+              ],
+              'current': null,
+            };
+          case 'checkDns':
+            return checkDns ?? 'ok';
+          case 'finishSetup':
+            sent = call.arguments as Map<Object?, Object?>;
+            return 'Paladin is on.';
+        }
+        return '';
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(const MethodChannel('paladin'), null));
+      tester.view.physicalSize = const Size(600 * 3, 1000 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(app(Tour(key: UniqueKey(), owner: true, onDone: () {})));
+      await tester.pumpAndSettle();
+      for (final t in ['Skip', ...taps]) {
+        final target = find.text(t).first;
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+      return sent;
+    }
+
+    testWidgets("for others, on their phone, asks for a PIN; on the person's own phone it blocks nothing", (tester) async {
+      await setup(tester, ['For others', 'Their phone']);
+      expect(find.text(en.setPin), findsOneWidget);
+      final sent = await setup(tester, ['For others', 'My phone']);
+      expect(sent?['mode'], 'parent');
+    });
+
+    testWidgets('back from whose phone it is goes to the first question', (tester) async {
+      await setup(tester, ['For others', 'Back']);
+      expect(find.text(en.forMe), findsOneWidget);
+      expect(find.text(en.theirPhone), findsNothing);
+    });
+
+    testWidgets('an app unchecked in the list is allowed, and the picked browser opens links', (tester) async {
+      final sent = await setup(tester, ['For me', 'Continue', 'Continue', 'Continue', 'Tailscale', 'Continue', 'Chrome', 'Continue', 'Turn Paladin on']);
+      expect(sent?['mode'], 'self');
+      expect(sent?['allowApps'], ['com.tailscale.ipn']);
+      expect(sent?['browser'], 'com.android.chrome');
+    });
+
+    testWidgets('with nothing unchecked nothing is allowed, and Quetta is suggested first', (tester) async {
+      final sent = await setup(tester, ['For me', 'Continue', 'Continue', 'Continue', 'Continue', 'Continue', 'Turn Paladin on']);
+      expect(sent?['allowApps'], isEmpty);
+      expect(sent?['browser'], 'net.quetta.browser');
+    });
+
+    testWidgets("with the adult filter off there's no filter page and nothing to unhide", (tester) async {
+      await setup(tester, ['For me', 'Continue']);
+      await tester.tap(find.byType(PSwitch).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(find.text(en.yourBrowser), findsOneWidget);
+    });
+
+    testWidgets("a typed DNS that doesn't block adult sites keeps the setup on its page", (tester) async {
+      const refused = "That DNS doesn't block adult sites, so it can't be the adult filter. Pick one from the list, or another DNS that blocks them.";
+      await setup(tester, ['For me', 'Continue', 'Continue', 'Type your own'], checkDns: refused);
+      await tester.enterText(find.byType(TextField), 'dns.google');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(find.text(refused), findsOneWidget);
+      expect(find.text(en.whatPaladinHides), findsNothing);
     });
   });
 

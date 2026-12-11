@@ -86,6 +86,7 @@ object Dns {
      *  filter (no internet with it) gets one notice saying what to do. */
     fun tick(c: Context) {
         force(c)
+        recheck(c)
         val host = wanted(c)
         val cm = c.getSystemService(ConnectivityManager::class.java) ?: return
         val net = cm.activeNetwork
@@ -115,6 +116,33 @@ object Dns {
                 false
             }
             if (!answers) notice(c, nm, R.string.network_blocks_filter, R.string.network_blocks_filter_body)
+        }.start()
+    }
+
+    @Volatile private var checking = false
+
+    /** A typed filter passed a check when it was picked, and is asked again right after it's set and every 6 hours
+     *  after that: one that stopped blocking adult sites is swapped for the recommended one, which is stricter, so
+     *  at once. */
+    private fun recheck(c: Context) {
+        val host = wanted(c) ?: return
+        if (host in SAFE || checking || !online(c)) return
+        val p = Guard.prefs(c)
+        val now = System.currentTimeMillis()
+        if (p.getString("dns_checked", null) == host && now - p.getLong("dns_checked_at", 0) < 6 * 3600_000L) return
+        checking = true
+        p.edit().putString("dns_checked", host).putLong("dns_checked_at", now).apply()
+        Thread {
+            try {
+                if (DnsCheck.check(host) == DnsCheck.Verdict.OPEN && Rules.load(c).dnsHost == host) {
+                    Rules.save(c, Rules.load(c).copy(dnsHost = RECOMMENDED))
+                    Log.i(Guard.TAG, "the typed DNS stopped blocking adult sites, back to the recommended one")
+                    force(c)
+                    notice(c, c.getSystemService(NotificationManager::class.java), R.string.dns_stopped, R.string.dns_stopped_body)
+                }
+            } finally {
+                checking = false
+            }
         }.start()
     }
 

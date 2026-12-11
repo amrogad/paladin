@@ -4,6 +4,7 @@ import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -394,6 +395,56 @@ object Guard {
         return pkg in browsers || pkg in vpns
     }
 
+    /** Installed for this person, hidden or not: an app a system image ships but that was removed for them doesn't
+     *  count. */
+    private fun onPhone(c: Context, pkg: String) = try {
+        c.packageManager.getApplicationInfo(pkg, QUERY).flags and ApplicationInfo.FLAG_INSTALLED != 0
+    } catch (e: PackageManager.NameNotFoundException) {
+        false
+    }
+
+    /** For the setup's list: the apps on the phone Paladin hides while the adult filter is on. */
+    fun bypassOnPhone(c: Context): List<Map<String, Any>> = bypassApps(c).filter { onPhone(c, it) }
+        .map { mapOf("pkg" to it, "label" to label(c, it), "vpn" to vpn(c, it)) }
+        .sortedBy { (it["label"] as String).lowercase() }
+
+    private fun linkOpener(c: Context, pkg: String) = c.packageManager.queryIntentActivities(
+        Intent(Intent.ACTION_VIEW, Uri.parse("http://example.com/")).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(pkg),
+        PackageManager.MATCH_DEFAULT_ONLY,
+    ).firstOrNull()?.activityInfo
+
+    /** The browsers on the phone that take Paladin's settings, and the one that opens links now if it's one of
+     *  them. */
+    fun browsers(c: Context): Map<String, Any?> {
+        val list = MANAGED_BROWSERS.filter { onPhone(c, it) && it !in set(c, "blocked") && linkOpener(c, it) != null }
+            .map { mapOf("pkg" to it, "label" to label(c, it)) }.sortedBy { (it["label"] as String).lowercase() }
+        val now = c.packageManager.resolveActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse("http://example.com/")).addCategory(Intent.CATEGORY_BROWSABLE),
+            PackageManager.MATCH_DEFAULT_ONLY,
+        )?.activityInfo?.packageName
+        return mapOf("apps" to list, "current" to list.firstOrNull { it["pkg"] == now }?.get("pkg"))
+    }
+
+    /** Makes one of the browsers that take Paladin's settings the one that opens links. Any of them is as strict
+     *  as the others, so it applies at once; Android's own default-apps setting can't change it while Paladin is
+     *  the device owner, so More has the same choice. */
+    @Synchronized
+    fun setBrowser(c: Context, pkg: String): String {
+        if (!owner(c)) return "That needs Strong."
+        if (pkg !in MANAGED_BROWSERS) return "Paladin can't set that browser up."
+        val opener = linkOpener(c, pkg) ?: return "${label(c, pkg)} isn't on this phone."
+        val d = dpm(c)
+        MANAGED_BROWSERS.forEach { d.clearPackagePersistentPreferredActivities(admin(c), it) }
+        val links = IntentFilter(Intent.ACTION_VIEW).apply {
+            addCategory(Intent.CATEGORY_DEFAULT)
+            addCategory(Intent.CATEGORY_BROWSABLE)
+            addDataScheme("http")
+            addDataScheme("https")
+        }
+        d.addPersistentPreferredActivity(admin(c), links, ComponentName(opener.packageName, opener.name))
+        return "${label(c, pkg)} opens links now."
+    }
+
     /** The apps that would go around the adult filter, while it's on; none while it's off. */
     private fun filterBypass(c: Context): Set<String> = if (Rules.siteFilterOn(c)) bypassApps(c) else emptySet()
 
@@ -644,6 +695,7 @@ object Guard {
         d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_PRIVATE_DNS)
         d.setGlobalPrivateDnsModeOpportunistic(admin(c))
         (MANAGED_BROWSERS + OLD_CONFIGURED + TAILSCALE).forEach { d.setApplicationRestrictions(admin(c), it, Bundle()) }
+        MANAGED_BROWSERS.forEach { d.clearPackagePersistentPreferredActivities(admin(c), it) }
         prefs(c).edit().remove("policy_sig").commit()
         d.clearUserRestriction(admin(c), UserManager.DISALLOW_CONFIG_DATE_TIME)
         d.clearUserRestriction(admin(c), UserManager.DISALLOW_FACTORY_RESET)

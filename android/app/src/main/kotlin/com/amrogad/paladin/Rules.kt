@@ -125,9 +125,19 @@ data class Rules(
 
         // ---- the first-run tour ----
 
-        fun finishSetup(c: Context, chosen: Rules, pin: String?): String {
+        /** A typed DNS becomes the adult filter only if it blocks adult sites: null when it does, else why not. */
+        fun dnsRefused(host: String): String? = when (DnsCheck.checkOffMain(host)) {
+            DnsCheck.Verdict.BLOCKS -> null
+            DnsCheck.Verdict.OPEN -> "That DNS doesn't block adult sites, so it can't be the adult filter. Pick one from the list, or another DNS that blocks them."
+            DnsCheck.Verdict.UNREACHABLE -> "Paladin couldn't reach that DNS to check it. Check the name and the connection, then try again."
+        }
+
+        /** [allowApps]: apps the setup's list unchecked, which go on the allowed list; [browser]: the browser picked
+         *  to open links. Both apply at once, since nothing is protected before the setup ends. */
+        fun finishSetup(c: Context, chosen: Rules, pin: String?, allowApps: List<String> = emptyList(), browser: String? = null): String {
             if (load(c).setupDone) return "Paladin is already set up."
             if (!Dns.valid(chosen.dnsHost)) return "That isn't a DNS address. It looks like dns.example.com."
+            if (chosen.mode != "parent" && chosen.dnsFilter && chosen.dnsHost !in Dns.SAFE) dnsRefused(chosen.dnsHost)?.let { return it }
             if (chosen.mode == "child") {
                 if (pin == null || pin.length < 4) return "Choose a PIN of at least 4 digits."
                 setPin(c, pin)
@@ -159,6 +169,10 @@ data class Rules(
             // Back from a parent's phone that was paused when it stopped protecting itself.
             if (alone && Core.view(c).optBoolean("paused", false)) Core.run(c, "resume")
             noPasses(c)
+            if (Guard.owner(c)) {
+                for (pkg in allowApps) if (alone) Guard.listAdd(c, pkg) else allowApp(c, pkg, pin)
+                browser?.let { Guard.setBrowser(c, it) }
+            }
             Guard.apply(c)
             return "Paladin is on."
         }
@@ -410,9 +424,11 @@ data class Rules(
                 else -> return "Unknown setting."
             }
             if (next == r) return "Nothing to change."
-            // Paladin can't tell whether a typed DNS filters as well, so a change to one waits; one of the safe
-            // filters applies at once, so a filter that stops answering can be swapped right away. A child's
-            // phone needs the PIN for any change, since its parent may have picked a stricter one.
+            if (key == "dnsHost" && host !in Dns.SAFE) dnsRefused(host)?.let { return it }
+            // A typed DNS that blocks adult sites may still block less than the one in use, so a change to one
+            // waits; one of the safe filters applies at once, so a filter that stops answering can be swapped
+            // right away. A child's phone needs the PIN for any change, since its parent may have picked a
+            // stricter one.
             val loosens = (r.blockInstalls && !next.blockInstalls) || r.protectedApps.any { it !in next.protectedApps } ||
                 (key == "dnsHost" && (child(c) || host !in Dns.SAFE))
             if (loosens) gate(c, "setting", "$key=${if (key == "dnsHost") host else value}", pin)?.let { return it }
@@ -920,6 +936,7 @@ data class Rules(
                     "dnsHost" to r.dnsHost,
                 ),
                 "protected" to protectedApps(c).map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
+                "browser" to if (Guard.owner(c)) (Guard.browsers(c)["current"] as String?)?.let { mapOf("pkg" to it, "label" to Guard.label(c, it)) } else null,
                 "allowList" to Guard.allowList(c).map { mapOf("pkg" to it, "label" to Guard.label(c, it), "installed" to Guard.installed(c, it)) },
                 "customRules" to Guard.keptRules(c).keys.let { kept ->
                     Guard.customRules(c).toSortedMap().map { (k, h) ->

@@ -700,7 +700,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get intro2Body => 'Blocking more works right away. Unblocking waits a time you pick, like a day, so a weak moment can pass.';
 
   @override
-  String get intro2Limit => 'On a child\'s phone, unblocking needs a parent PIN instead.';
+  String get intro2Limit => 'On a phone set up for someone else, unblocking needs your PIN instead.';
 
   @override
   String get intro3Title => 'Change your mind any time';
@@ -713,10 +713,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get intro3Limit => 'You can remove Paladin only while it\'s paused.';
 
   @override
-  String get intro4Title => 'Your children\'s phones too';
+  String get intro4Title => 'Phones you look after too';
 
   @override
-  String get intro4Body => 'Set up Paladin on your child\'s phone and pair it with yours. Then you change its rules from your phone.';
+  String get intro4Body => 'Set up Paladin on their phone with For others, then pair it with yours. Then you change its rules from your phone.';
 
   @override
   String get intro4Limit => 'Both phones need the same Wi-Fi to stay in sync.';
@@ -737,16 +737,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get forMeNote => 'Less strict changes wait a time you pick.';
 
   @override
-  String get forChild => 'For my child';
+  String get forOthers => 'For others';
 
   @override
-  String get forChildNote => 'Locked with a parent PIN.';
+  String get forOthersNote => 'Someone you look after.';
 
   @override
-  String get manageChildren => 'To manage my children';
+  String get whosePhone => 'Is this their phone or yours?';
 
   @override
-  String get manageChildrenNote => 'Nothing is blocked on this phone.';
+  String get theirPhone => 'Their phone';
+
+  @override
+  String get theirPhoneNote => 'Protected, and locked with a PIN you set.';
+
+  @override
+  String get myPhone => 'My phone';
+
+  @override
+  String get myPhoneNote => 'Nothing is blocked here. You look after their phones from it.';
 
   @override
   String get setPin => 'Set a parent PIN';
@@ -788,6 +797,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pickOtherApps => 'Pick other apps';
 
   @override
+  String get whatPaladinHides => 'What Paladin hides';
+
+  @override
+  String get hidesBody => 'These apps could go around the adult filter, so Paladin hides them. Uncheck one you need and it goes on your allowed list.';
+
+  @override
+  String get hidesBrowser => 'A browser Paladin can\'t set up';
+
+  @override
+  String get hidesVpn => 'A VPN app';
+
+  @override
+  String get hidesLater => 'Later, allowing one of these waits the time lock.';
+
+  @override
+  String get hidesLaterChild => 'Later, allowing one of these needs the PIN.';
+
+  @override
+  String get yourBrowser => 'Your browser';
+
+  @override
+  String get browserBody => 'Pick the browser that opens links. Paladin sets these up, so the adult filter can\'t be skipped in them.';
+
+  @override
+  String get browserBodyStandard => 'Pick the browser that opens links in Android\'s settings. Keep its own secure DNS off, so the adult filter works in it.';
+
+  @override
+  String get noBrowserHere =>
+      'None of the browsers Paladin sets up is on this phone: Quetta, Chrome, Brave, Vivaldi, Kiwi or Cromite. After setup, you can allow one from Apps.';
+
+  @override
+  String get chooseInAndroid => 'Choose in Android';
+
+  @override
   String get readyTitle => 'Ready when you are';
 
   @override
@@ -812,7 +855,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addChildTitle => 'Add a child\'s phone';
 
   @override
-  String get addChildStep1 => '1. On your child\'s phone, set up Paladin and pick For my child.';
+  String get addChildStep1 => '1. On their phone, set up Paladin and pick For others, then Their phone.';
 
   @override
   String get addChildStep2 => '2. On that phone, open More and tap Pair with a parent\'s phone.';
@@ -1100,7 +1143,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpFamilyBody =>
-      'Set up a child\'s phone For my child, with a parent PIN. Pair it with your phone from Other devices. Changes from your phone apply at once; on the child\'s phone, less strict changes need the PIN.';
+      'Set up their phone with For others, then Their phone, and pick a PIN. Pair it with your phone from Other devices. Changes from your phone apply at once; on their phone, less strict changes need the PIN.';
 
   @override
   String get helpTierBody =>
@@ -1463,6 +1506,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String rDnsNow(String host) {
     return 'The DNS filter is $host now.';
+  }
+
+  @override
+  String get rDnsNoFilter => 'That DNS doesn\'t block adult sites, so it can\'t be the adult filter. Pick one from the list, or another DNS that blocks them.';
+
+  @override
+  String get rDnsUnreachable => 'Paladin couldn\'t reach that DNS to check it. Check the name and the connection, then try again.';
+
+  @override
+  String rBrowserSet(String name) {
+    return '$name opens links now.';
   }
 
   @override

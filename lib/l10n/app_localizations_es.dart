@@ -702,7 +702,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get intro2Body => 'Bloquear más funciona al instante. Desbloquear espera el tiempo que elijas, como un día, para que un momento de debilidad pase.';
 
   @override
-  String get intro2Limit => 'En el teléfono de un niño, desbloquear necesita un PIN parental en lugar de esperar.';
+  String get intro2Limit => 'En un teléfono configurado para otra persona, desbloquear necesita tu PIN en lugar de esperar.';
 
   @override
   String get intro3Title => 'Cambia de idea cuando quieras';
@@ -715,10 +715,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get intro3Limit => 'Solo puedes quitar Paladin mientras está en pausa.';
 
   @override
-  String get intro4Title => 'También los teléfonos de tus hijos';
+  String get intro4Title => 'También los teléfonos que cuidas';
 
   @override
-  String get intro4Body => 'Configura Paladin en el teléfono de tu hijo o hija y vincúlalo con el tuyo. Luego cambias sus reglas desde tu teléfono.';
+  String get intro4Body => 'Configura Paladin en su teléfono con Para otra persona y vincúlalo con el tuyo. Luego cambias sus reglas desde tu teléfono.';
 
   @override
   String get intro4Limit => 'Los dos teléfonos necesitan el mismo Wi-Fi para mantenerse sincronizados.';
@@ -739,16 +739,25 @@ class AppLocalizationsEs extends AppLocalizations {
   String get forMeNote => 'Los cambios menos estrictos esperan el tiempo que elijas.';
 
   @override
-  String get forChild => 'Para mi hijo o hija';
+  String get forOthers => 'Para otra persona';
 
   @override
-  String get forChildNote => 'Bloqueado con un PIN parental.';
+  String get forOthersNote => 'Alguien a quien cuidas.';
 
   @override
-  String get manageChildren => 'Para gestionar a mis hijos';
+  String get whosePhone => '¿Es su teléfono o el tuyo?';
 
   @override
-  String get manageChildrenNote => 'No se bloquea nada en este teléfono.';
+  String get theirPhone => 'Su teléfono';
+
+  @override
+  String get theirPhoneNote => 'Protegido y bloqueado con un PIN que eliges.';
+
+  @override
+  String get myPhone => 'Mi teléfono';
+
+  @override
+  String get myPhoneNote => 'Aquí no se bloquea nada. Desde él cuidas sus teléfonos.';
 
   @override
   String get setPin => 'Crea un PIN parental';
@@ -790,6 +799,43 @@ class AppLocalizationsEs extends AppLocalizations {
   String get pickOtherApps => 'Elegir otras apps';
 
   @override
+  String get whatPaladinHides => 'Lo que Paladin oculta';
+
+  @override
+  String get hidesBody =>
+      'Estas apps podrían saltarse el filtro de contenido adulto, así que Paladin las oculta. Desmarca la que necesites y pasará a tus apps permitidas.';
+
+  @override
+  String get hidesBrowser => 'Un navegador que Paladin no puede configurar';
+
+  @override
+  String get hidesVpn => 'Una app de VPN';
+
+  @override
+  String get hidesLater => 'Más adelante, permitir una de estas espera el bloqueo temporal.';
+
+  @override
+  String get hidesLaterChild => 'Más adelante, permitir una de estas necesita el PIN.';
+
+  @override
+  String get yourBrowser => 'Tu navegador';
+
+  @override
+  String get browserBody =>
+      'Elige el navegador que abre los enlaces. Paladin configura estos, así que en ellos no se puede saltar el filtro de contenido adulto.';
+
+  @override
+  String get browserBodyStandard =>
+      'Elige en los ajustes de Android el navegador que abre los enlaces. Deja su DNS seguro desactivado para que el filtro de contenido adulto funcione en él.';
+
+  @override
+  String get noBrowserHere =>
+      'En este teléfono no hay ninguno de los navegadores que Paladin configura: Quetta, Chrome, Brave, Vivaldi, Kiwi o Cromite. Después de configurarlo, puedes permitir uno desde Apps.';
+
+  @override
+  String get chooseInAndroid => 'Elegir en Android';
+
+  @override
   String get readyTitle => 'Listo cuando quieras';
 
   @override
@@ -814,7 +860,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get addChildTitle => 'Añadir el teléfono de un niño';
 
   @override
-  String get addChildStep1 => '1. En el teléfono de tu hijo o hija, configura Paladin y elige Para mi hijo o hija.';
+  String get addChildStep1 => '1. En su teléfono, configura Paladin y elige Para otra persona y luego Su teléfono.';
 
   @override
   String get addChildStep2 => '2. En ese teléfono, abre Más y toca Vincular con el teléfono de un padre.';
@@ -1102,7 +1148,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpFamilyBody =>
-      'Configura el teléfono de tu hijo o hija con Para mi hijo o hija y un PIN parental. Vincúlalo con tu teléfono desde Otros dispositivos. Los cambios desde tu teléfono se aplican al instante; en el teléfono del niño, los cambios menos estrictos necesitan el PIN.';
+      'Configura su teléfono con Para otra persona y luego Su teléfono, y elige un PIN. Vincúlalo con tu teléfono desde Otros dispositivos. Los cambios desde tu teléfono se aplican al instante; en su teléfono, los cambios menos estrictos necesitan el PIN.';
 
   @override
   String get helpTierBody =>
@@ -1467,6 +1513,18 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String rDnsNow(String host) {
     return 'El filtro DNS ahora es $host.';
+  }
+
+  @override
+  String get rDnsNoFilter =>
+      'Ese DNS no bloquea los sitios para adultos, así que no puede ser el filtro de contenido adulto. Elige uno de la lista u otro DNS que los bloquee.';
+
+  @override
+  String get rDnsUnreachable => 'Paladin no pudo contactar con ese DNS para comprobarlo. Revisa el nombre y la conexión e inténtalo de nuevo.';
+
+  @override
+  String rBrowserSet(String name) {
+    return '$name abre los enlaces ahora.';
   }
 
   @override

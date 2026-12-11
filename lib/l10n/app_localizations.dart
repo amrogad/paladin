@@ -1393,7 +1393,7 @@ abstract class AppLocalizations {
   /// No description provided for @intro2Limit.
   ///
   /// In en, this message translates to:
-  /// **'On a child\'s phone, unblocking needs a parent PIN instead.'**
+  /// **'On a phone set up for someone else, unblocking needs your PIN instead.'**
   String get intro2Limit;
 
   /// No description provided for @intro3Title.
@@ -1417,13 +1417,13 @@ abstract class AppLocalizations {
   /// No description provided for @intro4Title.
   ///
   /// In en, this message translates to:
-  /// **'Your children\'s phones too'**
+  /// **'Phones you look after too'**
   String get intro4Title;
 
   /// No description provided for @intro4Body.
   ///
   /// In en, this message translates to:
-  /// **'Set up Paladin on your child\'s phone and pair it with yours. Then you change its rules from your phone.'**
+  /// **'Set up Paladin on their phone with For others, then pair it with yours. Then you change its rules from your phone.'**
   String get intro4Body;
 
   /// No description provided for @intro4Limit.
@@ -1462,29 +1462,47 @@ abstract class AppLocalizations {
   /// **'Less strict changes wait a time you pick.'**
   String get forMeNote;
 
-  /// No description provided for @forChild.
+  /// No description provided for @forOthers.
   ///
   /// In en, this message translates to:
-  /// **'For my child'**
-  String get forChild;
+  /// **'For others'**
+  String get forOthers;
 
-  /// No description provided for @forChildNote.
+  /// No description provided for @forOthersNote.
   ///
   /// In en, this message translates to:
-  /// **'Locked with a parent PIN.'**
-  String get forChildNote;
+  /// **'Someone you look after.'**
+  String get forOthersNote;
 
-  /// No description provided for @manageChildren.
+  /// No description provided for @whosePhone.
   ///
   /// In en, this message translates to:
-  /// **'To manage my children'**
-  String get manageChildren;
+  /// **'Is this their phone or yours?'**
+  String get whosePhone;
 
-  /// No description provided for @manageChildrenNote.
+  /// No description provided for @theirPhone.
   ///
   /// In en, this message translates to:
-  /// **'Nothing is blocked on this phone.'**
-  String get manageChildrenNote;
+  /// **'Their phone'**
+  String get theirPhone;
+
+  /// No description provided for @theirPhoneNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Protected, and locked with a PIN you set.'**
+  String get theirPhoneNote;
+
+  /// No description provided for @myPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'My phone'**
+  String get myPhone;
+
+  /// No description provided for @myPhoneNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is blocked here. You look after their phones from it.'**
+  String get myPhoneNote;
 
   /// No description provided for @setPin.
   ///
@@ -1564,6 +1582,72 @@ abstract class AppLocalizations {
   /// **'Pick other apps'**
   String get pickOtherApps;
 
+  /// No description provided for @whatPaladinHides.
+  ///
+  /// In en, this message translates to:
+  /// **'What Paladin hides'**
+  String get whatPaladinHides;
+
+  /// No description provided for @hidesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'These apps could go around the adult filter, so Paladin hides them. Uncheck one you need and it goes on your allowed list.'**
+  String get hidesBody;
+
+  /// No description provided for @hidesBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'A browser Paladin can\'t set up'**
+  String get hidesBrowser;
+
+  /// No description provided for @hidesVpn.
+  ///
+  /// In en, this message translates to:
+  /// **'A VPN app'**
+  String get hidesVpn;
+
+  /// No description provided for @hidesLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later, allowing one of these waits the time lock.'**
+  String get hidesLater;
+
+  /// No description provided for @hidesLaterChild.
+  ///
+  /// In en, this message translates to:
+  /// **'Later, allowing one of these needs the PIN.'**
+  String get hidesLaterChild;
+
+  /// No description provided for @yourBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Your browser'**
+  String get yourBrowser;
+
+  /// No description provided for @browserBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the browser that opens links. Paladin sets these up, so the adult filter can\'t be skipped in them.'**
+  String get browserBody;
+
+  /// No description provided for @browserBodyStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the browser that opens links in Android\'s settings. Keep its own secure DNS off, so the adult filter works in it.'**
+  String get browserBodyStandard;
+
+  /// No description provided for @noBrowserHere.
+  ///
+  /// In en, this message translates to:
+  /// **'None of the browsers Paladin sets up is on this phone: Quetta, Chrome, Brave, Vivaldi, Kiwi or Cromite. After setup, you can allow one from Apps.'**
+  String get noBrowserHere;
+
+  /// No description provided for @chooseInAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose in Android'**
+  String get chooseInAndroid;
+
   /// No description provided for @readyTitle.
   ///
   /// In en, this message translates to:
@@ -1615,7 +1699,7 @@ abstract class AppLocalizations {
   /// No description provided for @addChildStep1.
   ///
   /// In en, this message translates to:
-  /// **'1. On your child\'s phone, set up Paladin and pick For my child.'**
+  /// **'1. On their phone, set up Paladin and pick For others, then Their phone.'**
   String get addChildStep1;
 
   /// No description provided for @addChildStep2.
@@ -2083,7 +2167,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpFamilyBody.
   ///
   /// In en, this message translates to:
-  /// **'Set up a child\'s phone For my child, with a parent PIN. Pair it with your phone from Other devices. Changes from your phone apply at once; on the child\'s phone, less strict changes need the PIN.'**
+  /// **'Set up their phone with For others, then Their phone, and pick a PIN. Pair it with your phone from Other devices. Changes from your phone apply at once; on their phone, less strict changes need the PIN.'**
   String get helpFamilyBody;
 
   /// No description provided for @helpTierBody.
@@ -2661,6 +2745,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The DNS filter is {host} now.'**
   String rDnsNow(String host);
+
+  /// No description provided for @rDnsNoFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'That DNS doesn\'t block adult sites, so it can\'t be the adult filter. Pick one from the list, or another DNS that blocks them.'**
+  String get rDnsNoFilter;
+
+  /// No description provided for @rDnsUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Paladin couldn\'t reach that DNS to check it. Check the name and the connection, then try again.'**
+  String get rDnsUnreachable;
+
+  /// No description provided for @rBrowserSet.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} opens links now.'**
+  String rBrowserSet(String name);
 
   /// No description provided for @rNotDns.
   ///

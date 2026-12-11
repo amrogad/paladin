@@ -28,4 +28,6 @@
     <string name="done_lock_shorter">Tu bloqueo temporal más corto ya está activo.</string>
     <string name="done_dns">El filtro DNS ahora es %1$s.</string>
     <string name="done_other">Hecho: %1$s.</string>
+    <string name="dns_stopped">Tu filtro DNS dejó de bloquear los sitios para adultos</string>
+    <string name="dns_stopped_body">Así que Paladin volvió al filtro recomendado. Puedes elegir otro en Reglas.</string>
 </resources>
