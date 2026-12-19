@@ -358,7 +358,7 @@ class PhoneTitle extends StatelessWidget {
   );
 }
 
-/// This device or Other devices, at the top of a phone set up for its owner. It only changes what's on screen.
+/// This device or Children's phones, at the top of a phone set up for its owner. It only changes what's on screen.
 class ModeSwitch extends StatelessWidget {
   const ModeSwitch({super.key, required this.others, required this.onChanged});
 
@@ -392,7 +392,7 @@ class ModeSwitch extends StatelessWidget {
       height: 46,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(color: pal.chip, borderRadius: BorderRadius.circular(14)),
-      child: Row(children: [side(context.l.thisDevice, false), side(context.l.otherDevices, true)]),
+      child: Row(children: [side(context.l.thisDevice, false), side(context.l.childrensPhones, true)]),
     );
   }
 }

@@ -242,7 +242,7 @@ class Store private constructor(private val dir: File, var meta: Meta, val event
     }
 
     /** The person's own rule for an app or site. A new or longer wait applies now; a shorter one or removing it
-     *  waits as long as the rule itself (up to 30 days) or the time lock, whichever is longer. */
+     *  waits the time lock. */
     private fun changeRule(rule: String, value: String, now: Long, parentOk: Boolean): String {
         val wait = Words.parseWait(value) ?: return "'$value' isn't a wait. Use hours (36), days (7d, up to 30d), never, or off."
         val t = Target.Rule(rule)
@@ -264,14 +264,14 @@ class Store private constructor(private val dir: File, var meta: Meta, val event
             return said(wait)
         }
         v.requests.firstOrNull { it.what == t.describe(wait) }?.let { return "Already waiting, applies in ${Clock.left(it.ready - now)}." }
-        val ready = now + maxOf(v.settings.delayMinutes * 60, minOf(current, RULE_MAX_HOURS) * 3600)
+        val ready = now + v.settings.delayMinutes * 60
         append(Kind.Loosen(t.name(), wait, ready), now)
         val what = if (wait == 0L) "Removing your $who rule" else "Shortening your $who rule to ${t.show(wait)}"
         return "$what waits ${Clock.left(ready - now)}. Cancel it in Pending."
     }
 
-    /** Whether a rule stays in force during passes. Keeping it applies now; letting passes lift it again waits as
-     *  long as removing the rule would. */
+    /** Whether a rule stays in force during passes. Keeping it applies now; letting passes lift it again waits the
+     *  time lock. */
     private fun changeKeep(rule: String, value: String, now: Long, parentOk: Boolean): String {
         val want = when (asciiLower(value.trim())) {
             "on", "yes", "true", "1" -> 1L
@@ -281,7 +281,7 @@ class Store private constructor(private val dir: File, var meta: Meta, val event
         val t = Target.Keep(rule)
         val v = view(now)
         val who = t.targetName()
-        val hours = v.settings.rules[rule] ?: return "There's no rule for $who."
+        if (rule !in v.settings.rules) return "There's no rule for $who."
         val current = t.get(v.settings)
         if (want == current) {
             return if (want == 1L) "$who is already blocked in passes too." else "Passes already lift your $who rule."
@@ -296,7 +296,7 @@ class Store private constructor(private val dir: File, var meta: Meta, val event
             return said(want)
         }
         v.requests.firstOrNull { it.what == t.describe(want) }?.let { return "Already waiting, applies in ${Clock.left(it.ready - now)}." }
-        val ready = now + maxOf(v.settings.delayMinutes * 60, minOf(hours, RULE_MAX_HOURS) * 3600)
+        val ready = now + v.settings.delayMinutes * 60
         append(Kind.Loosen(t.name(), want, ready), now)
         return "Letting passes lift your $who rule waits ${Clock.left(ready - now)}. Cancel it in Pending."
     }

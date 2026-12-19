@@ -313,8 +313,7 @@ class _TourState extends State<Tour> {
       const SizedBox(height: 24),
       PCard(
         children: [
-          ValueRow(
-            title: context.l.looserWait,
+          LockTile(
             value: lengthText(context.l, delayMinutes),
             onTap: () async {
               final v = await editLength(context, context.l.timeLock, delayMinutes, lockUnits(context.l));

@@ -16,17 +16,18 @@ import android.util.Log
  * settings and Paladin checks it stays that way.
  */
 object Dns {
-    /** Mullvad's family filter: adult sites and gambling, plus ads, trackers and malware. Mullvad announced the end
-     *  of its public DNS for 2 November 2026 but it still answers; when it stops, CleanBrowsing's adult filter
-     *  (adult-filter-dns.cleanbrowsing.org) takes its place here. */
-    const val RECOMMENDED = "family.dns.mullvad.net"
+    /** DNS4EU's child filter: adult sites and malware, and it leaves piracy sites open (checked 2026-12-19). */
+    const val RECOMMENDED = "child.joindns4.eu"
+
+    /** Mullvad's family filter, recommended until Mullvad shut its public DNS down (it stopped answering by
+     *  2026-12-19). A phone still set to it moves to RECOMMENDED, or it would have no DNS at all. */
+    const val GONE = "family.dns.mullvad.net"
 
     /** Free filtering DNS services that block adult sites, RECOMMENDED first (the same list as safeDns in the
      *  app). Moving between them applies at once, so one that stops answering can be swapped right away. */
     val SAFE = listOf(
         RECOMMENDED,
         "adult-filter-dns.cleanbrowsing.org",
-        "child.joindns4.eu",
         "family.cloudflare-dns.com",
         "family.adguard-dns.com",
     )

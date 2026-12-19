@@ -259,3 +259,63 @@ class ValueRow extends StatelessWidget {
     ),
   );
 }
+
+/// The time lock, shown big with a lock: how long unblocking waits. Tap to change it.
+class LockTile extends StatelessWidget {
+  const LockTile({super.key, required this.value, required this.onTap});
+
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(14),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(color: blue.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
+            child: const Icon(Icons.lock_clock_rounded, color: blue, size: 28),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(context.l.timeLock, style: soft(context, 14)),
+                Text(value, style: ink(context, 26, FontWeight.w600).copyWith(letterSpacing: -0.3)),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right_rounded, color: Pal.of(context).soft),
+        ],
+      ),
+    ),
+  );
+}
+
+/// A small blue pill with an icon, like the time lock under "Protection is on".
+class Pill extends StatelessWidget {
+  const Pill(this.icon, this.text, {super.key});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+    decoration: BoxDecoration(color: blue.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 17, color: blue),
+        const SizedBox(width: 6),
+        Flexible(child: Text(text, style: ink(context, 14, FontWeight.w600).copyWith(color: blue))),
+      ],
+    ),
+  );
+}

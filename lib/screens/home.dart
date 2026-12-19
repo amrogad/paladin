@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 
@@ -163,14 +162,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     if (yes == true) await act('remove');
   }
 
-  /// [purpose]: 'child' to add a child's phone, 'own' for another of the owner's phones, 'parent' on a child's phone.
-  Future<void> openPair(String purpose, PaladinState st) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => PairScreen(purpose: purpose, pairOpen: st.pairOpen, delayMinutes: st.delayMinutes),
-      ),
-    );
+  /// [purpose]: 'child' to add a child's phone, 'parent' on a child's phone.
+  Future<void> openPair(String purpose) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => PairScreen(purpose: purpose)));
     await refresh();
   }
 
@@ -264,7 +258,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             if (!parentOnly && !paired(st)) ...[
               BackLink(onTap: () => setState(() => others = false)),
               const SizedBox(height: 16),
-              Text(l.otherDevices, style: ink(context, 30, FontWeight.w600).copyWith(letterSpacing: -0.4)),
+              Text(l.childrensPhones, style: ink(context, 30, FontWeight.w600).copyWith(letterSpacing: -0.4)),
             ] else
               const Header(),
             if (!parentOnly && paired(st)) ...[const SizedBox(height: 12), ModeSwitch(others: true, onChanged: (v) => setState(() => others = v))],
@@ -275,8 +269,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 if (rows.isEmpty) Text(l.nonePaired, style: soft(context, 15)),
                 for (final (i, r) in rows.indexed) ...[if (i > 0) const Line(), r],
                 const SizedBox(height: 12),
-                PButton(l.addChildPhone, look: Look.secondary, height: 48, onTap: () => openPair('child', st)),
-                if (!parentOnly) ...[const SizedBox(height: 10), PButton(l.addOwnPhone, look: Look.secondary, height: 48, onTap: () => openPair('own', st))],
+                PButton(l.addChildPhone, look: Look.secondary, height: 48, onTap: () => openPair('child')),
               ],
             ),
             if (parentOnly)
@@ -529,10 +522,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       ruleCard(st, apps: false),
       if (!st.child && !managed)
         PCard(
-          title: l.timeLock,
           children: [
-            ValueRow(
-              title: l.looserWait,
+            LockTile(
               value: wait,
               onTap: () async {
                 final v = await editLength(context, l.timeLock, st.delayMinutes, lockUnits(l), note: l.timeLockNote(wait));
@@ -631,7 +622,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                     PhoneRow(title: d.title, sub: [if (d.title != d.name) d.name, syncedText(l, d.ago)].join(' · '), onTap: () => openPhone(d.id)),
                   ],
                   if (st.devices.isNotEmpty) const SizedBox(height: 12),
-                  PButton(l.pairWithParent, look: Look.secondary, height: 48, onTap: () => openPair('parent', st)),
+                  PButton(l.pairWithParent, look: Look.secondary, height: 48, onTap: () => openPair('parent')),
                 ],
               ),
             MoreList(
@@ -640,7 +631,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 if (st.child) MoreRow(l.changePin, onTap: changePin),
                 MoreRow(l.tierRow, sub: st.owner ? l.strong : l.standard, onTap: () => openScreen(const TierScreen())),
                 if (st.owner) MoreRow(l.yourBrowser, sub: st.browser?.label, onTap: pickBrowser),
-                if (!st.child && !paired(st)) MoreRow(l.otherDevices, sub: l.otherDevicesNote, onTap: () => setState(() => others = true)),
+                if (!st.child && !paired(st)) MoreRow(l.childrensPhones, sub: l.otherDevicesNote, onTap: () => setState(() => others = true)),
               ],
             ),
             MoreList(rows: helpRows(st)),
@@ -673,9 +664,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           appRow(
             a,
             unblockButton(() => act('ask', {'pkg': a.pkg})),
-            sub: managed
+            sub: managed || !(a.vpn || a.browser || st.child)
                 ? null
-                : [if (a.vpn) l.vpnApp else if (a.browser) l.browser, st.child ? l.unblockNeedsPin : l.unblockWaits(delayText(l, st.delayMinutes))].join(' · '),
+                : [if (a.vpn) l.vpnApp else if (a.browser) l.browser, if (st.child) l.unblockNeedsPin].join(' · '),
           ),
         ],
         if (canAdd) ...[
@@ -698,11 +689,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 apps: managed ? st.apps : null,
                 hidden: managed ? const [] : st.blocked,
                 noWait: st.child,
-                lockMinutes: st.delayMinutes,
               );
               if (rule == null) return;
-              if (rule.$4 != null) await Paladin.call('ruleLabel', {'name': rule.$1, 'label': rule.$4});
-              await act('rule', {'name': rule.$1, 'wait': rule.$2, 'keep': rule.$3});
+              if (rule.$3 != null) await Paladin.call('ruleLabel', {'name': rule.$1, 'label': rule.$3});
+              await act('rule', {'name': rule.$1, 'wait': rule.$2});
             },
           ),
         ],
@@ -710,7 +700,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     );
   }
 
-  /// One of the person's rules, with its wait and an X to take it off (which waits as long as the rule).
+  /// One of the person's blocks, with an Unblock button (which waits the time lock).
   Widget ruleRow(Rule r, List<String> waiting) {
     final leaving = waiting.contains('remove the rule for the ${r.kind} ${r.name}');
     final sub = leaving
@@ -719,7 +709,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         ? null
         : s?.child == true
         ? l.unblockNeedsPin
-        : '${l.unblockWaits(delayText(l, max(min(r.hours, ruleMaxHours) * 60, s?.delayMinutes ?? 0)))} · ${r.kept ? l.onInPause : l.offInPause}';
+        : null;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
@@ -977,6 +967,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     if (managed) return childStatus(st);
     final String title;
     final String note;
+    IconData? icon;
     if (st.paused) {
       title = l.paused;
       note = l.pausedNote;
@@ -990,7 +981,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       note = said(l, st.problems.first);
     } else {
       title = l.protectionOn;
-      note = st.child ? l.looseningNeedsPin : l.looserWaitTime(delayText(l, st.delayMinutes));
+      icon = st.child ? Icons.lock_rounded : Icons.lock_clock_rounded;
+      note = st.child ? l.looseningNeedsPin : l.timeLockIs(delayText(l, st.delayMinutes));
     }
     return PCard(
       padding: const EdgeInsets.all(22),
@@ -998,8 +990,13 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         const Logo(height: 46),
         const SizedBox(height: 18),
         Text(title, style: ink(context, 28, FontWeight.w600).copyWith(letterSpacing: -0.4)),
-        const SizedBox(height: 4),
-        Text(note, style: soft(context, 15)),
+        if (icon == null) ...[
+          const SizedBox(height: 4),
+          Text(note, style: soft(context, 15)),
+        ] else ...[
+          const SizedBox(height: 12),
+          Align(alignment: AlignmentDirectional.centerStart, child: Pill(icon, note)),
+        ],
         if (st.paused) ...[
           const SizedBox(height: 20),
           PButton(l.turnBackOn, onTap: () => act('resume')),

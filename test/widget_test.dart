@@ -153,8 +153,8 @@ void main() {
     expect(ruleWait(en, ruleNever), 'never');
   });
 
-  testWidgets('the rule sheet hands back a clean site rule and its wait', (tester) async {
-    (String, String, bool, String?)? got;
+  testWidgets('the rule sheet hands back a clean site rule, with no wait to pick', (tester) async {
+    (String, String, String?)? got;
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -172,46 +172,18 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
+    expect(find.text('7 days'), findsNothing);
+    expect(find.text('Time lock'), findsNothing);
+    expect(find.text('Unblocking waits the time lock. Pausing lifts it.'), findsOneWidget);
     await tester.enterText(find.byType(TextField), ' https://www.Example.com/path ');
-    await tester.tap(find.text('30 days'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Block'));
     await tester.pumpAndSettle();
-    expect(got, ('site:example.com', '30d', true, null));
-  });
-
-  testWidgets('a rule on the time lock follows it and a pause lifts it', (tester) async {
-    (String, String, bool, String?)? got;
-    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      app(
-        Builder(
-          builder: (context) => Scaffold(
-            body: TextButton(
-              onPressed: () async => got = await addRule(context, kind: 'site', lockMinutes: 12 * 60),
-              child: const Text('open'),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'example.com');
-    expect(find.text('Stays on even while Paladin is paused. Only unblocking it, after its wait, lifts it.'), findsOneWidget);
-    await tester.tap(find.text('Time lock'));
-    await tester.pumpAndSettle();
-    expect(find.text('Unblocking waits your time lock. A pause lifts it too.'), findsOneWidget);
-    await tester.tap(find.text('Block'));
-    await tester.pumpAndSettle();
-    expect(got, ('site:example.com', '12', false, null));
-    expect(find.text('Never'), findsNothing);
+    expect(got, ('site:example.com', '1', null));
   });
 
   testWidgets('an empty name adds nothing', (tester) async {
-    (String, String, bool, String?)? got;
+    (String, String, String?)? got;
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -236,7 +208,7 @@ void main() {
   });
 
   testWidgets('an app picked from the list blocks by its package, typing over it blocks by name', (tester) async {
-    (String, String, bool, String?)? got;
+    (String, String, String?)? got;
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -263,7 +235,7 @@ void main() {
     expect(find.widgetWithText(TextField, 'Snapchat'), findsOneWidget);
     await tester.tap(find.text('Block'));
     await tester.pumpAndSettle();
-    expect(got, ('app:com.snapchat.android', '7d', true, null));
+    expect(got, ('app:com.snapchat.android', '1', null));
 
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
@@ -274,11 +246,11 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Tik Tok');
     await tester.tap(find.text('Block'));
     await tester.pumpAndSettle();
-    expect(got, ('app:tiktok', '7d', true, 'Tik Tok'));
+    expect(got, ('app:tiktok', '1', 'Tik Tok'));
   });
 
   testWidgets("a typed name that is exactly a hidden app's name blocks that app", (tester) async {
-    (String, String, bool, String?)? got;
+    (String, String, String?)? got;
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -305,11 +277,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Block'));
     await tester.pumpAndSettle();
-    expect(got, ('app:com.emeint.android.myservices', '7d', true, null));
+    expect(got, ('app:com.emeint.android.myservices', '1', null));
   });
 
   testWidgets("on a child's phone a rule blocks for good, with no wait to pick", (tester) async {
-    (String, String, bool, String?)? got;
+    (String, String, String?)? got;
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -327,13 +299,12 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    expect(find.text('7 days'), findsNothing);
-    expect(find.text('30 days'), findsNothing);
+    expect(find.text('Unblocking waits the time lock. Pausing lifts it.'), findsNothing);
     await tester.enterText(find.byType(TextField), 'example.com');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Block'));
     await tester.pumpAndSettle();
-    expect(got, ('site:example.com', 'never', false, null));
+    expect(got, ('site:example.com', 'never', null));
   });
 
   testWidgets('the DNS picker hands back a safe filter, or a typed one once it is an address', (tester) async {

@@ -576,17 +576,14 @@ private class Folding(var settings: Settings, val forced: HashSet<String>) {
      *  (PIN-checked) or brought in from older settings, and stands as it is. */
     fun readyAt(e: Event, askedReady: Long): Long {
         if (e.id in forced) return askedReady
-        // Removing or shortening a rule waits as long as the rule does (up to 30 days).
-        val ruleWait = when (val k = e.kind) {
-            is Kind.Loosen -> when (val t = Target.parse(k.key)) {
-                is Target.Rule -> minOf(Target.Rule(t.rule).get(settings), RULE_MAX_HOURS)
-                // Letting passes lift a rule waits as long as removing it would.
-                is Target.Keep -> minOf(Target.Rule(t.rule).get(settings), RULE_MAX_HOURS)
-                else -> 0
-            }
-            else -> 0
+        val lock = e.at + maxOf(settings.delayMinutes, 0) * 60
+        // Changing a rule waits the time lock and no longer, a removal asked before then included.
+        val k = e.kind
+        if (k is Kind.Loosen) when (Target.parse(k.key)) {
+            is Target.Rule, is Target.Keep -> return lock
+            else -> {}
         }
-        return maxOf(askedReady, e.at + maxOf(maxOf(settings.delayMinutes, 0) * 60, ruleWait * HOUR))
+        return maxOf(askedReady, lock)
     }
 }
 

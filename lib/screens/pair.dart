@@ -9,18 +9,12 @@ import '../widgets/widgets.dart';
 
 /// Pairing over the home Wi-Fi, one screen per purpose, so each says only what that takes:
 /// - child: this phone adds a child's phone, which shows a code; this phone types it.
-/// - own: another of the owner's phones, sharing the rules. That waits the time lock on both phones first; then
-///   one shows a code and the other types it.
 /// - parent: this child's phone pairs with a parent's phone. After the parent PIN it shows a code for the
 ///   parent to type.
 class PairScreen extends StatefulWidget {
-  const PairScreen({super.key, this.purpose = 'child', this.pairOpen = false, this.delayMinutes = 0});
+  const PairScreen({super.key, this.purpose = 'child'});
 
   final String purpose;
-
-  /// Two of the owner's own phones may share their rules now (the request waited the time lock).
-  final bool pairOpen;
-  final int delayMinutes;
 
   @override
   State<PairScreen> createState() => _PairScreenState();
@@ -33,7 +27,6 @@ class _PairScreenState extends State<PairScreen> {
   String? pin;
   Timer? timer;
 
-  bool get own => widget.purpose == 'own';
   bool get forParent => widget.purpose == 'parent';
 
   @override
@@ -56,10 +49,10 @@ class _PairScreenState extends State<PairScreen> {
       final (found, news) = await Paladin.offers();
       if (!mounted) return;
       setState(() {
-        // A parent adds children's phones; two of the owner's phones pair with each other.
+        // A parent adds children's phones.
         offers = [
           for (final o in found)
-            if (own ? (o.role == 'self' || o.role.isEmpty) : o.role == 'child') o,
+            if (o.role == 'child') o,
         ];
         // What came of a pairing while this phone showed its code.
         if (news != null && code != null) {
@@ -173,28 +166,10 @@ class _PairScreenState extends State<PairScreen> {
     final l = context.l;
     final (title, body) = switch (widget.purpose) {
       'parent' => (l.pairWithParent, l.pairIntro),
-      'own' => (l.addOwnTitle, l.addOwnBody),
       _ => (l.addChildTitle, null),
     };
     final children = switch (widget.purpose) {
       'parent' => [PCard(note: l.parentPairBody, children: codeHere())],
-      'own' when !widget.pairOpen => [
-        PCard(
-          note: widget.delayMinutes > 0 ? l.addOwnWaits(delayText(l, widget.delayMinutes)) : l.addOwnAsk,
-          children: [
-            PButton(
-              l.askPairOwn,
-              look: Look.secondary,
-              height: 48,
-              onTap: () async {
-                final reply = await Paladin.call('pairAsk');
-                if (mounted) setState(() => message = reply);
-              },
-            ),
-          ],
-        ),
-      ],
-      'own' => [PCard(note: l.addOwnOpen, children: codeHere()), showing()],
       _ => [
         PCard(
           children: [

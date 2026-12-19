@@ -26,15 +26,13 @@ class App {
   final bool installed;
 }
 
-/// One of the person's own rules: an app, site or word whose unblocking waits [hours] (never at [ruleNever]).
+/// One of the person's own blocks: an app, site or word. [hours] is its wait in the shared rules (never at
+/// [ruleNever]); unblocking it waits the time lock.
 class Rule {
-  const Rule(this.kind, this.name, this.hours, [this.label, this.kept = false]);
+  const Rule(this.kind, this.name, this.hours, [this.label]);
   final String kind;
   final String name;
   final int hours;
-
-  /// Stays on during a pause; otherwise a pause lifts it like everything else.
-  final bool kept;
 
   /// The app's name, when the rule holds a package name picked from the list.
   final String? label;
@@ -43,20 +41,19 @@ class Rule {
   String get title => kind == 'app' ? (label ?? capitalized(name)) : name;
 
   factory Rule.from(Map<dynamic, dynamic> r) =>
-      Rule(r['kind'] as String, r['name'] as String, (r['hours'] as num).toInt(), r['label'] as String?, r['kept'] == true);
+      Rule(r['kind'] as String, r['name'] as String, (r['hours'] as num).toInt(), r['label'] as String?);
 }
 
 const ruleNever = 100000;
 
-/// The adult filter Paladin recommends: Mullvad's family filter (the same as Dns.RECOMMENDED).
-const recommendedDns = 'family.dns.mullvad.net';
+/// The adult filter Paladin recommends: DNS4EU's child filter (the same as Dns.RECOMMENDED).
+const recommendedDns = 'child.joindns4.eu';
 
 /// Free filtering DNS services that block adult sites, the recommended one first (the same list as Dns.SAFE).
 /// Moving between them applies at once; a DNS the person types waits the time lock.
 const safeDns = [
-  (host: recommendedDns, name: 'Mullvad Family'),
+  (host: recommendedDns, name: 'DNS4EU Child'),
   (host: 'adult-filter-dns.cleanbrowsing.org', name: 'CleanBrowsing Adult'),
-  (host: 'child.joindns4.eu', name: 'DNS4EU Child'),
   (host: 'family.cloudflare-dns.com', name: 'Cloudflare Family'),
   (host: 'family.adguard-dns.com', name: 'AdGuard Family'),
 ];
@@ -65,10 +62,6 @@ bool isSafeDns(String host) => safeDns.any((d) => d.host == host);
 
 /// A DNS host name like dns.example.com, as Android's Private DNS takes it (the same test as Dns.valid).
 bool validDns(String host) => host.length <= 253 && RegExp(r'^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]([a-z0-9-]*[a-z0-9])?$').hasMatch(host);
-
-/// The longest a rule's removal waits, whatever the rule says (the core's RULE_MAX_HOURS): 30 days. An older
-/// "never" rule waits this long too.
-const ruleMaxHours = 720;
 
 /// A text sealed away. [state] is sealed, waiting or open; [until] is when it opens (waiting) or seals itself
 /// again (open), in milliseconds.
@@ -172,8 +165,6 @@ class PaladinState {
   /// The managed child's apps, as it last reported them.
   List<App> get apps => [for (final a in (_m['apps'] as List? ?? const [])) App(a['pkg'] as String, a['label'] as String)];
 
-  /// Another phone of the owner's may pair and share the rules now (its request waited the time lock).
-  bool get pairOpen => _m['pairOpen'] == true;
 
   /// The tour's pages show each time Paladin opens.
   bool get tourAtStart => _m['tourAtStart'] == true;

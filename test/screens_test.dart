@@ -435,7 +435,7 @@ void main() {
     testWidgets('unpaired other devices ${b.name}', (tester) async {
       unpaired = true;
       addTearDown(() => unpaired = false);
-      await shoot(tester, 'home-5d-other-devices', const Home(), b, taps: ['nav:More', 'Other devices']);
+      await shoot(tester, 'home-5d-other-devices', const Home(), b, taps: ['nav:More', "Children's phones"]);
     });
 
     testWidgets('paused ${b.name}', (tester) async {
@@ -462,14 +462,6 @@ void main() {
       await shoot(tester, 'pair-1-add-child', const PairScreen(), b);
     });
 
-    testWidgets('own phone waits ${b.name}', (tester) async {
-      await shoot(tester, 'pair-3-own-wait', const PairScreen(purpose: 'own', delayMinutes: 24 * 60), b);
-    });
-
-    testWidgets('own phone open ${b.name}', (tester) async {
-      await shoot(tester, 'pair-4-own-open', const PairScreen(purpose: 'own', pairOpen: true), b, taps: ['Show a code']);
-    });
-
     testWidgets('parent home ${b.name}', (tester) async {
       mode = 'parent';
       addTearDown(() => mode = 'self');
@@ -477,7 +469,7 @@ void main() {
     });
 
     testWidgets('other devices ${b.name}', (tester) async {
-      await shoot(tester, 'parent-0-other-devices', const Home(), b, taps: ['Other devices']);
+      await shoot(tester, 'parent-0-other-devices', const Home(), b, taps: ["Children's phones"]);
     });
 
     for (final (i, tab) in ['Home', 'Rules', 'Apps', 'More'].indexed) {
@@ -582,7 +574,7 @@ void main() {
     });
 
     testWidgets('length sheet ${b.name}', (tester) async {
-      await shoot(tester, 'home-2b-length-sheet', const Home(), b, taps: ['nav:Rules', 'Less strict changes wait']);
+      await shoot(tester, 'home-2b-length-sheet', const Home(), b, taps: ['nav:Rules', 'Time lock']);
     });
 
     testWidgets('pin ${b.name}', (tester) async {

@@ -142,21 +142,24 @@ class RulesTest {
     }
 
     @Test
-    fun removing_a_rule_waits_as_long_as_the_rule() {
+    fun removing_a_rule_waits_the_time_lock_only() {
         val es = listOf(genesis(), rule(10, 2, "app:snapchat", "set", 168), rule(20, 3, "app:snapchat", "loosen", 0))
-        // Asked with the 2-hour lock, but the rule is a week.
-        val v = fold(es, 20 + 3 * h)
+        // A week rule still goes on the 2-hour lock.
+        val v = fold(es, 20 + h)
         assertEquals(168L, v.settings.rules["app:snapchat"])
-        assertEquals(20 + 168 * h, v.requests[0].ready)
+        assertEquals(20 + 2 * h, v.requests[0].ready)
         assertEquals("remove the rule for the app Snapchat", v.requests[0].what)
-        assertTrue(fold(es, 20 + 168 * h).settings.rules.isEmpty())
+        assertTrue(fold(es, 20 + 2 * h).settings.rules.isEmpty())
     }
 
     @Test
-    fun shortening_a_rule_waits_the_longer_wait_and_never_waits_thirty_days() {
-        val es = listOf(genesis(), rule(10, 2, "site:example.com", "set", RULE_NEVER), rule(20, 3, "site:example.com", "loosen", 24))
-        assertEquals(RULE_NEVER, fold(es, 20 + 29 * 24 * h).settings.rules["site:example.com"])
-        assertEquals(24L, fold(es, 20 + 30 * 24 * h).settings.rules["site:example.com"])
+    fun a_never_rule_and_a_removal_asked_for_thirty_days_wait_the_time_lock() {
+        val es = mutableListOf(genesis(), rule(10, 2, "site:example.com", "set", RULE_NEVER), rule(20, 3, "site:example.com", "loosen", 24))
+        assertEquals(RULE_NEVER, fold(es, 20 + h).settings.rules["site:example.com"])
+        assertEquals(24L, fold(es, 20 + 2 * h).settings.rules["site:example.com"])
+        // Saved by an older build with the rule's own 30 days.
+        es[2] = ev("a", 3, 20, Kind.Loosen("rule:site:example.com", 0, 20 + 30 * 24 * h))
+        assertTrue(fold(es, 20 + 2 * h).settings.rules.isEmpty())
     }
 
     @Test
@@ -196,7 +199,7 @@ class RulesTest {
     }
 
     @Test
-    fun letting_passes_lift_a_kept_rule_waits_as_long_as_the_rule() {
+    fun letting_passes_lift_a_kept_rule_waits_the_time_lock() {
         val es = listOf(
             genesis(),
             rule(10, 2, "app:snapchat", "set", 168),
@@ -204,8 +207,8 @@ class RulesTest {
             // Asked with only the 2-hour lock.
             ev("a", 4, 20, Kind.Loosen("keep:app:snapchat", 0, 20 + 2 * h)),
         )
-        assertTrue("app:snapchat" in fold(es, 20 + 3 * h).settings.keep)
-        assertTrue(fold(es, 20 + 168 * h).settings.keep.isEmpty())
+        assertTrue("app:snapchat" in fold(es, 20 + h).settings.keep)
+        assertTrue(fold(es, 20 + 2 * h).settings.keep.isEmpty())
         assertEquals(Target.Keep("site:example.com"), Target.parse("keep:site:Example.com"))
     }
 

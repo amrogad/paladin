@@ -114,7 +114,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get starting => 'جارٍ البدء…';
 
   @override
-  String get protectionStaysOn => 'تبقى الحماية مفعّلة في هذه الأثناء. حاول مرة أخرى، أو أعد تشغيل الهاتف إذا تكرر ذلك.';
+  String get protectionStaysOn => 'تبقى الحماية مفعّلة. حاول مجددًا، أو أعد تشغيل الهاتف.';
 
   @override
   String get navHome => 'الرئيسية';
@@ -135,10 +135,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get thisDevice => 'هذا الجهاز';
 
   @override
-  String get otherDevices => 'أجهزة أخرى';
-
-  @override
-  String get otherDevicesNote => 'أقرن هاتفًا آخر لك، أو هاتف طفل';
+  String get otherDevicesNote => 'أقرن هاتف طفل';
 
   @override
   String stepOf(int step, int total) {
@@ -155,12 +152,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get protectionOn => 'الحماية مفعّلة';
 
   @override
-  String looserWaitTime(String time) {
-    return 'التغييرات الأقل صرامة تنتظر $time.';
-  }
-
-  @override
-  String get looseningNeedsPin => 'التغييرات الأقل صرامة تحتاج إلى رمز PIN للوالدين.';
+  String get looseningNeedsPin => 'مقفل برمز PIN للوالدين';
 
   @override
   String get paused => 'متوقف مؤقتًا';
@@ -237,7 +229,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get warnRemove => 'سيؤدي هذا إلى إزالة Paladin من هذا الهاتف نهائيًا.';
 
   @override
-  String get warnRemoveNotes => 'سيؤدي هذا إلى إزالة Paladin من هذا الهاتف نهائيًا. إلغاء تثبيته يحذف ملاحظاتك المقفلة.';
+  String get warnRemoveNotes => 'إلغاء تثبيت Paladin يحذف ملاحظاتك المقفلة.';
 
   @override
   String get warnPause => 'سيوقف هذا كل شيء حتى تستأنف.';
@@ -257,7 +249,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get stopManagingBody => 'يحتفظ ذلك الهاتف بقواعده. لإدارته مرة أخرى، أقرن الهاتفين من جديد.';
+  String get stopManagingBody => 'يحتفظ ذلك الهاتف بقواعده. أقرنه مجددًا لإدارته.';
 
   @override
   String pauseWho(String who) {
@@ -271,7 +263,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get stopProtectingTitle => 'إيقاف حماية هذا الهاتف؟';
 
   @override
-  String get stopProtectingBody => 'يتوقف Paladin عن الحظر على هذا الهاتف وعن مشاركة القواعد مع هواتفك الأخرى. ويستمر في إدارة هواتف أطفالك.';
+  String get stopProtectingBody => 'يتوقف الحظر هنا، وتبقى تدير هواتف أطفالك.';
 
   @override
   String get stopProtecting => 'إيقاف الحماية';
@@ -295,9 +287,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get addChildPhone => '+  أضف هاتف طفل';
 
   @override
-  String get addOwnPhone => '+  أضف هاتفًا آخر لك';
-
-  @override
   String get unpair => 'إلغاء الإقران';
 
   @override
@@ -306,7 +295,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get unpairBody => 'يتوقف هذا الهاتف عن مشاركة القواعد معه. افعل الشيء نفسه على ذلك الهاتف. يحتفظ كلاهما بقواعده الحالية.';
+  String get unpairBody => 'يحتفظ الهاتفان بقواعدهما. ألغِ الإقران على ذلك الهاتف أيضًا.';
 
   @override
   String get changePin => 'تغيير رمز PIN للوالدين';
@@ -362,17 +351,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get dnsFilterRow => 'فلتر DNS';
 
   @override
-  String get filterBlocksNote => 'ما دام مفعّلًا، تبقى تطبيقات VPN وبعض المتصفحات محظورة حتى تسمح بها في «التطبيقات».';
+  String get filterBlocksNote => 'تبقى تطبيقات VPN وبعض المتصفحات محظورة.';
 
   @override
   String get timeLock => 'القفل الزمني';
 
   @override
-  String get looserWait => 'التغييرات الأقل صرامة تنتظر';
+  String timeLockIs(String time) {
+    return 'القفل الزمني: $time';
+  }
 
   @override
   String timeLockNote(String time) {
-    return 'زيادته تُطبَّق الآن. تقليله ينتظر $time.';
+    return 'الأطول: فورًا. الأقصر: بعد $time.';
   }
 
   @override
@@ -394,7 +385,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get allowedApps => 'التطبيقات المسموح بها';
 
   @override
-  String get allowedNote => 'لا تُحظر هذه كتطبيقات جديدة. ما دام فلتر محتوى البالغين مفعّلًا، يجب أن تكون تطبيقات VPN وبعض المتصفحات هنا أيضًا.';
+  String get allowedNote => 'تطبيقات يسمح بها Paladin.';
 
   @override
   String get allowApp => '+  السماح بتطبيق';
@@ -427,11 +418,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get unblockNeedsPin => 'رفع الحظر يتطلب رمز PIN الخاص بالوالدين';
 
   @override
-  String unblockWaits(String time) {
-    return 'رفع الحظر بعد $time';
-  }
-
-  @override
   String get blockAnApp => '+  حظر تطبيق';
 
   @override
@@ -453,7 +439,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get lockedNotesNote => 'لا تُقرأ إلا بعد انتظار تختاره.';
 
   @override
-  String get notesBroken => 'لا يمكن قراءة ملاحظاتك المقفلة الآن. لم يُحذف شيء، أعد فتح Paladin للمحاولة مرة أخرى.';
+  String get notesBroken => 'تعذّرت قراءة الملاحظات الآن. لم يُحذف شيء، أعد فتح Paladin.';
 
   @override
   String noteOpensIn(String time) {
@@ -482,7 +468,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get deleteNoteBody => 'ستُحذف نهائيًا ولن يتمكن أحد من قراءتها بعد ذلك. احتفظ بنسخة ورقية من أي شيء لا يمكنك فقدانه.';
+  String get deleteNoteBody => 'لن يستطيع أحد قراءتها بعد ذلك. احتفظ بنسخة ورقية إن احتجتها.';
 
   @override
   String get noteLockedAgain => 'تلك الملاحظة مقفلة مجددًا.';
@@ -526,7 +512,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get doIt => 'نفّذ';
 
   @override
-  String get notHeardYet => 'لم يتصل بعد. تظهر تطبيقاته هنا بعد مزامنته عبر شبكة Wi-Fi المنزلية.';
+  String get notHeardYet => 'تظهر تطبيقاته هنا بعد مزامنته عبر شبكة Wi-Fi.';
 
   @override
   String get changesApplyAtOnce => 'التغييرات التي تجريها هنا تُطبَّق فورًا.';
@@ -556,20 +542,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get disclosurePrivacy => 'لا يقرأ إلا شاشات الإعدادات هذه، على هذا الهاتف. لا يُحفظ شيء ولا يُرسل.';
 
   @override
-  String get greyedOut => 'الخيار باهت؟ في معلومات تطبيق Paladin، اضغط على النقاط الثلاث ثم السماح بالإعدادات المقيدة.';
+  String get greyedOut => 'باهت؟ معلومات التطبيق، ثم ⋮، ثم السماح بالإعدادات المقيدة.';
 
   @override
-  String get dnsStrongBody => 'يوجّه Paladin إعداد DNS الخاص في هذا الهاتف إلى خدمة DNS تحظر مواقع البالغين، ويقفله عليها. يشمل ذلك كل المتصفحات والتطبيقات.';
+  String get dnsStrongBody => 'DNS الخاص مقفل على فلتر يحظر مواقع البالغين.';
 
   @override
-  String get dnsStandardBody =>
-      'فلتر محتوى البالغين هو إعداد DNS الخاص في Android، موجّهًا إلى خدمة DNS تحظر مواقع البالغين. اختر واحدة، ثم اضبطها في إعدادات Android.';
+  String get dnsStandardBody => 'اختر فلترًا، ثم اضبطه كـ DNS خاص في إعدادات Android.';
 
   @override
   String get dnsRecommended => 'المُوصى به';
-
-  @override
-  String get dnsRecommendedNote => 'يحظر مواقع البالغين والقمار والإعلانات وأدوات التتبع. تنوي Mullvad إيقافه.';
 
   @override
   String get dnsSafe => 'فلاتر آمنة';
@@ -587,16 +569,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get dnsNoteCloudflare => 'يحظر مواقع البالغين والبرامج الضارة، وبعض مواقع القرصنة أيضًا.';
 
   @override
-  String get dnsNoteAdguard => 'يحظر مواقع البالغين والإعلانات وأدوات التتبع، وبعض مواقع القرصنة أيضًا.';
+  String get dnsNoteAdguard => 'يحظر مواقع البالغين والإعلانات والتتبع وبعض مواقع القرصنة.';
 
   @override
   String get dnsOwn => 'اكتب عنوانًا آخر';
 
   @override
-  String get dnsOwnNote => 'يجب أن يحظر هو نفسه مواقع البالغين. لا يستطيع Paladin التحقق من ذلك.';
+  String get dnsOwnNote => 'يجب أن يحظر مواقع البالغين، ويتحقق Paladin من ذلك أولًا.';
 
   @override
-  String get dnsHowTo => 'في إعدادات Android، افتح «DNS الخاص» (ابحث عن DNS إن لم تجده)، واختر «اسم مضيف مزوّد DNS الخاص»، ثم الصق العنوان واحفظ.';
+  String get dnsHowTo => 'ابحث عن DNS في الإعدادات، واختر «اسم مضيف مزوّد DNS الخاص»، ثم الصق واحفظ.';
 
   @override
   String get openSettings => 'افتح الإعدادات';
@@ -636,7 +618,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get tierStandardNote => 'يُعدّ على هذا الهاتف. يستطيع من يعرف الطريقة التحايل عليه.';
+  String get tierStandardNote => 'يُعدّ على الهاتف. التحايل عليه أسهل.';
 
   @override
   String get switchToStrong => 'للتحويل إلى الوضع القوي';
@@ -645,7 +627,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get inUse => 'قيد الاستخدام';
 
   @override
-  String get toStandard => 'للعودة إلى الوضع العادي، أوقف Paladin مؤقتًا وأزله، ثم ثبّته من جديد واختر «عادي».';
+  String get toStandard => 'للعودة: أوقف مؤقتًا، أزل Paladin، ثم ثبّته واختر «عادي».';
 
   @override
   String get uninstallProtection => 'الحماية من الإزالة';
@@ -672,16 +654,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get fromComputer => 'من حاسوب';
 
   @override
-  String get strongStep1 => '1. أزل كل الحسابات من هذا الهاتف (الإعدادات، الحسابات). يمكنك إضافتها مجددًا بعد ذلك.';
+  String get strongStep1 => '1. أزل كل الحسابات (الإعدادات، الحسابات). أعدها بعد ذلك.';
 
   @override
-  String get strongStep2 => '2. شغّل تصحيح أخطاء USB (الإعدادات، خيارات المطوّر) ووصّل الهاتف.';
+  String get strongStep2 => '2. شغّل تصحيح أخطاء USB (خيارات المطوّر) ووصّل الهاتف.';
 
   @override
   String get strongStepAdb => '3. احصل على adb، الأداة التي تتواصل مع الهاتف:';
 
   @override
-  String get adbWindows => 'Windows: نزّل Platform Tools من صفحة Google، وفك ضغطه، وافتح نافذة الأوامر في ذلك المجلد.';
+  String get adbWindows => 'Windows: نزّل Platform Tools من Google، وفك ضغطه، وافتح نافذة الأوامر فيه.';
 
   @override
   String get adbMac => 'Mac، باستخدام Homebrew:';
@@ -693,7 +675,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get strongStep3 => '4. على الحاسوب، شغّل:';
 
   @override
-  String get adbFromFolder => 'تشغّله من المجلد المفكوك؟ ابدأ بـ ./adb على Mac أو Linux، أو .\\adb في PowerShell.';
+  String get adbFromFolder => 'من المجلد المفكوك؟ استخدم ./adb (Mac وLinux) أو .\\adb (PowerShell).';
 
   @override
   String get strongStep4 => '5. افتح Paladin مجددًا للمتابعة.';
@@ -708,19 +690,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get intro1Limit => 'لا حاجة إلى حساب. لا يرى Paladin ما تتصفحه أبدًا.';
 
   @override
-  String get intro2Title => 'الأشد صرامة فورًا، والأقل صرامة لاحقًا';
+  String get intro2Title => 'احظر الآن، وارفع الحظر لاحقًا';
 
   @override
-  String get intro2Body => 'حظر المزيد يعمل فورًا. أما رفع الحظر فينتظر وقتًا تختاره، كيوم مثلًا، حتى تمر لحظة الضعف.';
+  String get intro2Body => 'الحظر فوري. أما رفع الحظر فينتظر، حتى تمر لحظة الضعف.';
 
   @override
-  String get intro2Limit => 'على هاتف مُعدّ لشخص آخر، يحتاج رفع الحظر إلى رمز PIN الخاص بك بدلًا من الانتظار.';
+  String get intro2Limit => 'على هاتف شخص آخر، يحتاج رفع الحظر إلى رمزك.';
 
   @override
   String get intro3Title => 'غيّر رأيك متى شئت';
 
   @override
-  String get intro3Body => 'كل ما ينتظر يظهر في «قيد الانتظار»، ويمكنك إلغاؤه من هناك. الإيقاف المؤقت يطفئ Paladin حتى تعيد تشغيله، وهو ينتظر أيضًا.';
+  String get intro3Body => 'اعرض التغييرات المنتظرة وألغِها من «قيد الانتظار». الإيقاف المؤقت ينتظر أيضًا.';
 
   @override
   String get intro3Limit => 'لا يمكنك إزالة Paladin إلا وهو متوقف مؤقتًا.';
@@ -729,7 +711,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get intro4Title => 'والهواتف التي ترعاها أيضًا';
 
   @override
-  String get intro4Body => 'ثبّت Paladin على هاتفه باختيار «لشخص آخر»، ثم اقرنه بهاتفك. بعدها تغيّر قواعده من هاتفك.';
+  String get intro4Body => 'أعدّ هاتفه باختيار «لشخص آخر»، ثم اقرنه بهاتفك.';
 
   @override
   String get intro4Limit => 'يحتاج الهاتفان إلى شبكة Wi-Fi نفسها ليبقيا متزامنين.';
@@ -747,7 +729,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get forMe => 'لي';
 
   @override
-  String get forMeNote => 'التغييرات الأقل صرامة تنتظر وقتًا تختاره.';
+  String get forMeNote => 'رفع الحظر ينتظر وقتًا تختاره.';
 
   @override
   String get forOthers => 'لشخص آخر';
@@ -795,7 +777,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get pinWriteDown => 'دوّنه في مكان آمن. لا يستطيع Paladin إعادة تعيينه.';
 
   @override
-  String get stricterAtOnce => 'جعله أكثر صرامة يعمل فورًا دائمًا.';
+  String get stricterAtOnce => 'الحظر فوري. رفع الحظر ينتظر هذه المدة.';
 
   @override
   String get whatToBlock => 'ما الذي تريد حظره';
@@ -813,8 +795,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get whatPaladinHides => 'ما يخفيه Paladin';
 
   @override
-  String get hidesBody =>
-      'يمكن لهذه التطبيقات تجاوز فلتر محتوى البالغين، لذا يخفيها Paladin. ألغِ تحديد ما تحتاجه منها فيُضاف إلى قائمة التطبيقات المسموح بها.';
+  String get hidesBody => 'قد تتجاوز هذه فلتر البالغين. ألغِ تحديد أحدها للسماح به.';
 
   @override
   String get hidesBrowser => 'متصفح لا يستطيع Paladin ضبطه';
@@ -832,14 +813,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get yourBrowser => 'متصفحك';
 
   @override
-  String get browserBody => 'اختر المتصفح الذي يفتح الروابط. يضبط Paladin هذه المتصفحات، فلا يمكن تجاوز فلتر محتوى البالغين فيها.';
+  String get browserBody => 'اختر المتصفح الذي يفتح الروابط. هذه تُبقي الفلتر مفعّلًا.';
 
   @override
-  String get browserBodyStandard => 'اختر المتصفح الذي يفتح الروابط من إعدادات Android. أبقِ DNS الآمن الخاص به متوقفًا، ليعمل فلتر محتوى البالغين فيه.';
+  String get browserBodyStandard => 'اختر واحدًا من إعدادات Android، مع إيقاف DNS الآمن الخاص به.';
 
   @override
-  String get noBrowserHere =>
-      'لا يوجد على هذا الهاتف أي من المتصفحات التي يضبطها Paladin: Quetta أو Chrome أو Brave أو Vivaldi أو Kiwi أو Cromite. بعد الإعداد، يمكنك السماح بأحدها من «التطبيقات».';
+  String get noBrowserHere => 'لا يوجد أي منها (Quetta وChrome وBrave وVivaldi وKiwi وCromite). اسمح بأحدها لاحقًا من «التطبيقات».';
 
   @override
   String get chooseInAndroid => 'اختر في Android';
@@ -854,7 +834,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get readyBodyChild => 'بعد ذلك، اقرنه بهاتفك: «المزيد»، ثم «الإقران بهاتف أحد الوالدين».';
 
   @override
-  String get looserChanges => 'التغييرات الأقل صرامة';
+  String get looserChanges => 'رفع الحظر';
 
   @override
   String get needPin => 'تتطلب رمز PIN الخاص بالوالدين';
@@ -869,30 +849,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get addChildTitle => 'أضف هاتف طفل';
 
   @override
-  String get addChildStep1 => '1. على هاتفه، ثبّت Paladin واختر «لشخص آخر» ثم «هاتفه».';
+  String get addChildStep1 => '1. على هاتفه، ثبّت Paladin: «لشخص آخر» ثم «هاتفه».';
 
   @override
-  String get addChildStep2 => '2. على ذلك الهاتف، افتح «المزيد» واضغط «الإقران بهاتف أحد الوالدين».';
+  String get addChildStep2 => '2. هناك، افتح «المزيد» واضغط «الإقران بهاتف أحد الوالدين».';
 
   @override
   String get addChildStep3 => '3. اضغط عليه بالأسفل واكتب الرمز الذي يظهر عليه.';
-
-  @override
-  String get addOwnTitle => 'أضف هاتفًا آخر لك';
-
-  @override
-  String get addOwnBody => 'سيتشارك الهاتفان القواعد نفسها.';
-
-  @override
-  String addOwnWaits(String time) {
-    return 'الإقران ينتظر $time أولًا. اطلب على الهاتفين، وسيُفتح الإقران تلقائيًا عندما يجهز.';
-  }
-
-  @override
-  String get addOwnAsk => 'اطلب على الهاتفين، ثم اضغط «نفّذ» في «قيد الانتظار».';
-
-  @override
-  String get addOwnOpen => 'اعرض رمزًا على أحد الهاتفين، ثم اكتبه على الآخر.';
 
   @override
   String get parentPairBody => 'على هاتف الوالد، اضغط «أضف هاتف طفل»، ثم اكتب هذا الرمز.';
@@ -919,9 +882,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get newCode => 'رمز جديد';
-
-  @override
-  String get askPairOwn => 'طلب إقران هاتفي الآخر';
 
   @override
   String get notPairedAnyMore => 'لم يعد هذا الهاتف مقترنًا بهذا الجهاز.';
@@ -955,19 +915,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get pickAnApp => 'اختر تطبيقًا';
 
   @override
-  String get unblockingWaits => 'رفع الحظر ينتظر';
-
-  @override
-  String get ruleNoteLock => 'رفع الحظر ينتظر قفلك الزمني. والإيقاف المؤقت يرفعه أيضًا.';
-
-  @override
-  String get ruleNoteKept => 'يبقى مفعّلًا حتى أثناء إيقاف Paladin مؤقتًا. لا يرفعه إلا رفع حظره بعد انتظاره.';
-
-  @override
-  String get onInPause => 'يبقى أثناء الإيقاف المؤقت';
-
-  @override
-  String get offInPause => 'يتوقف أثناء الإيقاف المؤقت';
+  String get ruleNoteLock => 'رفع الحظر ينتظر القفل الزمني. والإيقاف المؤقت يرفعه.';
 
   @override
   String get searchApps => 'ابحث في التطبيقات';
@@ -1166,43 +1114,37 @@ class AppLocalizationsAr extends AppLocalizations {
   String get helpBlocksTitle => 'ما الذي يحظره Paladin';
 
   @override
-  String get helpBlocksBody =>
-      'مواقع البالغين على الهاتف كله، عبر خدمة DNS تفلترها. وفي الوضع القوي أيضًا: المواقع التي تضيفها في «القواعد»، والبحث الآمن من Google في متصفحاتك، والتطبيقات التي تحظرها.';
+  String get helpBlocksBody => 'مواقع البالغين على الهاتف كله، عبر فلتر DNS. وفي الوضع القوي أيضًا المواقع والتطبيقات التي تحظرها، والبحث الآمن.';
 
   @override
-  String get helpLockBody =>
-      'كل ما يجعل Paladin أقل صرامة ينتظر القفل الزمني: رفع الحظر، أو إيقاف شيء، أو الإيقاف المؤقت. أما جعله أكثر صرامة فيعمل فورًا. غيّر القفل الزمني من «القواعد».';
+  String get helpLockBody => 'الحظر فوري. رفع الحظر وإيقاف الأشياء والإيقاف المؤقت تنتظر القفل الزمني. اضبطه من «القواعد».';
 
   @override
-  String get helpPendingBody => 'كل ما ينتظر مذكور هناك مع الوقت المتبقي. ألغِ أي شيء قبل حدوثه. عندما يحين وقته، يحدث تلقائيًا ويصلك إشعار.';
+  String get helpPendingBody => 'ما ينتظر والوقت المتبقي. ألغِ أي شيء قبل حدوثه، وإلا يُطبَّق تلقائيًا.';
 
   @override
   String get helpPauseTitle => 'الإيقاف المؤقت والإزالة';
 
   @override
-  String get helpPauseBody => 'أوقف Paladin مؤقتًا من «المزيد». بعد الإيقاف تظهر «إزالة Paladin» في «الرئيسية». إعادة تشغيل كل شيء تعمل فورًا.';
+  String get helpPauseBody => 'أوقف مؤقتًا من «المزيد». بعدها تظهر «إزالة Paladin» في «الرئيسية». الاستئناف فوري.';
 
   @override
-  String get helpAppsBody =>
-      '«حظر التطبيقات الجديدة» يُبقي التطبيقات الجديدة مخفية حتى ترفع الحظر عنها. التطبيقات المحمية لا يمكن إلغاء تثبيتها أو إعادة ضبطها. التطبيقات المسموح بها لا تُحظر كتطبيقات جديدة أبدًا، وما دام فلتر محتوى البالغين مفعّلًا، تحتاج تطبيقات VPN وبعض المتصفحات إلى السماح بها. كل هذا يحتاج إلى الوضع القوي.';
+  String get helpAppsBody => 'تبقى التطبيقات الجديدة مخفية حتى تسمح بها. التطبيقات المحمية لا تُزال ولا يُعاد ضبطها. هذا يحتاج إلى الوضع القوي.';
 
   @override
-  String get helpNotesBody => 'أقفل شيئًا لا تريد الوصول إليه في لحظة اندفاع، مثل كلمة مرور. قراءته تنتظر الوقت الذي اخترته. يبقى على هذا الهاتف فقط.';
+  String get helpNotesBody => 'أقفل شيئًا مثل كلمة مرور. قراءته تنتظر الوقت الذي اخترته. يبقى على هذا الهاتف.';
 
   @override
-  String get helpFamilyBody =>
-      'أعدّ هاتفه باختيار «لشخص آخر» ثم «هاتفه»، واختر رمز PIN. اقرنه بهاتفك من «أجهزة أخرى». التغييرات من هاتفك تُطبَّق فورًا، وعلى هاتفه تحتاج التغييرات الأقل صرامة إلى الرمز.';
+  String get helpFamilyBody => 'أعدّ هاتفه باختيار «لشخص آخر» ورمز PIN، ثم اقرنه من «هواتف الأطفال».';
 
   @override
-  String get helpTierBody =>
-      'الوضع العادي يُعدّ على الهاتف في دقيقة، ويستطيع من يعرف الطريقة التحايل عليه. الوضع القوي يحتاج إلى حاسوب مرة واحدة والتحايل عليه أصعب بكثير. «المزيد» ثم «عادي أو قوي» يوضح طريقة التحويل.';
+  String get helpTierBody => 'العادي يُعدّ في دقيقة، لكن التحايل عليه أسهل. القوي يحتاج إلى حاسوب مرة واحدة.';
 
   @override
   String get helpPrivacyTitle => 'خصوصيتك';
 
   @override
-  String get helpPrivacyBody =>
-      'لا يرى Paladin ما تتصفحه أبدًا. فلتر محتوى البالغين خدمة DNS: مثل أي DNS، ترى أسماء المواقع التي يفتحها الهاتف، وفق سياسة الخصوصية الخاصة بها. الهواتف المقترنة تتشارك القواعد عبر شبكة Wi-Fi لديك، وهاتف الطفل يعرض قائمة تطبيقاته لوالديه. لا يوجد لدى Paladin حساب ولا خادم.';
+  String get helpPrivacyBody => 'لا يرى Paladin ما تتصفحه أبدًا. فلتر DNS يرى أسماء المواقع، وفق سياسته. هاتف الطفل يعرض تطبيقاته لوالديه. لا حساب ولا خادم.';
 
   @override
   String get rOn => 'Paladin مفعّل.';
@@ -1347,6 +1289,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get rNoRule => 'لا توجد قاعدة لذلك.';
 
   @override
+  String get rAlreadyBlocked => 'هذا محظور بالفعل.';
+
+  @override
   String rRuleRemoved(String name) {
     return 'أُزيلت قاعدتك لـ$name.';
   }
@@ -1442,7 +1387,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get rBothChild => 'الهاتفان مُعدّان لطفل. أقرن كلًا منهما بهاتف أحد الوالدين بدلًا من ذلك.';
 
   @override
-  String get rPairOwnWaits => 'إقران هاتفين لك ينتظر القفل الزمني. على كل هاتف، اضغط «طلب إقران هاتفي الآخر»، ثم أقرنهما عندما يجهزان.';
+  String get rPairOwnWaits => 'لا يقترن بهذا الهاتف إلا هاتف طفل.';
 
   @override
   String rPairedShareWith(String name) {

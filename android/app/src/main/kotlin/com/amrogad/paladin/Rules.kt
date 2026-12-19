@@ -1,7 +1,6 @@
 package com.amrogad.paladin
 
 import android.content.Context
-import com.amrogad.paladin.core.RULE_MAX_HOURS
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
@@ -73,7 +72,7 @@ data class Rules(
                 delayMinutes = if (o.has("delayMinutes")) o.optInt("delayMinutes", 24 * 60) else o.optInt("delayHours", 24) * 60,
                 protectedApps = (0 until apps.length()).map { apps.getString(it) },
                 setupDone = o.optBoolean("setupDone", false),
-                dnsHost = o.optString("dnsHost", "").takeIf { Dns.valid(it) } ?: Dns.RECOMMENDED,
+                dnsHost = o.optString("dnsHost", "").takeIf { Dns.valid(it) && it != Dns.GONE } ?: Dns.RECOMMENDED,
             )
         }
 
@@ -222,7 +221,7 @@ data class Rules(
         }
 
         /** On a child's phone a rule has no wait (unblocking needs the PIN), so "never unblocks" would mislead. */
-        private fun blocked(reply: String): String = reply.replace(Regex("^(.+) now never unblocks\\.$"), "$1 is blocked.")
+        private fun blocked(reply: String): String = reply.replace(Regex("^(.+) now (?:never unblocks|waits .+ to unblock)\\.$"), "$1 is blocked.")
 
         /** App names on a child's phone, from its last report. */
         private fun kidLabels(c: Context, group: String): Map<String, String> {
@@ -303,14 +302,6 @@ data class Rules(
                 "notes" to emptyList<Any>(),
                 "requests" to emptyList<Any>(),
             )
-        }
-
-        /** Asks to pair another of the owner's own phones: that shares the rules, so it waits the time lock. */
-        fun askPairOwn(c: Context, pin: String?): String = when {
-            parent(c) -> "A parent's phone pairs with children's phones only."
-            child(c) -> pairGate(c, pin) ?: "Pairing is open for the next hour."
-            pairOpen(c) -> "Pairing your own phones is open ${waitText(Guard.prefs(c).getLong("pair_until", 0) - now()).replaceFirst("in ", "for ")}."
-            else -> pairGate(c, pin) ?: "Pairing your own phones is open for the next hour."
         }
 
         private fun hash(pin: String, salt: String): String =
@@ -491,25 +482,19 @@ data class Rules(
             return reply.replace("Then run it with 'go ", "Then tap Do it (").replace("'.", ").")
         }
 
-        /** Removing works only while paused: the pause already waited the time lock, so it goes at once, unless a
-         *  block stays on during pauses: then removing waits the longest of those, so it can't free them early. A
+        /** Removing works only while paused: the pause already waited the time lock, so it goes at once. A
          *  parent's phone protects nothing, so it can go any time. */
         fun remove(c: Context, pin: String?): String {
             if (!parent(c) && !Core.view(c).optBoolean("paused", false)) return "Pause Paladin first. Once it's paused, you can remove it."
             needPin(c, pin)?.let { return it }
-            val kept = if (parent(c) || child(c)) 0L else Guard.keptRules(c).values.maxOrNull()?.coerceAtMost(RULE_MAX_HOURS) ?: 0L
-            if (kept > 0) gate(c, "remove", "", pin, kept * HOUR)?.let { return it }
             if (Guard.owner(c)) Guard.remove(c) else Standard.release(c)
             val notes = if (Notes.any(c)) " Uninstalling deletes your locked notes, so open any you still need first." else ""
             return "Paladin stopped protecting this phone. You can uninstall it now.$notes"
         }
 
         fun askApp(c: Context, pkg: String, pin: String?): String {
-            // An app one of the person's own rules covers waits that rule, or the time lock when that's longer.
-            val hours = Guard.ruleHours(c, pkg)
-            if (hours >= Guard.NEVER) return "No. Your own rule says ${Guard.label(c, pkg)} never unblocks."
-            val wait = if (hours > 0) maxOf(hours * HOUR, delayMinutes(c) * MINUTE) else null
-            gate(c, "app", pkg, pin, wait)?.let { return it }
+            if (Guard.ruleHours(c, pkg) >= Guard.NEVER) return "No. Your own rule says ${Guard.label(c, pkg)} never unblocks."
+            gate(c, "app", pkg, pin)?.let { return it }
             return Guard.allow(c, pkg)
         }
 
@@ -517,34 +502,21 @@ data class Rules(
          *  blocked, or not installed yet, waits like unblocking it (once), since it will pass the moment it lands. */
         fun allowApp(c: Context, pkg: String, pin: String?): String {
             if (Guard.listAddsNothingNow(c, pkg)) return Guard.listAdd(c, pkg)
-            val hours = Guard.ruleHours(c, pkg)
-            if (hours >= Guard.NEVER) return "No. Your own rule says ${Guard.label(c, pkg)} never unblocks."
-            val wait = if (hours > 0) maxOf(hours * HOUR, delayMinutes(c) * MINUTE) else null
-            gate(c, "allowlist", pkg, pin, wait)?.let { return it }
+            if (Guard.ruleHours(c, pkg) >= Guard.NEVER) return "No. Your own rule says ${Guard.label(c, pkg)} never unblocks."
+            gate(c, "allowlist", pkg, pin)?.let { return it }
             return Guard.listAdd(c, pkg)
         }
 
-        /** Rules made before a rule could choose: they stay on during a pause, the stricter reading. Once. */
-        fun keepOldRules(c: Context) {
-            val p = Guard.prefs(c)
-            if (p.getBoolean("keep_fix", false)) return
-            if (!child(c)) {
-                for (k in Guard.customRules(c).keys) Core.run(c, "set", "keep:$k on", false)
-            }
-            p.edit().putBoolean("keep_fix", true).commit()
-        }
-
-        /** One of the person's own rules, like ("app:snapchat", "7d") or ("site:example.com", "never"). Kept in
-         *  the shared rules, so paired devices follow it too. A new or longer rule applies now; removing or
-         *  shortening one waits as long as the rule itself, or needs the parent PIN on a child's phone.
-         *  [keep]: the rule stays on during a pause, and only its own unblock (its own wait) lifts it. Without it, a
-         *  pause lifts the rule along with everything else. */
-        fun rule(c: Context, name: String, wait: String, pin: String?, keep: Boolean = false): String {
+        /** One of the person's own blocks, like ("app:snapchat", "1") or ("site:example.com", "never"). Kept in
+         *  the shared rules, so paired devices follow it too. Blocking applies now; unblocking waits the time lock,
+         *  or needs the parent PIN on a child's phone. A pause lifts every block. */
+        fun rule(c: Context, name: String, wait: String, pin: String?): String {
             val parentOk = child(c) && pinOk(c, pin)
+            // A block from before blocks stopped having their own wait could look like a shorter one.
+            val key = com.amrogad.paladin.core.Words.ruleName(name.trim())
+            if (wait.trim() != "off" && key != null && (Guard.customRules(c)[key] ?: 0L) > 0) return "That's already blocked."
             if (child(c) && !parentOk && ruleLoosens(c, name, wait)) return "That needs the parent PIN."
-            val reply = forPhone(Core.run(c, "set", "rule:${name.trim()} ${wait.trim()}", parentOk)).let { if (child(c)) blocked(it) else it }
-            // Keeping a rule through pauses is stricter, so it applies at once.
-            if (keep && wait.trim() != "off" && !child(c)) Core.run(c, "set", "keep:${name.trim()} on", parentOk)
+            val reply = blocked(forPhone(Core.run(c, "set", "rule:${name.trim()} ${wait.trim()}", parentOk)))
             Guard.apply(c)
             // Without device owner Paladin can't hide apps or hand browsers their blocked sites.
             return if (Guard.owner(c) || !name.trim().startsWith("app:")) reply else "$reply On this phone's setup, app rules follow your other devices but can't block apps here."
@@ -938,11 +910,9 @@ data class Rules(
                 "protected" to protectedApps(c).map { mapOf("pkg" to it, "label" to Guard.label(c, it)) },
                 "browser" to if (Guard.owner(c)) (Guard.browsers(c)["current"] as String?)?.let { mapOf("pkg" to it, "label" to Guard.label(c, it)) } else null,
                 "allowList" to Guard.allowList(c).map { mapOf("pkg" to it, "label" to Guard.label(c, it), "installed" to Guard.installed(c, it)) },
-                "customRules" to Guard.keptRules(c).keys.let { kept ->
-                    Guard.customRules(c).toSortedMap().map { (k, h) ->
-                        val (kind, name) = k.split(":", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
-                        mapOf("kind" to kind, "name" to name, "hours" to h, "kept" to (k in kept), "label" to ruleLabel(c, kind, name) { Guard.label(c, it) })
-                    }
+                "customRules" to Guard.customRules(c).toSortedMap().map { (k, h) ->
+                    val (kind, name) = k.split(":", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+                    mapOf("kind" to kind, "name" to name, "hours" to h, "label" to ruleLabel(c, kind, name) { Guard.label(c, it) })
                 },
                 "blocked" to blockedApps(c),
                 "notesBroken" to (Notes.list(c) == null),

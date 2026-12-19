@@ -176,6 +176,7 @@ String said(AppLocalizations l, String en) {
     'Everything is back on.': l.rBackOn,
     'A rule is for an app or a site, named with plain letters, digits, dots or dashes.': l.rRuleName,
     "There's no rule for that.": l.rNoRule,
+    "That's already blocked.": l.rAlreadyBlocked,
     'Already paused.': l.rAlreadyPaused,
     'Paused: everything is off until resumed.': l.rPausedNow,
     'That one applies by itself.': l.rAppliesByItself,

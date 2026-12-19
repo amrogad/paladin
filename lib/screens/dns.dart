@@ -39,10 +39,9 @@ class _DnsPickerState extends State<DnsPicker> {
     final l = context.l;
     return switch (host) {
       'adult-filter-dns.cleanbrowsing.org' => l.dnsNoteCleanBrowsing,
-      'child.joindns4.eu' => l.dnsNoteDns4eu,
       'family.cloudflare-dns.com' => l.dnsNoteCloudflare,
       'family.adguard-dns.com' => l.dnsNoteAdguard,
-      _ => l.dnsRecommendedNote,
+      _ => l.dnsNoteDns4eu,
     };
   }
 

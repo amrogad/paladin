@@ -147,7 +147,6 @@ class MainActivity : FlutterActivity() {
                     "pairOffers" -> result.success(
                         org.json.JSONObject().put("offers", runCatching { org.json.JSONArray(Core.run(c, "offers")) }.getOrDefault(org.json.JSONArray())).put("news", Core.pairNews(c) ?: org.json.JSONObject.NULL).toString(),
                     )
-                    "pairAsk" -> result.success(Rules.askPairOwn(c, pin))
                     "rename" -> result.success(
                         if (Core.rename(c, call.argument<String>("id")!!, call.argument<String>("name") ?: "")) "Renamed." else "That phone isn't paired with this one any more.",
                     )
@@ -244,7 +243,7 @@ class MainActivity : FlutterActivity() {
         "pause" -> Rules.pause(c, pin)
         "remove" -> Rules.remove(c, pin)
         "ask" -> Rules.askApp(c, call.argument<String>("pkg")!!, pin)
-        "rule" -> Rules.rule(c, call.argument<String>("name")!!, call.argument<String>("wait")!!, pin, call.argument<Boolean>("keep") == true)
+        "rule" -> Rules.rule(c, call.argument<String>("name")!!, call.argument<String>("wait")!!, pin)
         "go" -> Rules.go(c, call.argument<Any>("id").toString())
         "cancel" -> Rules.cancel(c, call.argument<Any>("id").toString())
         "stopProtecting" -> Rules.stopProtecting(c).also { Guard.apply(c) }

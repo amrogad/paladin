@@ -307,7 +307,7 @@ abstract class AppLocalizations {
   /// No description provided for @protectionStaysOn.
   ///
   /// In en, this message translates to:
-  /// **'Protection stays on meanwhile. Try again, or restart the phone if this keeps happening.'**
+  /// **'Protection stays on. Try again, or restart the phone.'**
   String get protectionStaysOn;
 
   /// No description provided for @navHome.
@@ -346,16 +346,10 @@ abstract class AppLocalizations {
   /// **'This device'**
   String get thisDevice;
 
-  /// No description provided for @otherDevices.
-  ///
-  /// In en, this message translates to:
-  /// **'Other devices'**
-  String get otherDevices;
-
   /// No description provided for @otherDevicesNote.
   ///
   /// In en, this message translates to:
-  /// **'Pair another phone of yours, or a child\'s phone'**
+  /// **'Pair a child\'s phone'**
   String get otherDevicesNote;
 
   /// No description provided for @stepOf.
@@ -382,16 +376,10 @@ abstract class AppLocalizations {
   /// **'Protection is on'**
   String get protectionOn;
 
-  /// No description provided for @looserWaitTime.
-  ///
-  /// In en, this message translates to:
-  /// **'Less strict changes wait {time}.'**
-  String looserWaitTime(String time);
-
   /// No description provided for @looseningNeedsPin.
   ///
   /// In en, this message translates to:
-  /// **'Less strict changes need the parent PIN.'**
+  /// **'Locked with the parent PIN'**
   String get looseningNeedsPin;
 
   /// No description provided for @paused.
@@ -493,7 +481,7 @@ abstract class AppLocalizations {
   /// No description provided for @warnRemoveNotes.
   ///
   /// In en, this message translates to:
-  /// **'This removes Paladin from this phone for good. Uninstalling it deletes your locked notes.'**
+  /// **'Uninstalling Paladin deletes your locked notes.'**
   String get warnRemoveNotes;
 
   /// No description provided for @warnPause.
@@ -529,7 +517,7 @@ abstract class AppLocalizations {
   /// No description provided for @stopManagingBody.
   ///
   /// In en, this message translates to:
-  /// **'That phone keeps its rules. To manage it again, pair the two phones again.'**
+  /// **'That phone keeps its rules. Pair again to manage it.'**
   String get stopManagingBody;
 
   /// No description provided for @pauseWho.
@@ -553,7 +541,7 @@ abstract class AppLocalizations {
   /// No description provided for @stopProtectingBody.
   ///
   /// In en, this message translates to:
-  /// **'Paladin stops blocking on this phone and stops sharing rules with your other phones. It keeps managing your children\'s phones.'**
+  /// **'Blocking stops here. You still manage your children\'s phones.'**
   String get stopProtectingBody;
 
   /// No description provided for @stopProtecting.
@@ -598,12 +586,6 @@ abstract class AppLocalizations {
   /// **'+  Add a child\'s phone'**
   String get addChildPhone;
 
-  /// No description provided for @addOwnPhone.
-  ///
-  /// In en, this message translates to:
-  /// **'+  Add another phone of yours'**
-  String get addOwnPhone;
-
   /// No description provided for @unpair.
   ///
   /// In en, this message translates to:
@@ -619,7 +601,7 @@ abstract class AppLocalizations {
   /// No description provided for @unpairBody.
   ///
   /// In en, this message translates to:
-  /// **'This phone stops sharing rules with it. Do the same on that phone. Both keep the rules they have now.'**
+  /// **'Both phones keep their rules. Unpair on that phone too.'**
   String get unpairBody;
 
   /// No description provided for @changePin.
@@ -727,7 +709,7 @@ abstract class AppLocalizations {
   /// No description provided for @filterBlocksNote.
   ///
   /// In en, this message translates to:
-  /// **'While it\'s on, VPN apps and some browsers stay blocked until you allow them in Apps.'**
+  /// **'VPN apps and some browsers stay blocked.'**
   String get filterBlocksNote;
 
   /// No description provided for @timeLock.
@@ -736,16 +718,16 @@ abstract class AppLocalizations {
   /// **'Time lock'**
   String get timeLock;
 
-  /// No description provided for @looserWait.
+  /// No description provided for @timeLockIs.
   ///
   /// In en, this message translates to:
-  /// **'Less strict changes wait'**
-  String get looserWait;
+  /// **'Time lock: {time}'**
+  String timeLockIs(String time);
 
   /// No description provided for @timeLockNote.
   ///
   /// In en, this message translates to:
-  /// **'Raising it applies now. Lowering it waits {time}.'**
+  /// **'Longer: now. Shorter: after {time}.'**
   String timeLockNote(String time);
 
   /// No description provided for @protectedApps.
@@ -787,7 +769,7 @@ abstract class AppLocalizations {
   /// No description provided for @allowedNote.
   ///
   /// In en, this message translates to:
-  /// **'These aren\'t blocked as new apps. While the adult filter is on, VPN apps and some browsers need to be here too.'**
+  /// **'Apps Paladin lets through.'**
   String get allowedNote;
 
   /// No description provided for @allowApp.
@@ -850,12 +832,6 @@ abstract class AppLocalizations {
   /// **'Unblocking needs the parent PIN'**
   String get unblockNeedsPin;
 
-  /// No description provided for @unblockWaits.
-  ///
-  /// In en, this message translates to:
-  /// **'Unblocking waits {time}'**
-  String unblockWaits(String time);
-
   /// No description provided for @blockAnApp.
   ///
   /// In en, this message translates to:
@@ -901,7 +877,7 @@ abstract class AppLocalizations {
   /// No description provided for @notesBroken.
   ///
   /// In en, this message translates to:
-  /// **'Your locked notes can\'t be read right now. Nothing was deleted; reopen Paladin to try again.'**
+  /// **'Notes can\'t be read now. Nothing was deleted; reopen Paladin.'**
   String get notesBroken;
 
   /// No description provided for @noteOpensIn.
@@ -943,7 +919,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteNoteBody.
   ///
   /// In en, this message translates to:
-  /// **'It\'s gone for good, and nobody can read it after. Keep a paper copy of anything you can\'t lose.'**
+  /// **'Nobody can read it after. Keep a paper copy if you need it.'**
   String get deleteNoteBody;
 
   /// No description provided for @noteLockedAgain.
@@ -1027,7 +1003,7 @@ abstract class AppLocalizations {
   /// No description provided for @notHeardYet.
   ///
   /// In en, this message translates to:
-  /// **'Not heard from yet. Its apps show here once it syncs over your home Wi-Fi.'**
+  /// **'Its apps show here once it syncs over your Wi-Fi.'**
   String get notHeardYet;
 
   /// No description provided for @changesApplyAtOnce.
@@ -1087,19 +1063,19 @@ abstract class AppLocalizations {
   /// No description provided for @greyedOut.
   ///
   /// In en, this message translates to:
-  /// **'Greyed out? In Paladin\'s app info, tap the three dots, then Allow restricted settings.'**
+  /// **'Greyed out? App info, ⋮, then Allow restricted settings.'**
   String get greyedOut;
 
   /// No description provided for @dnsStrongBody.
   ///
   /// In en, this message translates to:
-  /// **'Paladin points this phone\'s Private DNS at a DNS that blocks adult sites, and locks it there. It covers every browser and app.'**
+  /// **'Private DNS is locked to a filter that blocks adult sites.'**
   String get dnsStrongBody;
 
   /// No description provided for @dnsStandardBody.
   ///
   /// In en, this message translates to:
-  /// **'The adult filter is Android\'s Private DNS, pointed at a DNS that blocks adult sites. Pick one, then set it in Android\'s settings.'**
+  /// **'Pick a filter, then set it as Private DNS in Android\'s settings.'**
   String get dnsStandardBody;
 
   /// No description provided for @dnsRecommended.
@@ -1107,12 +1083,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recommended'**
   String get dnsRecommended;
-
-  /// No description provided for @dnsRecommendedNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Blocks adult sites, gambling, ads and trackers. Mullvad plans to shut it down.'**
-  String get dnsRecommendedNote;
 
   /// No description provided for @dnsSafe.
   ///
@@ -1147,7 +1117,7 @@ abstract class AppLocalizations {
   /// No description provided for @dnsNoteAdguard.
   ///
   /// In en, this message translates to:
-  /// **'Blocks adult sites, ads and trackers. Also some piracy sites.'**
+  /// **'Blocks adult sites, ads, trackers and some piracy sites.'**
   String get dnsNoteAdguard;
 
   /// No description provided for @dnsOwn.
@@ -1159,13 +1129,13 @@ abstract class AppLocalizations {
   /// No description provided for @dnsOwnNote.
   ///
   /// In en, this message translates to:
-  /// **'It has to block adult sites itself. Paladin can\'t check that.'**
+  /// **'It must block adult sites. Paladin checks first.'**
   String get dnsOwnNote;
 
   /// No description provided for @dnsHowTo.
   ///
   /// In en, this message translates to:
-  /// **'In Android\'s settings, find Private DNS (search for DNS if you don\'t see it), pick Private DNS provider hostname, paste the address and save.'**
+  /// **'Search DNS in Settings, pick Private DNS provider hostname, paste and save.'**
   String get dnsHowTo;
 
   /// No description provided for @openSettings.
@@ -1237,7 +1207,7 @@ abstract class AppLocalizations {
   /// No description provided for @tierStandardNote.
   ///
   /// In en, this message translates to:
-  /// **'Set up on this phone. Someone who knows how can get around it.'**
+  /// **'Set up on the phone. Easier to get around.'**
   String get tierStandardNote;
 
   /// No description provided for @switchToStrong.
@@ -1255,7 +1225,7 @@ abstract class AppLocalizations {
   /// No description provided for @toStandard.
   ///
   /// In en, this message translates to:
-  /// **'To go back to Standard, pause Paladin and remove it, then install it again and pick Standard.'**
+  /// **'To go back: pause, remove Paladin, reinstall it and pick Standard.'**
   String get toStandard;
 
   /// No description provided for @uninstallProtection.
@@ -1309,13 +1279,13 @@ abstract class AppLocalizations {
   /// No description provided for @strongStep1.
   ///
   /// In en, this message translates to:
-  /// **'1. Remove every account from this phone (Settings, Accounts). You can add them back after.'**
+  /// **'1. Remove every account (Settings, Accounts). Add them back after.'**
   String get strongStep1;
 
   /// No description provided for @strongStep2.
   ///
   /// In en, this message translates to:
-  /// **'2. Turn on USB debugging (Settings, Developer options) and connect the phone.'**
+  /// **'2. Turn on USB debugging (Developer options) and connect the phone.'**
   String get strongStep2;
 
   /// No description provided for @strongStepAdb.
@@ -1327,7 +1297,7 @@ abstract class AppLocalizations {
   /// No description provided for @adbWindows.
   ///
   /// In en, this message translates to:
-  /// **'Windows: download Platform Tools from Google\'s page, unzip it, and open a terminal in that folder.'**
+  /// **'Windows: get Platform Tools from Google, unzip it, open a terminal there.'**
   String get adbWindows;
 
   /// No description provided for @adbMac.
@@ -1351,7 +1321,7 @@ abstract class AppLocalizations {
   /// No description provided for @adbFromFolder.
   ///
   /// In en, this message translates to:
-  /// **'Running it from the unzipped folder? Start with ./adb on Mac or Linux, or .\\adb in PowerShell.'**
+  /// **'From the unzipped folder? Use ./adb (Mac, Linux) or .\\adb (PowerShell).'**
   String get adbFromFolder;
 
   /// No description provided for @strongStep4.
@@ -1381,19 +1351,19 @@ abstract class AppLocalizations {
   /// No description provided for @intro2Title.
   ///
   /// In en, this message translates to:
-  /// **'Stricter now, less strict later'**
+  /// **'Block now, unblock later'**
   String get intro2Title;
 
   /// No description provided for @intro2Body.
   ///
   /// In en, this message translates to:
-  /// **'Blocking more works right away. Unblocking waits a time you pick, like a day, so a weak moment can pass.'**
+  /// **'Blocking is instant. Unblocking waits, so a weak moment can pass.'**
   String get intro2Body;
 
   /// No description provided for @intro2Limit.
   ///
   /// In en, this message translates to:
-  /// **'On a phone set up for someone else, unblocking needs your PIN instead.'**
+  /// **'On someone else\'s phone, unblocking needs your PIN.'**
   String get intro2Limit;
 
   /// No description provided for @intro3Title.
@@ -1405,7 +1375,7 @@ abstract class AppLocalizations {
   /// No description provided for @intro3Body.
   ///
   /// In en, this message translates to:
-  /// **'Anything that waits shows in Pending, where you can cancel it. Pause switches Paladin off until you turn it back on, and it waits too.'**
+  /// **'See and cancel waiting changes in Pending. Pausing waits too.'**
   String get intro3Body;
 
   /// No description provided for @intro3Limit.
@@ -1423,7 +1393,7 @@ abstract class AppLocalizations {
   /// No description provided for @intro4Body.
   ///
   /// In en, this message translates to:
-  /// **'Set up Paladin on their phone with For others, then pair it with yours. Then you change its rules from your phone.'**
+  /// **'Set up their phone with For others, then pair it with yours.'**
   String get intro4Body;
 
   /// No description provided for @intro4Limit.
@@ -1459,7 +1429,7 @@ abstract class AppLocalizations {
   /// No description provided for @forMeNote.
   ///
   /// In en, this message translates to:
-  /// **'Less strict changes wait a time you pick.'**
+  /// **'Unblocking waits a time you pick.'**
   String get forMeNote;
 
   /// No description provided for @forOthers.
@@ -1501,7 +1471,7 @@ abstract class AppLocalizations {
   /// No description provided for @myPhoneNote.
   ///
   /// In en, this message translates to:
-  /// **'Nothing is blocked here. You look after their phones from it.'**
+  /// **'Nothing is blocked here. You manage their phones from it.'**
   String get myPhoneNote;
 
   /// No description provided for @setPin.
@@ -1555,7 +1525,7 @@ abstract class AppLocalizations {
   /// No description provided for @stricterAtOnce.
   ///
   /// In en, this message translates to:
-  /// **'Making it stricter always works at once.'**
+  /// **'Blocking is instant. Unblocking waits this long.'**
   String get stricterAtOnce;
 
   /// No description provided for @whatToBlock.
@@ -1591,7 +1561,7 @@ abstract class AppLocalizations {
   /// No description provided for @hidesBody.
   ///
   /// In en, this message translates to:
-  /// **'These apps could go around the adult filter, so Paladin hides them. Uncheck one you need and it goes on your allowed list.'**
+  /// **'These could skip the adult filter. Uncheck one to allow it.'**
   String get hidesBody;
 
   /// No description provided for @hidesBrowser.
@@ -1627,19 +1597,19 @@ abstract class AppLocalizations {
   /// No description provided for @browserBody.
   ///
   /// In en, this message translates to:
-  /// **'Pick the browser that opens links. Paladin sets these up, so the adult filter can\'t be skipped in them.'**
+  /// **'Pick the browser that opens links. These keep the filter on.'**
   String get browserBody;
 
   /// No description provided for @browserBodyStandard.
   ///
   /// In en, this message translates to:
-  /// **'Pick the browser that opens links in Android\'s settings. Keep its own secure DNS off, so the adult filter works in it.'**
+  /// **'Pick one in Android\'s settings, with its own secure DNS off.'**
   String get browserBodyStandard;
 
   /// No description provided for @noBrowserHere.
   ///
   /// In en, this message translates to:
-  /// **'None of the browsers Paladin sets up is on this phone: Quetta, Chrome, Brave, Vivaldi, Kiwi or Cromite. After setup, you can allow one from Apps.'**
+  /// **'None installed (Quetta, Chrome, Brave, Vivaldi, Kiwi, Cromite). Allow one later in Apps.'**
   String get noBrowserHere;
 
   /// No description provided for @chooseInAndroid.
@@ -1669,7 +1639,7 @@ abstract class AppLocalizations {
   /// No description provided for @looserChanges.
   ///
   /// In en, this message translates to:
-  /// **'Less strict changes'**
+  /// **'Unblocking'**
   String get looserChanges;
 
   /// No description provided for @needPin.
@@ -1699,13 +1669,13 @@ abstract class AppLocalizations {
   /// No description provided for @addChildStep1.
   ///
   /// In en, this message translates to:
-  /// **'1. On their phone, set up Paladin and pick For others, then Their phone.'**
+  /// **'1. On their phone, set up Paladin: For others, then Their phone.'**
   String get addChildStep1;
 
   /// No description provided for @addChildStep2.
   ///
   /// In en, this message translates to:
-  /// **'2. On that phone, open More and tap Pair with a parent\'s phone.'**
+  /// **'2. There, open More and tap Pair with a parent\'s phone.'**
   String get addChildStep2;
 
   /// No description provided for @addChildStep3.
@@ -1713,36 +1683,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'3. Tap it below and type the code it shows.'**
   String get addChildStep3;
-
-  /// No description provided for @addOwnTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Add another phone of yours'**
-  String get addOwnTitle;
-
-  /// No description provided for @addOwnBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Both phones will share the same rules.'**
-  String get addOwnBody;
-
-  /// No description provided for @addOwnWaits.
-  ///
-  /// In en, this message translates to:
-  /// **'Pairing waits {time} first. Ask on both phones; pairing opens by itself when it\'s ready.'**
-  String addOwnWaits(String time);
-
-  /// No description provided for @addOwnAsk.
-  ///
-  /// In en, this message translates to:
-  /// **'Ask on both phones, then tap Do it in Pending.'**
-  String get addOwnAsk;
-
-  /// No description provided for @addOwnOpen.
-  ///
-  /// In en, this message translates to:
-  /// **'Show a code on one phone, then type it on the other.'**
-  String get addOwnOpen;
 
   /// No description provided for @parentPairBody.
   ///
@@ -1791,12 +1731,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New code'**
   String get newCode;
-
-  /// No description provided for @askPairOwn.
-  ///
-  /// In en, this message translates to:
-  /// **'Ask to pair my own phone'**
-  String get askPairOwn;
 
   /// No description provided for @notPairedAnyMore.
   ///
@@ -1852,35 +1786,11 @@ abstract class AppLocalizations {
   /// **'Pick an app'**
   String get pickAnApp;
 
-  /// No description provided for @unblockingWaits.
-  ///
-  /// In en, this message translates to:
-  /// **'Unblocking waits'**
-  String get unblockingWaits;
-
   /// No description provided for @ruleNoteLock.
   ///
   /// In en, this message translates to:
-  /// **'Unblocking waits your time lock. A pause lifts it too.'**
+  /// **'Unblocking waits the time lock. Pausing lifts it.'**
   String get ruleNoteLock;
-
-  /// No description provided for @ruleNoteKept.
-  ///
-  /// In en, this message translates to:
-  /// **'Stays on even while Paladin is paused. Only unblocking it, after its wait, lifts it.'**
-  String get ruleNoteKept;
-
-  /// No description provided for @onInPause.
-  ///
-  /// In en, this message translates to:
-  /// **'Stays on in a pause'**
-  String get onInPause;
-
-  /// No description provided for @offInPause.
-  ///
-  /// In en, this message translates to:
-  /// **'Off in a pause'**
-  String get offInPause;
 
   /// No description provided for @searchApps.
   ///
@@ -2125,19 +2035,19 @@ abstract class AppLocalizations {
   /// No description provided for @helpBlocksBody.
   ///
   /// In en, this message translates to:
-  /// **'Adult sites, on the whole phone, through a DNS that filters them. On Strong, also the sites you add in Rules, Google SafeSearch in your browsers, and the apps you block.'**
+  /// **'Adult sites on the whole phone, through a DNS filter. On Strong, also your blocked sites and apps, and SafeSearch.'**
   String get helpBlocksBody;
 
   /// No description provided for @helpLockBody.
   ///
   /// In en, this message translates to:
-  /// **'Anything that makes Paladin less strict waits the time lock: unblocking, switching something off, pausing. Making it stricter works at once. Change the time lock in Rules.'**
+  /// **'Blocking is instant. Unblocking, switching things off and pausing wait the time lock. Set it in Rules.'**
   String get helpLockBody;
 
   /// No description provided for @helpPendingBody.
   ///
   /// In en, this message translates to:
-  /// **'Everything that\'s waiting is listed there with the time left. Cancel anything before it happens. When its time comes, it happens by itself and you get a notification.'**
+  /// **'What\'s waiting and the time left. Cancel anything before it happens, or it applies by itself.'**
   String get helpPendingBody;
 
   /// No description provided for @helpPauseTitle.
@@ -2149,31 +2059,31 @@ abstract class AppLocalizations {
   /// No description provided for @helpPauseBody.
   ///
   /// In en, this message translates to:
-  /// **'Pause Paladin in More. Once it\'s paused, Home shows Remove Paladin. Turning everything back on works at once.'**
+  /// **'Pause in More. Once paused, Home shows Remove Paladin. Resuming is instant.'**
   String get helpPauseBody;
 
   /// No description provided for @helpAppsBody.
   ///
   /// In en, this message translates to:
-  /// **'Block new apps keeps new apps hidden until you unblock them. Protected apps can\'t be uninstalled or reset. Allowed apps are never blocked as new, and while the adult filter is on, VPN apps and some browsers need to be allowed. These need Strong.'**
+  /// **'New apps stay hidden until allowed. Protected apps can\'t be uninstalled or reset. These need Strong.'**
   String get helpAppsBody;
 
   /// No description provided for @helpNotesBody.
   ///
   /// In en, this message translates to:
-  /// **'Lock away something you don\'t want to reach on impulse, like a password. Reading it waits the time you picked. It stays on this phone only.'**
+  /// **'Lock away something like a password. Reading it waits the time you picked. It stays on this phone.'**
   String get helpNotesBody;
 
   /// No description provided for @helpFamilyBody.
   ///
   /// In en, this message translates to:
-  /// **'Set up their phone with For others, then Their phone, and pick a PIN. Pair it with your phone from Other devices. Changes from your phone apply at once; on their phone, less strict changes need the PIN.'**
+  /// **'Set up their phone with For others and a PIN, then pair it from Children\'s phones.'**
   String get helpFamilyBody;
 
   /// No description provided for @helpTierBody.
   ///
   /// In en, this message translates to:
-  /// **'Standard is set up on the phone in a minute, and someone who knows how can get around it. Strong needs a computer once and is much harder to get around. More, then Standard or Strong, shows how to switch.'**
+  /// **'Standard sets up in a minute, but is easier to get around. Strong needs a computer once.'**
   String get helpTierBody;
 
   /// No description provided for @helpPrivacyTitle.
@@ -2185,7 +2095,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpPrivacyBody.
   ///
   /// In en, this message translates to:
-  /// **'Paladin never sees what you browse. The adult filter is a DNS service: like any DNS, it sees the names of the sites the phone opens, under its own privacy policy. Paired phones share rules over your Wi-Fi, and a child\'s phone lists its apps for its parents. Paladin has no account and no server.'**
+  /// **'Paladin never sees what you browse. The DNS filter sees site names, under its own policy. A child\'s phone shows its apps to its parents. No account, no server.'**
   String get helpPrivacyBody;
 
   /// No description provided for @rOn.
@@ -2428,6 +2338,12 @@ abstract class AppLocalizations {
   /// **'There\'s no rule for that.'**
   String get rNoRule;
 
+  /// No description provided for @rAlreadyBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s already blocked.'**
+  String get rAlreadyBlocked;
+
   /// No description provided for @rRuleRemoved.
   ///
   /// In en, this message translates to:
@@ -2557,7 +2473,7 @@ abstract class AppLocalizations {
   /// No description provided for @rPairOwnWaits.
   ///
   /// In en, this message translates to:
-  /// **'Pairing two of your own phones waits the time lock. On each phone, tap Ask to pair my own phone, then pair once both are ready.'**
+  /// **'Only a child\'s phone can pair with this one.'**
   String get rPairOwnWaits;
 
   /// No description provided for @rPairedShareWith.

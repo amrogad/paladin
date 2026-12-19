@@ -114,7 +114,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get starting => 'Starting…';
 
   @override
-  String get protectionStaysOn => 'Protection stays on meanwhile. Try again, or restart the phone if this keeps happening.';
+  String get protectionStaysOn => 'Protection stays on. Try again, or restart the phone.';
 
   @override
   String get navHome => 'Home';
@@ -135,10 +135,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thisDevice => 'This device';
 
   @override
-  String get otherDevices => 'Other devices';
-
-  @override
-  String get otherDevicesNote => 'Pair another phone of yours, or a child\'s phone';
+  String get otherDevicesNote => 'Pair a child\'s phone';
 
   @override
   String stepOf(int step, int total) {
@@ -155,12 +152,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get protectionOn => 'Protection is on';
 
   @override
-  String looserWaitTime(String time) {
-    return 'Less strict changes wait $time.';
-  }
-
-  @override
-  String get looseningNeedsPin => 'Less strict changes need the parent PIN.';
+  String get looseningNeedsPin => 'Locked with the parent PIN';
 
   @override
   String get paused => 'Paused';
@@ -219,7 +211,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get warnRemove => 'This removes Paladin from this phone for good.';
 
   @override
-  String get warnRemoveNotes => 'This removes Paladin from this phone for good. Uninstalling it deletes your locked notes.';
+  String get warnRemoveNotes => 'Uninstalling Paladin deletes your locked notes.';
 
   @override
   String get warnPause => 'This switches everything off until you resume.';
@@ -240,7 +232,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get stopManagingBody => 'That phone keeps its rules. To manage it again, pair the two phones again.';
+  String get stopManagingBody => 'That phone keeps its rules. Pair again to manage it.';
 
   @override
   String pauseWho(String who) {
@@ -254,8 +246,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stopProtectingTitle => 'Stop protecting this phone?';
 
   @override
-  String get stopProtectingBody =>
-      'Paladin stops blocking on this phone and stops sharing rules with your other phones. It keeps managing your children\'s phones.';
+  String get stopProtectingBody => 'Blocking stops here. You still manage your children\'s phones.';
 
   @override
   String get stopProtecting => 'Stop protecting';
@@ -279,9 +270,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addChildPhone => '+  Add a child\'s phone';
 
   @override
-  String get addOwnPhone => '+  Add another phone of yours';
-
-  @override
   String get unpair => 'Unpair';
 
   @override
@@ -290,7 +278,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get unpairBody => 'This phone stops sharing rules with it. Do the same on that phone. Both keep the rules they have now.';
+  String get unpairBody => 'Both phones keep their rules. Unpair on that phone too.';
 
   @override
   String get changePin => 'Change parent PIN';
@@ -346,17 +334,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dnsFilterRow => 'DNS filter';
 
   @override
-  String get filterBlocksNote => 'While it\'s on, VPN apps and some browsers stay blocked until you allow them in Apps.';
+  String get filterBlocksNote => 'VPN apps and some browsers stay blocked.';
 
   @override
   String get timeLock => 'Time lock';
 
   @override
-  String get looserWait => 'Less strict changes wait';
+  String timeLockIs(String time) {
+    return 'Time lock: $time';
+  }
 
   @override
   String timeLockNote(String time) {
-    return 'Raising it applies now. Lowering it waits $time.';
+    return 'Longer: now. Shorter: after $time.';
   }
 
   @override
@@ -378,7 +368,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allowedApps => 'Allowed apps';
 
   @override
-  String get allowedNote => 'These aren\'t blocked as new apps. While the adult filter is on, VPN apps and some browsers need to be here too.';
+  String get allowedNote => 'Apps Paladin lets through.';
 
   @override
   String get allowApp => '+  Allow an app';
@@ -411,11 +401,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unblockNeedsPin => 'Unblocking needs the parent PIN';
 
   @override
-  String unblockWaits(String time) {
-    return 'Unblocking waits $time';
-  }
-
-  @override
   String get blockAnApp => '+  Block an app';
 
   @override
@@ -437,7 +422,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lockedNotesNote => 'Read only after a wait you pick.';
 
   @override
-  String get notesBroken => 'Your locked notes can\'t be read right now. Nothing was deleted; reopen Paladin to try again.';
+  String get notesBroken => 'Notes can\'t be read now. Nothing was deleted; reopen Paladin.';
 
   @override
   String noteOpensIn(String time) {
@@ -466,7 +451,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get deleteNoteBody => 'It\'s gone for good, and nobody can read it after. Keep a paper copy of anything you can\'t lose.';
+  String get deleteNoteBody => 'Nobody can read it after. Keep a paper copy if you need it.';
 
   @override
   String get noteLockedAgain => 'That note is locked again.';
@@ -510,7 +495,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get doIt => 'Do it';
 
   @override
-  String get notHeardYet => 'Not heard from yet. Its apps show here once it syncs over your home Wi-Fi.';
+  String get notHeardYet => 'Its apps show here once it syncs over your Wi-Fi.';
 
   @override
   String get changesApplyAtOnce => 'Changes you make here apply at once.';
@@ -541,20 +526,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get disclosurePrivacy => 'It reads only those Settings screens, on this phone. Nothing is saved or sent.';
 
   @override
-  String get greyedOut => 'Greyed out? In Paladin\'s app info, tap the three dots, then Allow restricted settings.';
+  String get greyedOut => 'Greyed out? App info, ⋮, then Allow restricted settings.';
 
   @override
-  String get dnsStrongBody => 'Paladin points this phone\'s Private DNS at a DNS that blocks adult sites, and locks it there. It covers every browser and app.';
+  String get dnsStrongBody => 'Private DNS is locked to a filter that blocks adult sites.';
 
   @override
-  String get dnsStandardBody =>
-      'The adult filter is Android\'s Private DNS, pointed at a DNS that blocks adult sites. Pick one, then set it in Android\'s settings.';
+  String get dnsStandardBody => 'Pick a filter, then set it as Private DNS in Android\'s settings.';
 
   @override
   String get dnsRecommended => 'Recommended';
-
-  @override
-  String get dnsRecommendedNote => 'Blocks adult sites, gambling, ads and trackers. Mullvad plans to shut it down.';
 
   @override
   String get dnsSafe => 'Safe filters';
@@ -572,17 +553,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dnsNoteCloudflare => 'Blocks adult sites and malware. Also some piracy sites.';
 
   @override
-  String get dnsNoteAdguard => 'Blocks adult sites, ads and trackers. Also some piracy sites.';
+  String get dnsNoteAdguard => 'Blocks adult sites, ads, trackers and some piracy sites.';
 
   @override
   String get dnsOwn => 'Type your own';
 
   @override
-  String get dnsOwnNote => 'It has to block adult sites itself. Paladin can\'t check that.';
+  String get dnsOwnNote => 'It must block adult sites. Paladin checks first.';
 
   @override
-  String get dnsHowTo =>
-      'In Android\'s settings, find Private DNS (search for DNS if you don\'t see it), pick Private DNS provider hostname, paste the address and save.';
+  String get dnsHowTo => 'Search DNS in Settings, pick Private DNS provider hostname, paste and save.';
 
   @override
   String get openSettings => 'Open settings';
@@ -622,7 +602,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get tierStandardNote => 'Set up on this phone. Someone who knows how can get around it.';
+  String get tierStandardNote => 'Set up on the phone. Easier to get around.';
 
   @override
   String get switchToStrong => 'To switch to Strong';
@@ -631,7 +611,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inUse => 'In use';
 
   @override
-  String get toStandard => 'To go back to Standard, pause Paladin and remove it, then install it again and pick Standard.';
+  String get toStandard => 'To go back: pause, remove Paladin, reinstall it and pick Standard.';
 
   @override
   String get uninstallProtection => 'Uninstall protection';
@@ -658,16 +638,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fromComputer => 'From a computer';
 
   @override
-  String get strongStep1 => '1. Remove every account from this phone (Settings, Accounts). You can add them back after.';
+  String get strongStep1 => '1. Remove every account (Settings, Accounts). Add them back after.';
 
   @override
-  String get strongStep2 => '2. Turn on USB debugging (Settings, Developer options) and connect the phone.';
+  String get strongStep2 => '2. Turn on USB debugging (Developer options) and connect the phone.';
 
   @override
   String get strongStepAdb => '3. Get adb, the tool that talks to the phone:';
 
   @override
-  String get adbWindows => 'Windows: download Platform Tools from Google\'s page, unzip it, and open a terminal in that folder.';
+  String get adbWindows => 'Windows: get Platform Tools from Google, unzip it, open a terminal there.';
 
   @override
   String get adbMac => 'Mac, with Homebrew:';
@@ -679,7 +659,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get strongStep3 => '4. On the computer, run:';
 
   @override
-  String get adbFromFolder => 'Running it from the unzipped folder? Start with ./adb on Mac or Linux, or .\\adb in PowerShell.';
+  String get adbFromFolder => 'From the unzipped folder? Use ./adb (Mac, Linux) or .\\adb (PowerShell).';
 
   @override
   String get strongStep4 => '5. Open Paladin again to carry on.';
@@ -694,20 +674,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get intro1Limit => 'No account needed. Paladin never sees what you browse.';
 
   @override
-  String get intro2Title => 'Stricter now, less strict later';
+  String get intro2Title => 'Block now, unblock later';
 
   @override
-  String get intro2Body => 'Blocking more works right away. Unblocking waits a time you pick, like a day, so a weak moment can pass.';
+  String get intro2Body => 'Blocking is instant. Unblocking waits, so a weak moment can pass.';
 
   @override
-  String get intro2Limit => 'On a phone set up for someone else, unblocking needs your PIN instead.';
+  String get intro2Limit => 'On someone else\'s phone, unblocking needs your PIN.';
 
   @override
   String get intro3Title => 'Change your mind any time';
 
   @override
-  String get intro3Body =>
-      'Anything that waits shows in Pending, where you can cancel it. Pause switches Paladin off until you turn it back on, and it waits too.';
+  String get intro3Body => 'See and cancel waiting changes in Pending. Pausing waits too.';
 
   @override
   String get intro3Limit => 'You can remove Paladin only while it\'s paused.';
@@ -716,7 +695,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get intro4Title => 'Phones you look after too';
 
   @override
-  String get intro4Body => 'Set up Paladin on their phone with For others, then pair it with yours. Then you change its rules from your phone.';
+  String get intro4Body => 'Set up their phone with For others, then pair it with yours.';
 
   @override
   String get intro4Limit => 'Both phones need the same Wi-Fi to stay in sync.';
@@ -734,7 +713,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get forMe => 'For me';
 
   @override
-  String get forMeNote => 'Less strict changes wait a time you pick.';
+  String get forMeNote => 'Unblocking waits a time you pick.';
 
   @override
   String get forOthers => 'For others';
@@ -755,7 +734,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get myPhone => 'My phone';
 
   @override
-  String get myPhoneNote => 'Nothing is blocked here. You look after their phones from it.';
+  String get myPhoneNote => 'Nothing is blocked here. You manage their phones from it.';
 
   @override
   String get setPin => 'Set a parent PIN';
@@ -782,7 +761,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pinWriteDown => 'Write it down somewhere safe. Paladin can\'t reset it.';
 
   @override
-  String get stricterAtOnce => 'Making it stricter always works at once.';
+  String get stricterAtOnce => 'Blocking is instant. Unblocking waits this long.';
 
   @override
   String get whatToBlock => 'What to block';
@@ -800,7 +779,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get whatPaladinHides => 'What Paladin hides';
 
   @override
-  String get hidesBody => 'These apps could go around the adult filter, so Paladin hides them. Uncheck one you need and it goes on your allowed list.';
+  String get hidesBody => 'These could skip the adult filter. Uncheck one to allow it.';
 
   @override
   String get hidesBrowser => 'A browser Paladin can\'t set up';
@@ -818,14 +797,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get yourBrowser => 'Your browser';
 
   @override
-  String get browserBody => 'Pick the browser that opens links. Paladin sets these up, so the adult filter can\'t be skipped in them.';
+  String get browserBody => 'Pick the browser that opens links. These keep the filter on.';
 
   @override
-  String get browserBodyStandard => 'Pick the browser that opens links in Android\'s settings. Keep its own secure DNS off, so the adult filter works in it.';
+  String get browserBodyStandard => 'Pick one in Android\'s settings, with its own secure DNS off.';
 
   @override
-  String get noBrowserHere =>
-      'None of the browsers Paladin sets up is on this phone: Quetta, Chrome, Brave, Vivaldi, Kiwi or Cromite. After setup, you can allow one from Apps.';
+  String get noBrowserHere => 'None installed (Quetta, Chrome, Brave, Vivaldi, Kiwi, Cromite). Allow one later in Apps.';
 
   @override
   String get chooseInAndroid => 'Choose in Android';
@@ -840,7 +818,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readyBodyChild => 'Next, pair it with your phone: More, then Pair with a parent\'s phone.';
 
   @override
-  String get looserChanges => 'Less strict changes';
+  String get looserChanges => 'Unblocking';
 
   @override
   String get needPin => 'Need the parent PIN';
@@ -855,30 +833,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addChildTitle => 'Add a child\'s phone';
 
   @override
-  String get addChildStep1 => '1. On their phone, set up Paladin and pick For others, then Their phone.';
+  String get addChildStep1 => '1. On their phone, set up Paladin: For others, then Their phone.';
 
   @override
-  String get addChildStep2 => '2. On that phone, open More and tap Pair with a parent\'s phone.';
+  String get addChildStep2 => '2. There, open More and tap Pair with a parent\'s phone.';
 
   @override
   String get addChildStep3 => '3. Tap it below and type the code it shows.';
-
-  @override
-  String get addOwnTitle => 'Add another phone of yours';
-
-  @override
-  String get addOwnBody => 'Both phones will share the same rules.';
-
-  @override
-  String addOwnWaits(String time) {
-    return 'Pairing waits $time first. Ask on both phones; pairing opens by itself when it\'s ready.';
-  }
-
-  @override
-  String get addOwnAsk => 'Ask on both phones, then tap Do it in Pending.';
-
-  @override
-  String get addOwnOpen => 'Show a code on one phone, then type it on the other.';
 
   @override
   String get parentPairBody => 'On the parent\'s phone, tap Add a child\'s phone, then type this code.';
@@ -905,9 +866,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get newCode => 'New code';
-
-  @override
-  String get askPairOwn => 'Ask to pair my own phone';
 
   @override
   String get notPairedAnyMore => 'This phone isn\'t paired with this one any more.';
@@ -941,19 +899,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pickAnApp => 'Pick an app';
 
   @override
-  String get unblockingWaits => 'Unblocking waits';
-
-  @override
-  String get ruleNoteLock => 'Unblocking waits your time lock. A pause lifts it too.';
-
-  @override
-  String get ruleNoteKept => 'Stays on even while Paladin is paused. Only unblocking it, after its wait, lifts it.';
-
-  @override
-  String get onInPause => 'Stays on in a pause';
-
-  @override
-  String get offInPause => 'Off in a pause';
+  String get ruleNoteLock => 'Unblocking waits the time lock. Pausing lifts it.';
 
   @override
   String get searchApps => 'Search apps';
@@ -1116,45 +1062,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get helpBlocksTitle => 'What Paladin blocks';
 
   @override
-  String get helpBlocksBody =>
-      'Adult sites, on the whole phone, through a DNS that filters them. On Strong, also the sites you add in Rules, Google SafeSearch in your browsers, and the apps you block.';
+  String get helpBlocksBody => 'Adult sites on the whole phone, through a DNS filter. On Strong, also your blocked sites and apps, and SafeSearch.';
 
   @override
-  String get helpLockBody =>
-      'Anything that makes Paladin less strict waits the time lock: unblocking, switching something off, pausing. Making it stricter works at once. Change the time lock in Rules.';
+  String get helpLockBody => 'Blocking is instant. Unblocking, switching things off and pausing wait the time lock. Set it in Rules.';
 
   @override
-  String get helpPendingBody =>
-      'Everything that\'s waiting is listed there with the time left. Cancel anything before it happens. When its time comes, it happens by itself and you get a notification.';
+  String get helpPendingBody => 'What\'s waiting and the time left. Cancel anything before it happens, or it applies by itself.';
 
   @override
   String get helpPauseTitle => 'Pause and remove';
 
   @override
-  String get helpPauseBody => 'Pause Paladin in More. Once it\'s paused, Home shows Remove Paladin. Turning everything back on works at once.';
+  String get helpPauseBody => 'Pause in More. Once paused, Home shows Remove Paladin. Resuming is instant.';
 
   @override
-  String get helpAppsBody =>
-      'Block new apps keeps new apps hidden until you unblock them. Protected apps can\'t be uninstalled or reset. Allowed apps are never blocked as new, and while the adult filter is on, VPN apps and some browsers need to be allowed. These need Strong.';
+  String get helpAppsBody => 'New apps stay hidden until allowed. Protected apps can\'t be uninstalled or reset. These need Strong.';
 
   @override
-  String get helpNotesBody =>
-      'Lock away something you don\'t want to reach on impulse, like a password. Reading it waits the time you picked. It stays on this phone only.';
+  String get helpNotesBody => 'Lock away something like a password. Reading it waits the time you picked. It stays on this phone.';
 
   @override
-  String get helpFamilyBody =>
-      'Set up their phone with For others, then Their phone, and pick a PIN. Pair it with your phone from Other devices. Changes from your phone apply at once; on their phone, less strict changes need the PIN.';
+  String get helpFamilyBody => 'Set up their phone with For others and a PIN, then pair it from Children\'s phones.';
 
   @override
-  String get helpTierBody =>
-      'Standard is set up on the phone in a minute, and someone who knows how can get around it. Strong needs a computer once and is much harder to get around. More, then Standard or Strong, shows how to switch.';
+  String get helpTierBody => 'Standard sets up in a minute, but is easier to get around. Strong needs a computer once.';
 
   @override
   String get helpPrivacyTitle => 'Your privacy';
 
   @override
   String get helpPrivacyBody =>
-      'Paladin never sees what you browse. The adult filter is a DNS service: like any DNS, it sees the names of the sites the phone opens, under its own privacy policy. Paired phones share rules over your Wi-Fi, and a child\'s phone lists its apps for its parents. Paladin has no account and no server.';
+      'Paladin never sees what you browse. The DNS filter sees site names, under its own policy. A child\'s phone shows its apps to its parents. No account, no server.';
 
   @override
   String get rOn => 'Paladin is on.';
@@ -1300,6 +1239,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rNoRule => 'There\'s no rule for that.';
 
   @override
+  String get rAlreadyBlocked => 'That\'s already blocked.';
+
+  @override
   String rRuleRemoved(String name) {
     return 'Your $name rule is removed.';
   }
@@ -1395,7 +1337,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rBothChild => 'Both phones are set up for a child. Pair each one with a parent\'s phone instead.';
 
   @override
-  String get rPairOwnWaits => 'Pairing two of your own phones waits the time lock. On each phone, tap Ask to pair my own phone, then pair once both are ready.';
+  String get rPairOwnWaits => 'Only a child\'s phone can pair with this one.';
 
   @override
   String rPairedShareWith(String name) {

@@ -102,7 +102,6 @@ object Guard {
     @Synchronized
     fun setup(c: Context) {
         Rules.moveChildSettings(c)
-        Rules.keepOldRules(c)
         if (!owner(c)) {
             Tick.schedule(c)
             // The guard keeps Wi-Fi sync listening and checks the Private DNS filter.
@@ -227,32 +226,9 @@ object Guard {
             }
             scan(c, rules, bypass)
         } else {
-            // A pass or pause lifts everything except the rules the person keeps in passes.
-            val rules = customRules(c)
-            val kept = keptRules(c, rules)
-            val waited = set(c, "waited_ok")
-            set(c, "blocked").forEach { if (ruleHours(c, it, kept) > 0 && it !in waited) hide(c, it) else d.setApplicationHidden(admin(c), it, false) }
-            if (kept.keys.any { it.startsWith("app:") }) {
-                c.packageManager.getInstalledPackages(0).map { it.packageName }.filter { ruleHours(c, it, kept) > 0 }.forEach { check(c, it, rules) }
-            }
+            // A pause lifts everything, the person's own blocks too.
+            set(c, "blocked").forEach { d.setApplicationHidden(admin(c), it, false) }
         }
-    }
-
-    /** The person's own rules that stay in force during passes, with their hours. The last ones read are kept,
-     *  so a core that doesn't answer never drops one. */
-    fun keptRules(c: Context, rules: Map<String, Long> = customRules(c)): Map<String, Long> {
-        val p = prefs(c)
-        val v = Core.view(c)
-        val text = if (v.optBoolean("broken", false)) {
-            p.getString("keep_cache", "[]") ?: "[]"
-        } else {
-            (v.optJSONObject("settings")?.optJSONArray("keep") ?: org.json.JSONArray()).toString().also {
-                if (it != p.getString("keep_cache", null)) p.edit().putString("keep_cache", it).apply()
-            }
-        }
-        val a = org.json.JSONArray(text)
-        val names = (0 until a.length()).map { a.getString(it) }.toSet()
-        return rules.filterKeys { it in names }
     }
 
     /** The person's own rules from the shared rules, as "app:snapchat" or "site:example.com" to hours. The
@@ -560,8 +536,7 @@ object Guard {
         bypass: Boolean = Rules.siteFilterOn(c) && bypassApp(c, pkg),
     ) {
         if (!owner(c) || allowed(c, pkg, rules, bypass)) return
-        // During a pause only the rules kept in pauses still hide apps.
-        if (!Rules.protectionOn(c) && ruleHours(c, pkg, keptRules(c, rules)) == 0L) return
+        if (!Rules.protectionOn(c)) return
         val ruled = ruleHours(c, pkg, rules) > 0
         if (!ruled && !block && !bypass) return
         val ai = try {
@@ -633,12 +608,12 @@ object Guard {
      *  With the adult filter on: the browser's own secure DNS, proxies, VPN and extensions would each go around the
      *  DNS filter, so they're off; Google searches are SafeSearch; Reddit's adult-content settings are blocked; and
      *  Tailscale may not take over DNS or send everything through another computer. The person's own blocked
-     *  sites apply with the filter off too, and in a pause the ones kept in pauses still do. */
+     *  sites apply with the filter off too, and a pause lifts them. */
     private fun policies(c: Context): Map<String, Map<String, Any>> {
         val on = Rules.protectionOn(c)
         val filter = on && Rules.siteFilterOn(c)
         val rules = customRules(c)
-        val sites = (if (on) rules else keptRules(c, rules)).keys.filter { it.startsWith("site:") }.map { it.removePrefix("site:") }.sorted()
+        val sites = if (on) rules.keys.filter { it.startsWith("site:") }.map { it.removePrefix("site:") }.sorted() else emptyList()
         val blocked = sites + if (filter) REDDIT_SETTINGS + TORRENT_SITES else emptyList()
         val out = HashMap<String, Map<String, Any>>()
         for (pkg in MANAGED_BROWSERS) {

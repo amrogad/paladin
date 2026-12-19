@@ -81,7 +81,7 @@ class StoreTest {
     }
 
     @Test
-    fun keeping_a_rule_through_passes_is_instant_and_letting_go_waits_the_rule() {
+    fun keeping_a_rule_through_passes_is_instant_and_letting_go_waits_the_lock() {
         val s = open(temp("keep"), "phone")
         assertEquals("There's no rule for Snapchat.", s.change("keep:app:snapchat", "on", t(100), false))
         s.change("rule:app:snapchat", "7d", t(100), false)
@@ -90,12 +90,12 @@ class StoreTest {
         assertFalse(s.ruleLoosens("keep:app:snapchat", "on", t(111)))
         assertTrue(s.ruleLoosens("keep:app:snapchat", "off", t(111)))
         val said = s.change("keep:app:snapchat", "off", t(120), false)
-        assertTrue(said, said.startsWith("Letting passes lift your Snapchat rule waits 7 days"))
+        assertTrue(said, said.startsWith("Letting passes lift your Snapchat rule waits 2 hours"))
         assertTrue(s.change("keep:app:snapchat", "off", t(130), false).startsWith("Already waiting"))
-        val v = s.view(t(120 + 167 * 3600))
+        val v = s.view(t(120 + 3600))
         assertTrue("app:snapchat" in v.settings.keep)
         assertEquals("passes lift the rule for the app Snapchat", v.requests[0].what)
-        assertFalse("app:snapchat" in s.view(t(120 + 168 * 3600)).settings.keep)
+        assertFalse("app:snapchat" in s.view(t(120 + 2 * 3600)).settings.keep)
         // A parent's PIN lets go at once.
         s.change("keep:app:snapchat", "on", t(200 * 3600), false)
         s.change("keep:app:snapchat", "off", t(200 * 3600 + 1), true)
@@ -103,15 +103,16 @@ class StoreTest {
     }
 
     @Test
-    fun rules_tighten_now_and_loosen_after_their_own_wait() {
+    fun rules_tighten_now_and_loosen_after_the_time_lock() {
         val s = open(temp("rules"), "phone")
         assertEquals("Snapchat now waits 7 days to unblock.", s.change("rule:app:snapchat", "7d", t(100), false))
         assertEquals(168L, s.view(t(101)).settings.rules["app:snapchat"])
         assertTrue(s.change("rule:app:snapchat", "never", t(110), false).contains("never unblocks"))
         val said = s.change("rule:app:snapchat", "off", t(120), false)
-        assertTrue(said, said.startsWith("Removing your Snapchat rule waits 30 days."))
+        // Nothing waits longer than the time lock, a never rule included.
+        assertTrue(said, said.startsWith("Removing your Snapchat rule waits 2 hours."))
         assertTrue(s.change("rule:app:snapchat", "off", t(130), false).startsWith("Already waiting"))
-        assertNull(s.view(t(120) + 30 * 86400).settings.rules["app:snapchat"])
+        assertNull(s.view(t(120) + 2 * 3600).settings.rules["app:snapchat"])
     }
 
     @Test
